@@ -61,7 +61,7 @@ idf_component_register(
     ${COMPONENT_DIR}/console_input.c
     ${COMPONENT_DIR}/ble_midi_settings.c
     ${COMPONENT_DIR}/picoruby/mrbgems/picoruby-require/ports/esp32/platform.c
-    ${COMPONENT_DIR}/picoruby/mrbgems/picoruby-esp32/ports/esp32.c
+    ${COMPONENT_DIR}/picoruby/mrbgems/picoruby-esp32/ports/esp32/esp32.c
     ${COMPONENT_DIR}/picoruby/mrbgems/picoruby-machine/ports/esp32/machine.c
     ${COMPONENT_DIR}/picoruby/mrbgems/picoruby-machine/ports/common/machine.c
     ${COMPONENT_DIR}/picoruby/mrbgems/picoruby-io-console/ports/esp32/io-console.c
@@ -71,6 +71,7 @@ idf_component_register(
     ${COMPONENT_DIR}/picoruby/mrbgems/picoruby-adc/ports/esp32/adc.c
     ${COMPONENT_DIR}/picoruby/mrbgems/picoruby-spi/ports/esp32/spi.c
     ${COMPONENT_DIR}/picoruby/mrbgems/picoruby-rng/ports/esp32/rng.c
+    ${COMPONENT_DIR}/picoruby/mrbgems/picoruby-random/ports/esp32/random.c
     ${COMPONENT_DIR}/picoruby/mrbgems/picoruby-pwm/ports/esp32/pwm.c
     ${COMPONENT_DIR}/picoruby/mrbgems/picoruby-rmt/ports/esp32/rmt.c
     ${COMPONENT_DIR}/picoruby/mrbgems/picoruby-watchdog/ports/esp32/watchdog.c
@@ -168,7 +169,7 @@ if(CONFIG_USB_MIDI_BLE_MIDI)
     ${BLE_PORT_DIR}/ble_peripheral.c
     ${BLE_PORT_DIR}/ble_central.c
     ${BLE_PORT_DIR}/nimble_owner.c
-    ${BLE_PORT_DIR}/pump_mruby.c
+    ${BLE_PORT_DIR}/pump.c
   )
   target_compile_definitions(${COMPONENT_LIB} PRIVATE
     BLE_MIDI_DEVICE_ENABLED=1

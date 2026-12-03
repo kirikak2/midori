@@ -48,10 +48,11 @@ serial モードは開発用なので配らない。
 ## タグを打つ前に
 
 - [ ] サブモジュールの参照しているコミットがすべて push 済み（CI はクリーンなクローンから取る）
-  - `components/midori-runtime/picoruby` は `kirikak2/picoruby` の `midori-ble` ブランチ。
-    `.gitmodules` は `picoruby/picoruby` を指したままだが、GitHub はフォークのコミットも
-    親リポジトリ経由で取らせるので取得はできる（2026-11-08 に確認）。**`midori-ble` を消すと
-    過去のタグもビルドできなくなる**ので、PR #427 が入るまでは消さない
+  - `components/midori-runtime/picoruby` は `kirikak2/picoruby` の `esp32-ble-shared-nimble` ブランチ
+    （`.gitmodules` もそちら。upstream master + 共有 NimBLE オーナー、docs/BLE_MIDI.md §9.1）。
+    v1.0.0-rc は同じ fork の `midori-ble` ブランチを指している（当時の `.gitmodules` は `picoruby/picoruby`
+    のままで、GitHub がフォークのコミットも親リポジトリ経由で取らせるので取得できた。2026-11-08 に確認）。
+    **どちらのブランチも消すと、それを指すタグがビルドできなくなる**ので残しておく
   - `mrbgems/picoruby-amy` のネストした `lib/amy`（`kirikak2/amy` の `midori` ブランチ）も同様
 - [ ] main の Firmware ワークフローが全ターゲットで緑
 - [ ] 実機での確認（下の「実機チェック」）

@@ -142,8 +142,12 @@ PicoRuby を組み込む IDF コンポーネントは [components/midori-runtime
   picoruby-machine の ESP32 HAL を 1 回だけ初期化する修正はどちらも upstream に取り込まれた）。
   更新は `git submodule update --remote components/midori-runtime/picoruby`。
   また独自パッチが必要になったら fork にブランチを切って `.gitmodules` を戻す。
-  **2026-11-07 から BLE-MIDI のためにローカルブランチ `midori-ble`**（master + PR #427 の picoruby-ble ESP32 ポート +
-  共有 NimBLE オーナー）。まだ push しておらず `.gitmodules` も master のまま（docs/BLE_MIDI.md §9.1）
+  **2026-12-04 から `.gitmodules` は kirikak2/picoruby の `esp32-ble-shared-nimble`**（upstream master +
+  共有 NimBLE オーナーの 1 コミット。BLE-MIDI が使う）。picoruby-ble の ESP32 ポート（PR #427）は upstream に入ったが、
+  共有オーナーはまだ無いので同じブランチで upstream に PR を出している。入ったら master に戻す（docs/BLE_MIDI.md §9.1）。
+  サブモジュールを更新したら CMakeLists.txt が名指ししている port のファイルの移動・追加も確かめる
+  （2026-12-04 の更新では `picoruby-esp32/ports/esp32.c` → `ports/esp32/esp32.c`、picoruby-ble の `pump_mruby.c` → `pump.c`、
+  新しい gem picoruby-random の `ports/esp32/random.c` が要った）
 - ビルド設定の名前は upstream に合わせている（`build_config/{xtensa,riscv}-esp-picoruby.rb`、
   libmruby は `picoruby/build/esp32-picoruby/`）。`main_task.rb` をコンパイルする mrbc は
   クロスビルドが自分用に作る `picoruby/build/mrbc/default/bin/mrbc`
