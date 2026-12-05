@@ -145,6 +145,10 @@ PicoRuby を組み込む IDF コンポーネントは [components/midori-runtime
   **2026-12-04 から `.gitmodules` は kirikak2/picoruby の `esp32-ble-shared-nimble`**（upstream master +
   共有 NimBLE オーナーの 1 コミット。BLE-MIDI が使う）。picoruby-ble の ESP32 ポート（PR #427）は upstream に入ったが、
   共有オーナーはまだ無いので同じブランチで upstream に PR を出している。入ったら master に戻す（docs/BLE_MIDI.md §9.1）。
+  2026-12-05 にこのブランチへ、共有オーナーとは別の upstream の修正を 2 つ足した（それぞれ別の PR にする）:
+  picoruby-machine の `scheduler_service.c`（同じアドレスで開き直した VM を前の VM と取り違え、BLE のイベントの pump が
+  2 本目のスクリプトから一度も走らなかった）と、picoruby-ble の `gap_connect`（アドレスを `"z"` で受けていて、`00` を含む
+  アドレスに `BLE#connect` できなかった）
   サブモジュールを更新したら CMakeLists.txt が名指ししている port のファイルの移動・追加も確かめる
   （2026-12-04 の更新では `picoruby-esp32/ports/esp32.c` → `ports/esp32/esp32.c`、picoruby-ble の `pump_mruby.c` → `pump.c`、
   新しい gem picoruby-random の `ports/esp32/random.c` が要った）
