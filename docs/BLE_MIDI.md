@@ -456,8 +456,9 @@ BLE は接続間隔のあいだに送られたものを次の接続イベント�
 PR #427 は upstream の master に入った（2026-12）。§3 の共有オーナーはまだ upstream に無いので、
 **fork のブランチを参照している**（CLAUDE.md の方針どおり）:
 
-- `.gitmodules` は `kirikak2/picoruby` の **`esp32-ble-shared-nimble`** = upstream master（d7953f10）+
-  §3 の共有オーナーの 1 コミット。同じブランチで upstream に PR を出している
+- `.gitmodules` は `kirikak2/picoruby` の **`midori-main`**（2026-12-05 から）。upstream に PR を出している
+  `esp32-ble-shared-nimble`（upstream master d7953f10 + §3 の共有オーナーとレビュー対応。picoruby/picoruby#604）の上に、
+  別の PR にする 2 つの修正（`machine-scheduler-service-reopened-vm`、`ble-gap-connect-binary-address`）を重ねたもの
 - upstream の #427 は bash0C7 のブランチ（7529064）から手が入っていて、載せ直しで合わせたもの:
   `con_handle` が ble.c から消えた（ペリフェラルが最後に書き込んだ接続だけを持つ）ので、BLE クラスの接続は
   ble.c の `link_handle` で覚え、ペリフェラルの `con_handle` は切断・ホストの再起動で忘れる（共有ホストでは
@@ -467,7 +468,7 @@ PR #427 は upstream の master に入った（2026-12）。§3 の共有オー�
   ホストを起動するたびに走る `register_services` から `BLE_init` へ移した
 - それまでのローカルブランチ `midori-ble`（master ec253ec2 + #427 のマージ + 共有オーナー 2 コミット）は
   fork に残してある
-- 共有オーナーの PR が入ったら `.gitmodules` を upstream の master に戻す
+- 3 つの PR がすべて入ったら `.gitmodules` を upstream の master に戻す
 
 ### 9.2 ビルド
 
