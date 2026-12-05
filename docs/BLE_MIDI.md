@@ -186,12 +186,21 @@ bool picoruby_nimble_gap_provided(void);
     `ble_gap_conn_cancel` は同期的）。空いたら待っていた側に `proc_free`（各 gem のタスクを起こす）。
     状態はスピンロックで持ち、オーナーの再帰ミューテックスは取らない（GAP のイベントはホストタスクから来るので、
     `host_stop()` が待つホストタスクを止めないため）。ホストの停止・コントローラのリセットで全部空く
+  - **claim から開始（または停止）までは `picoruby_nimble_proc_lock()` / `proc_unlock()` で包む**（2026-12-05）。
+    包まないと、相手が claim した直後・`ble_gap_adv_start` の前に取り上げたとき、`yield` に止めるものがなく、
+    遅れて始まった相手の広告が勝つ（irb の `BLE.new` で、ホストの再起動後にホストタスクの BLE-MIDI Device と
+    VM の `advertise` が競って `advertising did not start: 2`（`BLE_HS_EALREADY`）になり、広告データは
+    BLE クラス・持ち主は BLE-MIDI という混ざった状態になった）。再帰ミューテックスで、ホストタスクから取ってよい
+  - BLE クラスの広告は空のスキャン応答を設定する。コントローラは前の広告のスキャン応答（BLE-MIDI Device の名前）を
+    残すので、スキャナには BLE クラスの広告が Device の名前で見えていた
 - **接続**: GAP のイベントは手続きを始めたクライアントのコールバックに届くので混ざらない。BLE クラスの
   `con_handle`（1 本）は自分の接続だけ。ホストが他のクライアントのために立ち上げ直されたときは、BLE クラスに
   切断イベント（理由 0x16）を合成し、同期後に広告・スキャンを再開する（`picoruby_ble_on_reset` / `on_sync`）。
   その間の VM とイベントキューはそのまま（`host_start()` は BLE クラスがいないときだけ消す）
-- **スクリプトの終了**: `ble_midi_settings_restore()` → `picoruby_nimble_stop()` が BLE クラスの広告・スキャン・
-  接続を止め（`picoruby_ble_teardown`）、ホストの持ち分を放す。VM ごと捨てられたときも同じ
+- **スクリプトの終了**: VM を閉じるときの gem の final（`BLE_final()`）と、`ble_midi_settings_restore()` が
+  `picoruby_nimble_stop()` を呼び、BLE クラスの広告・スキャン・接続を止め（`picoruby_ble_teardown`）、ホストの持ち分を
+  放す（2 回目は何もしない）。VM ごと捨てられたときは後者だけ。irb は VM を閉じないので、`BLE.new` のサービスは
+  irb を抜けるまで残る（`start` の `ensure` で広告・スキャンは止まり、BLE-MIDI に戻る）
 - 制限: 同時に広告できるのは 1 つだけ（拡張広告は使っていない。`CONFIG_BT_NIMBLE_EXT_ADV` にするとレガシーの
   API が無くなり PR #427 も BLE-MIDI も書き換えになる）。BLE クラスのペリフェラルが広告している間、Mac / iPad から
   BLE-MIDI Device は見えない

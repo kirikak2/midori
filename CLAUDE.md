@@ -171,6 +171,10 @@ PicoRuby を組み込む IDF コンポーネントは [components/midori-runtime
   `main_task_base.rb` の `mount_sd_card`（`Shell.setup_sdcard` は SD にも littlefs を使うので使わない）
 - SDMMC のスロット / クロックは `FAT.new(:sd, driver: sdmmc, sdmmc_slot:, sdmmc_freq_khz:)` で渡す
   （`SDMMC` クラスの拡張に依存しない）
+- SPI モードの SD（CoreS3 は液晶とバスを共有）は、カードを選んでいる間 `spi_device_acquire_bus` でバスを持つ。
+  タイムアウトは実時間（`esp_timer`）。2026-12-05 まで `vTaskDelay(1 / portTICK_PERIOD_MS)`（HZ=100 では 0 tick）で
+  回数を数えていて、読み出しが `FR_DISK_ERR @ f_read`、再マウントの初期化がときどき失敗していた。
+  失敗時は `SD_DISK: SD read failed ...: r1=.. token=.. xfer_errors=..` を出す
 - FAT の port（`ports/esp32/sd_disk.c`）は IDF 側でコンパイルする（`CMakeLists.txt`）。
   有効化の define は `USE_FAT_SD_DISK`（libmruby と IDF の両方）
 
