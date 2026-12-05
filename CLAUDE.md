@@ -1306,7 +1306,7 @@ MIDI.bpm_loop(120, sync_from: kb) { |c| ... }
 - filter の `layout(ui)` は**チェーンで使われている間だけ**のレイアウト（Home のタイル）。外れたら消す
   （表示中なら MIDI Devices 画面へ戻ってから）。UI モードのループは `UI.process` + `MIDI.sleep_ms(100)` に変えた
   （以前の素の `sleep_ms` では filter もパネルも動かない）
-- サンプル: [examples/plugins/](examples/plugins/)（chord / arp / channel（チャンネル変換、`:chmap`）/ lumi。`/sd/plugins/` にコピー）
+- サンプル: [examples/plugins/](examples/plugins/)（chord / arp / channel（チャンネル変換、`:chmap`）/ lumi / seaboard（ROLI Seaboard BLOCK の Single Channel を MPE 非対応の音源向けに、`:seaboard`）。`/sd/plugins/` にコピー）
 
 ## プラグイン（/plugins・/sd/plugins）とロード画面（2026-10-30）
 
@@ -1320,7 +1320,7 @@ MIDI.bpm_loop(120, sync_from: kb) { |c| ... }
 - **どのモードでも**、`setup_midi_devices` の中で内蔵デバイスの登録と `md.boot`（保存済みパッチ・チェーンの復元）の間に読む。
   モードで分けるプラグインは `$midori_mode`（`:ui` / `:script` / `:irb`）を見る（レイアウトは `return unless $midori_mode == :ui`）。
   SD 再読み込み（Scripts 画面）では読み直さない（デバイスを作るプラグインを 2 回読まないため。UI モードはスクリプトのたびに起動し直す）
-- サンプルは [examples/plugins/](examples/plugins/)（filter: chord / arp / channel / lumi、レイアウト: perform / keys / clock。
+- サンプルは [examples/plugins/](examples/plugins/)（filter: chord / arp / channel / lumi / seaboard、レイアウト: perform / keys / clock。
   `.rb` のみ。まとめてコンパイルした bundle.mrb はリポジトリに置かない（2026-11-19 に削除。`.gitignore` 済み）。レイアウトはループ・`show`・選択やルートの書き換えを書かない
   （書き方は docs/UI_LAYOUT_DSL.md §10）。レイアウトの表示中は UI モードのループが 10 ms 周期
 - **1 つの .mrb にまとめる**: `ruby tools/bundle_plugins.rb [dir] [out]`（既定 examples/plugins → examples/bundle.mrb）。
