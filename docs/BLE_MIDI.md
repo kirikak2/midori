@@ -11,16 +11,16 @@ Bluetooth LE MIDI（BLE-MIDI）を MIDoRI のトランスポートとして追�
 | `mrbgems/picoruby-ble_midi_device` | Peripheral（GATT サーバ） | Mac / iPad / PC / スマホの DAW | picoruby-usb_midi_device（PC 側から見える MIDI 機器になる） |
 | `mrbgems/picoruby-ble_midi_host` | Central（GATT クライアント） | BLE-MIDI 鍵盤・WIDI などの機器 | picoruby-usb_midi_host（機器をつなぐ側） |
 
-BLE のスタックは picoruby-ble の ESP32 ポート（NimBLE）を使う。upstream ではまだ PR
+BLE のスタックは picoruby-ble の ESP32 ポート（NimBLE）を使う。PR
 [picoruby/picoruby#427](https://github.com/picoruby/picoruby/pull/427)（bash0C7/picoruby
-`picoruby-ble-esp32-port`、2026-11-07 時点で 7529064、OPEN）なので、それをベースにする。
-インターフェースは変わらない見込み。
+`picoruby-ble-esp32-port`）として作られ、2026-12 に upstream の master に入った（8ce96aaf）。
+§3 の共有オーナーはまだ upstream に無いので、その上に載せている（§9.1）。
 
 ### 実装の状態（2026-11-07）
 
 | 段階 | 状態 |
 |------|------|
-| 0 picoruby-ble（PR #427）の組み込み | 済。サブモジュールのローカルブランチ `midori-ble`（§9.1） |
+| 0 picoruby-ble（PR #427）の組み込み | 済。#427 は upstream に入った。共有オーナーは fork のブランチ（§9.1） |
 | 1 コーデック・共有オーナー・BLE-MIDI Device | 済。コーデックはホストテスト済み |
 | 2 BLE-MIDI Host | 済。**登録表の 32 ビット化は見送り**（§12） |
 | 3 画面（Bluetooth 画面・MIDI Devices・Tempo の BLE・設定画面） | 済 |
@@ -114,8 +114,8 @@ P1〜P4・P6 は §3 の「共有オーナー」で、P7 は Supervisor 側（§
 
 ## 3. picoruby-ble への変更: NimBLE の共有オーナー
 
-`nimble_owner` を「複数のクライアントが使うホスト」にする最小の変更。PR #427 が入った後の upstream への
-フォローアップとして出す想定で、それまでは fork のブランチに載せる（§9.1）。
+`nimble_owner` を「複数のクライアントが使うホスト」にする最小の変更。PR #427 が upstream に入ったので
+フォローアップとして upstream に出し、入るまでは fork のブランチに載せる（§9.1）。
 
 ### 3.1 API
 
@@ -186,12 +186,21 @@ bool picoruby_nimble_gap_provided(void);
     `ble_gap_conn_cancel` は同期的）。空いたら待っていた側に `proc_free`（各 gem のタスクを起こす）。
     状態はスピンロックで持ち、オーナーの再帰ミューテックスは取らない（GAP のイベントはホストタスクから来るので、
     `host_stop()` が待つホストタスクを止めないため）。ホストの停止・コントローラのリセットで全部空く
+  - **claim から開始（または停止）までは `picoruby_nimble_proc_lock()` / `proc_unlock()` で包む**（2026-12-05）。
+    包まないと、相手が claim した直後・`ble_gap_adv_start` の前に取り上げたとき、`yield` に止めるものがなく、
+    遅れて始まった相手の広告が勝つ（irb の `BLE.new` で、ホストの再起動後にホストタスクの BLE-MIDI Device と
+    VM の `advertise` が競って `advertising did not start: 2`（`BLE_HS_EALREADY`）になり、広告データは
+    BLE クラス・持ち主は BLE-MIDI という混ざった状態になった）。再帰ミューテックスで、ホストタスクから取ってよい
+  - BLE クラスの広告は空のスキャン応答を設定する。コントローラは前の広告のスキャン応答（BLE-MIDI Device の名前）を
+    残すので、スキャナには BLE クラスの広告が Device の名前で見えていた
 - **接続**: GAP のイベントは手続きを始めたクライアントのコールバックに届くので混ざらない。BLE クラスの
   `con_handle`（1 本）は自分の接続だけ。ホストが他のクライアントのために立ち上げ直されたときは、BLE クラスに
   切断イベント（理由 0x16）を合成し、同期後に広告・スキャンを再開する（`picoruby_ble_on_reset` / `on_sync`）。
   その間の VM とイベントキューはそのまま（`host_start()` は BLE クラスがいないときだけ消す）
-- **スクリプトの終了**: `ble_midi_settings_restore()` → `picoruby_nimble_stop()` が BLE クラスの広告・スキャン・
-  接続を止め（`picoruby_ble_teardown`）、ホストの持ち分を放す。VM ごと捨てられたときも同じ
+- **スクリプトの終了**: VM を閉じるときの gem の final（`BLE_final()`）と、`ble_midi_settings_restore()` が
+  `picoruby_nimble_stop()` を呼び、BLE クラスの広告・スキャン・接続を止め（`picoruby_ble_teardown`）、ホストの持ち分を
+  放す（2 回目は何もしない）。VM ごと捨てられたときは後者だけ。irb は VM を閉じないので、`BLE.new` のサービスは
+  irb を抜けるまで残る（`start` の `ensure` で広告・スキャンは止まり、BLE-MIDI に戻る）
 - 制限: 同時に広告できるのは 1 つだけ（拡張広告は使っていない。`CONFIG_BT_NIMBLE_EXT_ADV` にするとレガシーの
   API が無くなり PR #427 も BLE-MIDI も書き換えになる）。BLE クラスのペリフェラルが広告している間、Mac / iPad から
   BLE-MIDI Device は見えない
@@ -444,14 +453,22 @@ BLE は接続間隔のあいだに送られたものを次の接続イベント�
 
 ### 9.1 サブモジュール
 
-picoruby サブモジュールは upstream の master を直接参照している（2026-10-21〜）。PR #427 が入るまでは
-**fork にブランチを切って `.gitmodules` を戻す**（CLAUDE.md の方針どおり）:
+PR #427 は upstream の master に入った（2026-12）。§3 の共有オーナーはまだ upstream に無いので、
+**fork のブランチを参照している**（CLAUDE.md の方針どおり）:
 
-- サブモジュールのローカルブランチ **`midori-ble`** = upstream master（ec253ec2）+ PR #427（bash0C7/picoruby
-  `picoruby-ble-esp32-port` 7529064 のマージ）+ §3 の共有オーナー（`nimble_owner.c/.h` と `ble.c` の 2 か所）
-- **まだ push していない**。`kirikak2/picoruby` に push して `.gitmodules` の url / branch をそちらへ向けるまで、
-  MIDoRI のコミットが指すサブモジュールのコミットは手元にしかない
-- PR #427 が入ったら共有オーナーだけを upstream に出し、入ったら master 直参照に戻す
+- `.gitmodules` は `kirikak2/picoruby` の **`midori-main`**（2026-12-05 から）。upstream に PR を出している
+  `esp32-ble-shared-nimble`（upstream master d7953f10 + §3 の共有オーナーとレビュー対応。picoruby/picoruby#604）の上に、
+  別の PR にする 2 つの修正（`machine-scheduler-service-reopened-vm`、`ble-gap-connect-binary-address`）を重ねたもの
+- upstream の #427 は bash0C7 のブランチ（7529064）から手が入っていて、載せ直しで合わせたもの:
+  `con_handle` が ble.c から消えた（ペリフェラルが最後に書き込んだ接続だけを持つ）ので、BLE クラスの接続は
+  ble.c の `link_handle` で覚え、ペリフェラルの `con_handle` は切断・ホストの再起動で忘れる（共有ホストでは
+  同じハンドルが BLE-MIDI の接続として戻ってくることがある）。heartbeat の入れ子カウントが無くなったので
+  `picoruby_nimble_heartbeat_enable(false)` で止める。`picoruby_nimble_attach_vm()` は実行中の VM の scheduler に
+  pump を足す形になったので、BLE クラスの start（VM のタスク）でだけ呼ぶ。HCI の電源状態のリセットは
+  ホストを起動するたびに走る `register_services` から `BLE_init` へ移した
+- それまでのローカルブランチ `midori-ble`（master ec253ec2 + #427 のマージ + 共有オーナー 2 コミット）は
+  fork に残してある
+- 3 つの PR がすべて入ったら `.gitmodules` を upstream の master に戻す
 
 ### 9.2 ビルド
 
@@ -621,7 +638,7 @@ Tab5 の実機で余裕が要るとわかったら広げる。広げるときの
 
 | 段階 | 内容 | 確認 |
 |------|------|------|
-| 0 | fork のブランチ（master + PR #427）、sdkconfig 断片、CMake / rake の組み込み。Ruby の `BLE` の examples が CoreS3 で動く | 実機 |
+| 0 | fork のブランチ（master + PR #427。#427 は 2026-12 に upstream へ）、sdkconfig 断片、CMake / rake の組み込み。Ruby の `BLE` の examples が CoreS3 で動く | 実機 |
 | 1 | コーデック（picoruby-midi、ホストテスト）+ 共有オーナー + **picoruby-ble_midi_device**。macOS の Audio MIDI 設定 / iPad から見えて、送受信できる。`MIDI.route` で USB 機器 ⇄ BLE | ホストテスト・実機 |
 | 2 | 登録表の 32 ビット化（§12）+ **picoruby-ble_midi_host**（スキャン・接続・複数台・既知の機器・自動再接続）、Ruby API | 実機（WIDI、BLE-MIDI 鍵盤） |
 | 3 | 画面: Bluetooth 画面、MIDI Devices の行・列と詳細、Tempo の BLE、NVS の設定 | 実機 |

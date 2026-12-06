@@ -142,8 +142,18 @@ PicoRuby を組み込む IDF コンポーネントは [components/midori-runtime
   picoruby-machine の ESP32 HAL を 1 回だけ初期化する修正はどちらも upstream に取り込まれた）。
   更新は `git submodule update --remote components/midori-runtime/picoruby`。
   また独自パッチが必要になったら fork にブランチを切って `.gitmodules` を戻す。
-  **2026-11-07 から BLE-MIDI のためにローカルブランチ `midori-ble`**（master + PR #427 の picoruby-ble ESP32 ポート +
-  共有 NimBLE オーナー）。まだ push しておらず `.gitmodules` も master のまま（docs/BLE_MIDI.md §9.1）
+  **2026-12-05 から `.gitmodules` は kirikak2/picoruby の `midori-main`**（統合ブランチ）。中身は upstream に出している
+  3 つのブランチを重ねたもの:
+  - `esp32-ble-shared-nimble`（picoruby/picoruby#604）: 共有 NimBLE オーナー（BLE-MIDI が使う）とレビュー対応。
+    picoruby-ble の ESP32 ポート（PR #427）は upstream に入ったが、共有オーナーはまだ無い
+  - `machine-scheduler-service-reopened-vm`: picoruby-machine の `scheduler_service.c`。同じアドレスで開き直した VM を
+    前の VM と取り違え、BLE のイベントの pump が 2 本目のスクリプトから一度も走らなかった
+  - `ble-gap-connect-binary-address`: picoruby-ble の `gap_connect` がアドレスを `"z"` で受けていて、`00` を含む
+    アドレスに `BLE#connect` できなかった
+  全部 upstream に入ったら master に戻す（docs/BLE_MIDI.md §9.1）。PR のブランチを更新したら `midori-main` にも重ねる
+  サブモジュールを更新したら CMakeLists.txt が名指ししている port のファイルの移動・追加も確かめる
+  （2026-12-04 の更新では `picoruby-esp32/ports/esp32.c` → `ports/esp32/esp32.c`、picoruby-ble の `pump_mruby.c` → `pump.c`、
+  新しい gem picoruby-random の `ports/esp32/random.c` が要った）
 - ビルド設定の名前は upstream に合わせている（`build_config/{xtensa,riscv}-esp-picoruby.rb`、
   libmruby は `picoruby/build/esp32-picoruby/`）。`main_task.rb` をコンパイルする mrbc は
   クロスビルドが自分用に作る `picoruby/build/mrbc/default/bin/mrbc`
@@ -167,6 +177,10 @@ PicoRuby を組み込む IDF コンポーネントは [components/midori-runtime
   `main_task_base.rb` の `mount_sd_card`（`Shell.setup_sdcard` は SD にも littlefs を使うので使わない）
 - SDMMC のスロット / クロックは `FAT.new(:sd, driver: sdmmc, sdmmc_slot:, sdmmc_freq_khz:)` で渡す
   （`SDMMC` クラスの拡張に依存しない）
+- SPI モードの SD（CoreS3 は液晶とバスを共有）は、カードを選んでいる間 `spi_device_acquire_bus` でバスを持つ。
+  タイムアウトは実時間（`esp_timer`）。2026-12-05 まで `vTaskDelay(1 / portTICK_PERIOD_MS)`（HZ=100 では 0 tick）で
+  回数を数えていて、読み出しが `FR_DISK_ERR @ f_read`、再マウントの初期化がときどき失敗していた。
+  失敗時は `SD_DISK: SD read failed ...: r1=.. token=.. xfer_errors=..` を出す
 - FAT の port（`ports/esp32/sd_disk.c`）は IDF 側でコンパイルする（`CMakeLists.txt`）。
   有効化の define は `USE_FAT_SD_DISK`（libmruby と IDF の両方）
 
