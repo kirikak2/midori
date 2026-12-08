@@ -14,13 +14,13 @@ Bluetooth LE MIDI（BLE-MIDI）を MIDoRI のトランスポートとして追�
 BLE のスタックは picoruby-ble の ESP32 ポート（NimBLE）を使う。PR
 [picoruby/picoruby#427](https://github.com/picoruby/picoruby/pull/427)（bash0C7/picoruby
 `picoruby-ble-esp32-port`）として作られ、2026-12 に upstream の master に入った（8ce96aaf）。
-§3 の共有オーナーはまだ upstream に無いので、その上に載せている（§9.1）。
+§3 の共有オーナーも picoruby/picoruby#604 として upstream に入った（§9.1）。
 
 ### 実装の状態（2026-11-07）
 
 | 段階 | 状態 |
 |------|------|
-| 0 picoruby-ble（PR #427）の組み込み | 済。#427 は upstream に入った。共有オーナーは fork のブランチ（§9.1） |
+| 0 picoruby-ble（PR #427）の組み込み | 済。#427 も共有オーナー（#604）も upstream に入った（§9.1） |
 | 1 コーデック・共有オーナー・BLE-MIDI Device | 済。コーデックはホストテスト済み |
 | 2 BLE-MIDI Host | 済。**登録表の 32 ビット化は見送り**（§12） |
 | 3 画面（Bluetooth 画面・MIDI Devices・Tempo の BLE・設定画面） | 済 |
@@ -115,7 +115,7 @@ P1〜P4・P6 は §3 の「共有オーナー」で、P7 は Supervisor 側（§
 ## 3. picoruby-ble への変更: NimBLE の共有オーナー
 
 `nimble_owner` を「複数のクライアントが使うホスト」にする最小の変更。PR #427 が upstream に入ったので
-フォローアップとして upstream に出し、入るまでは fork のブランチに載せる（§9.1）。
+フォローアップとして upstream に出した（picoruby/picoruby#604、マージ済み。§9.1）。
 
 ### 3.1 API
 
@@ -453,12 +453,12 @@ BLE は接続間隔のあいだに送られたものを次の接続イベント�
 
 ### 9.1 サブモジュール
 
-PR #427 は upstream の master に入った（2026-12）。§3 の共有オーナーはまだ upstream に無いので、
-**fork のブランチを参照している**（CLAUDE.md の方針どおり）:
+**upstream の picoruby/picoruby の `master` を参照している**（2026-12-08 から）。PR #427、§3 の共有オーナー（#604）、
+別の 2 つの修正（#609 `machine-scheduler-service-reopened-vm`、#610 `ble-gap-connect-binary-address`）はすべて upstream に入った。
 
-- `.gitmodules` は `kirikak2/picoruby` の **`midori-main`**（2026-12-05 から）。upstream に PR を出している
-  `esp32-ble-shared-nimble`（upstream master d7953f10 + §3 の共有オーナーとレビュー対応。picoruby/picoruby#604）の上に、
-  別の PR にする 2 つの修正（`machine-scheduler-service-reopened-vm`、`ble-gap-connect-binary-address`）を重ねたもの
+それまでは fork のブランチを参照していた:
+
+- 2026-12-05〜12-08: `kirikak2/picoruby` の **`midori-main`**。`esp32-ble-shared-nimble`（#604）の上に #609 / #610 を重ねたもの
 - upstream の #427 は bash0C7 のブランチ（7529064）から手が入っていて、載せ直しで合わせたもの:
   `con_handle` が ble.c から消えた（ペリフェラルが最後に書き込んだ接続だけを持つ）ので、BLE クラスの接続は
   ble.c の `link_handle` で覚え、ペリフェラルの `con_handle` は切断・ホストの再起動で忘れる（共有ホストでは
@@ -468,7 +468,7 @@ PR #427 は upstream の master に入った（2026-12）。§3 の共有オー�
   ホストを起動するたびに走る `register_services` から `BLE_init` へ移した
 - それまでのローカルブランチ `midori-ble`（master ec253ec2 + #427 のマージ + 共有オーナー 2 コミット）は
   fork に残してある
-- 3 つの PR がすべて入ったら `.gitmodules` を upstream の master に戻す
+- 古いタグ（v1.0.0-rc は `midori-ble`）はこれらのブランチのコミットを指しているので、`midori-ble` / `midori-main` は消さない
 
 ### 9.2 ビルド
 

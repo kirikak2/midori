@@ -142,15 +142,10 @@ PicoRuby を組み込む IDF コンポーネントは [components/midori-runtime
   picoruby-machine の ESP32 HAL を 1 回だけ初期化する修正はどちらも upstream に取り込まれた）。
   更新は `git submodule update --remote components/midori-runtime/picoruby`。
   また独自パッチが必要になったら fork にブランチを切って `.gitmodules` を戻す。
-  **2026-12-05 から `.gitmodules` は kirikak2/picoruby の `midori-main`**（統合ブランチ）。中身は upstream に出している
-  3 つのブランチを重ねたもの:
-  - `esp32-ble-shared-nimble`（picoruby/picoruby#604）: 共有 NimBLE オーナー（BLE-MIDI が使う）とレビュー対応。
-    picoruby-ble の ESP32 ポート（PR #427）は upstream に入ったが、共有オーナーはまだ無い
-  - `machine-scheduler-service-reopened-vm`: picoruby-machine の `scheduler_service.c`。同じアドレスで開き直した VM を
-    前の VM と取り違え、BLE のイベントの pump が 2 本目のスクリプトから一度も走らなかった
-  - `ble-gap-connect-binary-address`: picoruby-ble の `gap_connect` がアドレスを `"z"` で受けていて、`00` を含む
-    アドレスに `BLE#connect` できなかった
-  全部 upstream に入ったら master に戻す（docs/BLE_MIDI.md §9.1）。PR のブランチを更新したら `midori-main` にも重ねる
+  2026-11-07〜2026-12-08 は BLE-MIDI のために fork（kirikak2/picoruby の `midori-ble`、のち統合ブランチ `midori-main`）を
+  参照していた。中身の共有 NimBLE オーナー（picoruby/picoruby#604）、picoruby-machine の `scheduler_service.c` の修正（#609）、
+  picoruby-ble の `gap_connect` の修正（#610）が upstream に入ったので、2026-12-08 に master へ戻した。
+  v1.0.0-rc などの古いタグがそれらのブランチのコミットを指しているので、fork のブランチは消さない（docs/BLE_MIDI.md §9.1）
   サブモジュールを更新したら CMakeLists.txt が名指ししている port のファイルの移動・追加も確かめる
   （2026-12-04 の更新では `picoruby-esp32/ports/esp32.c` → `ports/esp32/esp32.c`、picoruby-ble の `pump_mruby.c` → `pump.c`、
   新しい gem picoruby-random の `ports/esp32/random.c` が要った）
