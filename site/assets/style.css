@@ -386,7 +386,7 @@ details p, details li { color: var(--muted); }
 .extra .code-card pre { font-size: .85rem; }
 @media (prefers-reduced-motion: reduce) { .hub .pulse { display: none; } }
 @media (min-width: 640px) { .hero h1 .nw { white-space: nowrap; } }
-.hero h1:lang(ja) { font-size: clamp(1.9rem, 4.2vw, 3rem); }
+.hero h1:lang(ja) { font-size: clamp(1.7rem, 3.4vw, 2.5rem); }
 
 /* boards table: features down the side, boards across */
 #boards table { table-layout: fixed; min-width: 520px; }
