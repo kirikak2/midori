@@ -178,10 +178,11 @@ end
 
 # ---- 出力先 ----------------------------------------------------------
 # スクリプトの出力（MIDI Devices 画面の Script）へ送る。Script から何もパッチ
-# されていなければ USB-MIDI デバイス (USB-C) へつなぐ。
+# されていなければ USB-MIDI デバイス (USB-C) へ、無ければ（host モードなど）
+# AMY / SAM2695 へつなぐ。
 # エンコーダの有無に関係なく使える（プライマリ I2C とは競合しない）。
 md = UI::MIDIDevices
-md.midi_out ||= MIDIDevices.usb_midi_device
+md.midi_out ||= MIDIDevices.usb_midi_device || MIDIDevices.amy || MIDIDevices.sam2695
 
 unless md.midi_out
   puts "No MIDI output available"

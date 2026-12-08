@@ -38,8 +38,18 @@ md.on_change do |e|
   end
 end
 
+# channel は nil（全部）/ 0..15 / :clock / それらの Array
+def channel_label(ch)
+  case ch
+  when nil     then ''
+  when Integer then " ch#{ch + 1}"
+  when Array   then ch.map { |c| channel_label(c) }.join(',')
+  else " #{ch}"
+  end
+end
+
 md.patches.each do |p|
-  puts "patch #{p[:from].info} -> #{p[:to].info}#{p[:channel] ? " ch#{p[:channel] + 1}" : ''}" \
+  puts "patch #{p[:from].info} -> #{p[:to].info}#{channel_label(p[:channel])}" \
        "#{p[:active] ? '' : ' (inactive)'}"
 end
 
