@@ -47,16 +47,24 @@
       <b>目次</b>
       <ol>
         <li><a href="#basics">画面の移動</a></li>
-        <li><a href="#pads">Pads</a></li>
-        <li><a href="#knobs">Knobs</a></li>
-        <li><a href="#xypad">XYPad</a></li>
-        <li><a href="#keys">Keys</a></li>
-        <li><a href="#sequencer">Sequencer</a></li>
-        <li><a href="#tombola">Tombola</a></li>
-        <li><a href="#tempo">Tempo</a></li>
-        <li><a href="#amy">AMY</a></li>
-        <li><a href="#midi-devices">MIDI Devices（MIDI Info）</a></li>
-        <li><a href="#bluetooth">Bluetooth</a></li>
+        <li><a href="#components">Components</a>
+          <ol>
+            <li><a href="#pads">Pads</a></li>
+            <li><a href="#knobs">Knobs</a></li>
+            <li><a href="#xypad">XYPad</a></li>
+            <li><a href="#keys">Keys</a></li>
+            <li><a href="#sequencer">Sequencer</a></li>
+            <li><a href="#tombola">Tombola</a></li>
+            <li><a href="#tempo">Tempo</a></li>
+            <li><a href="#amy">AMY</a></li>
+            <li><a href="#midi-devices">MIDI Devices（MIDI Info）</a></li>
+            <li><a href="#bluetooth">Bluetooth</a></li>
+          </ol></li>
+        <li><a href="#layouts">レイアウト</a></li>
+        <li><a href="#filters">Filter</a>
+          <ol>
+            <li><a href="#filter-examples">サンプル</a></li>
+          </ol></li>
       </ol>
     </nav>
 
@@ -65,6 +73,7 @@
 <!-- ============================================================ -->
       <section class="ref-sec" id="basics">
         <h2>画面の移動</h2>
+        <figure class="ref-shot"><img src="../../assets/shots/ref-home.png" width="1280" height="720" loading="lazy" alt="UI モードの Home 画面（Tab5）"><figcaption>UI モードの Home 画面（Tab5）</figcaption></figure>
         <p>MIDoRI は <b>Home</b> 画面で起動します。タイルをタップするとその画面へ。タイルの小さな文字はその画面の状態です
           （BPM、パッチの数、Tombola が動いているか など）。</p>
         <div class="table-wrap"><table>
@@ -82,12 +91,19 @@
       </section>
 
 <!-- ============================================================ -->
-      <section class="ref-sec" id="pads">
-        <h2>Pads</h2>
+      <div class="ref-group" id="components">
+        <h2>Components</h2>
+        <p>MIDoRI の画面と、それを作る部品。それぞれ単独の画面で使え、スクリプトから操作でき、（ほとんどは）レイアウトの中にも置けます。</p>
+      </div>
+
+<!-- ============================================================ -->
+      <section class="ref-sec ref-comp" id="pads">
+        <h3 class="ref-title">Pads</h3>
         <div class="ref-meta"><span>Tab5・CrowPanel: 12 個（4 × 3）</span><span>CoreS3: 6 個（3 × 2）</span></div>
+        <figure class="ref-shot"><img src="../../assets/shots/ref-pads.png" width="1280" height="720" loading="lazy" alt="下のコードの画面。Kick! を押していて、Play はオン"><figcaption>下のコードの画面。Kick! を押していて、Play はオン</figcaption></figure>
         <p>ワンショットの操作に使うボタンのグリッド。ドラムを叩く、シーンを切り替える、フレーズを始める、など。
           パッドごとにラベルと色があり、何をするかはスクリプトが決めます。複数の指で同時に押せます。</p>
-        <h3>パッドの種類</h3>
+        <h4>パッドの種類</h4>
         <div class="table-wrap"><table>
           <thead><tr><th>種類</th><th>動作</th></tr></thead>
           <tbody>
@@ -96,7 +112,7 @@
             <tr><td>toggle</td><td>押すたびにオン / オフが切り替わり、オンの間は点灯。Hold・ミュート・Play に。</td></tr>
           </tbody>
         </table></div>
-        <h3>スクリプトから</h3>
+        <h4>スクリプトから</h4>
         <div class="code-card"><pre>dev = MIDI::Device.new(MIDIDevices.sam2695)
 UI.pad(1, label: "Kick", color: :red) { dev.trigger(36, 127, channel: 9) }
 UI.pad(2, label: "Hold", color: :yellow, type: :momentary) { |down| ... }
@@ -108,9 +124,10 @@ UI.show(:pads)</pre></div>
       </section>
 
 <!-- ============================================================ -->
-      <section class="ref-sec" id="knobs">
-        <h2>Knobs</h2>
+      <section class="ref-sec ref-comp" id="knobs">
+        <h3 class="ref-title">Knobs</h3>
         <div class="ref-meta"><span>Tab5・CrowPanel: 12 個 × 4 バンク</span><span>CoreS3: 6 個 × 4 バンク</span></div>
+        <figure class="ref-shot"><img src="../../assets/shots/ref-knobs.png" width="1280" height="720" loading="lazy" alt="下のコードの画面。バンク A の Cutoff と BPM（Pan はバンク B）"><figcaption>下のコードの画面。バンク A の Cutoff と BPM（Pan はバンク B）</figcaption></figure>
         <p>カットオフ・レゾナンス・音量・センドなど、合わせておく値のためのノブ。バンク（A〜D）はノブ一式の丸ごと 1 セットで、
           ラベルも色もバンクごとに違ってかまいません（A = シンセ、B = ドラム、C = エフェクト のように）。</p>
         <div class="table-wrap"><table>
@@ -124,7 +141,7 @@ UI.show(:pads)</pre></div>
         </table></div>
         <p>ノブが送るのは値が変わったときだけ。定義しただけでは初期値は送られないので、画面と機材をそろえるには Send を押すか
           <code>UI.knob_send_all</code> を呼びます。</p>
-        <h3>スクリプトから</h3>
+        <h4>スクリプトから</h4>
         <div class="code-card"><pre>UI.knob(1, label: "Cutoff", color: :cyan, value: 64) { |v| dev.control_change(74, v.to_i) }
 UI.knob(2, bank: 2, label: "Pan", origin: :center, value: 64) { |v| dev.control_change(10, v.to_i) }
 UI.knob(3, label: "BPM", min: 40, max: 240) { |v| UI::Tempo.bpm = v }
@@ -136,9 +153,10 @@ UI.knobs</pre><a class="sim-link" href="../../simulator/?lang=ja#code=jZBBT8IwFM
       </section>
 
 <!-- ============================================================ -->
-      <section class="ref-sec" id="xypad">
-        <h2>XYPad</h2>
+      <section class="ref-sec ref-comp" id="xypad">
+        <h3 class="ref-title">XYPad</h3>
         <div class="ref-meta"><span>Tab5・CoreS3・CrowPanel</span><span>最大 5 本の指</span></div>
+        <figure class="ref-shot"><img src="../../assets/shots/ref-xypad.png" width="1280" height="720" loading="lazy" alt="下のコードの画面を 2 本の指でなぞっているところ"><figcaption>下のコードの画面を 2 本の指でなぞっているところ</figcaption></figure>
         <p>指で弾く演奏面。横が音程、縦が CC。指ごとに別の MIDI チャンネルで鳴るので、1 音ずつ別々にベンドしたりフィルタを開けたりできます。</p>
         <div class="table-wrap"><table>
           <thead><tr><th>操作</th><th>動作</th></tr></thead>
@@ -150,7 +168,7 @@ UI.knobs</pre><a class="sim-link" href="../../simulator/?lang=ja#code=jZBBT8IwFM
           </tbody>
         </table></div>
         <p>指の近くに、いま何を鳴らしているかが短く出ます。音の代わりに CC を 2 つ送る指にもできます。</p>
-        <h3>スクリプトから</h3>
+        <h4>スクリプトから</h4>
         <div class="code-card"><pre>pad = UI::XYPad.new(scale: [36, 38, 40, 41, 43, 45, 47, 48],
                     glide_range: 2, y_cc: 74, device: dev)
 pad.slot(5, x_mode: :cc, x_cc: 70, y_cc: 71, device: fx)   # 5 本目の指だけ
@@ -161,9 +179,10 @@ pad.show</pre><a class="sim-link" href="../../simulator/?lang=ja#code=bVDLSsNAFN
       </section>
 
 <!-- ============================================================ -->
-      <section class="ref-sec" id="keys">
-        <h2>Keys</h2>
+      <section class="ref-sec ref-comp" id="keys">
+        <h3 class="ref-title">Keys</h3>
         <div class="ref-meta"><span>Tab5・CoreS3・CrowPanel</span><span>1〜4 オクターブ</span><span>最大 5 本の指</span></div>
+        <figure class="ref-shot"><img src="../../assets/shots/ref-keys.png" width="1280" height="720" loading="lazy" alt="下のコードの画面。青は set_color の和音、水色は押している鍵、オレンジは外部の鍵盤から来たノート"><figcaption>下のコードの画面。青は set_color の和音、水色は押している鍵、オレンジは外部の鍵盤から来たノート</figcaption></figure>
         <p>画面の鍵盤（既定は C3 から 2 オクターブ）。受け取ったノートで鍵が光るので、光る MIDI 鍵盤のように、機材や DAW が
           何を弾いているかも見られます。</p>
         <div class="table-wrap"><table>
@@ -174,13 +193,13 @@ pad.show</pre><a class="sim-link" href="../../simulator/?lang=ja#code=bVDLSsNAFN
             <tr><td>押す位置</td><td>スクリプトで <code>velocity: :position</code> にすると、鍵の手前ほど強く鳴ります。</td></tr>
           </tbody>
         </table></div>
-        <h3>MIDI Devices で</h3>
+        <h4>MIDI Devices で</h4>
         <ul>
           <li><b>Keys → 機材</b>: 弾いた音がその機材へ。</li>
           <li><b>機材 → Keys</b>: 届いたノートで鍵が光ります（オレンジ）。鍵盤や <b>PC</b> を Keys へパッチすると鳴っている音が見えます。
             Keys は受けた音を先へ流さないので、鍵盤の音も聞きたいときはシンセへのパッチも張ります。</li>
         </ul>
-        <h3>スクリプトから</h3>
+        <h4>スクリプトから</h4>
         <div class="code-card"><pre>keys = UI::Keys.new(octaves: 2, low: 48, velocity: :position, device: MIDIDevices.amy)
 MIDI.route(MIDIDevices.usb_midi_host, keys)   # 外部鍵盤の演奏で鍵を光らせる
 keys.set_color([48, 52, 55], :blue)           # 和音やスケールを表示
@@ -189,13 +208,14 @@ keys.show</pre><a class="sim-link" href="../../simulator/?lang=ja#code=VZDBSsNAE
       </section>
 
 <!-- ============================================================ -->
-      <section class="ref-sec" id="sequencer">
-        <h2>Sequencer</h2>
+      <section class="ref-sec ref-comp" id="sequencer">
+        <h3 class="ref-title">Sequencer</h3>
         <div class="ref-meta"><span>Tab5・CoreS3・CrowPanel</span><span>16 ライン × 16 パターン</span></div>
+        <figure class="ref-shot"><img src="../../assets/shots/sequencer.png" width="1280" height="720" loading="lazy" alt="パターン 1 を再生中で 2 を予約中（黄色で点滅）。Lead は録音待ち、Pad はミュート"><figcaption>パターン 1 を再生中で 2 を予約中（黄色で点滅）。Lead は録音待ち、Pad はミュート</figcaption></figure>
         <p>セット全体を回すパターンシーケンサー。<b>ソング</b>は最大 16 本の<b>ライン</b>（トラック。ラインごとに MIDI チャンネル）と
           16 個の<b>パターン</b>からなり、<b>チェーン</b>でパターンを順番に再生します。ラインごとに長さを変えられるので、
           長さの違うラインを並べればポリリズムになります。</p>
-        <h3>タイミングと再生</h3>
+        <h4>タイミングと再生</h4>
         <ul>
           <li>Sequencer は受け取った MIDI クロックで進みます。初期状態で Tempo → Sequencer のパッチ（クロックだけ）があるので、Tempo 画面の BPM で動きます。
             ほかの機材に合わせるときは、MIDI Devices でその機材 → Sequencer を <b>Clock</b> で張り替えます。</li>
@@ -203,7 +223,7 @@ keys.show</pre><a class="sim-link" href="../../simulator/?lang=ja#code=VZDBSsNAE
             Tempo 画面の Play や外部機材の Start でも動きます。</li>
           <li>ノートは MIDI Devices で Sequencer からパッチした先へ、ラインのチャンネルで送られます。</li>
         </ul>
-        <h3>パターンとチェーン</h3>
+        <h4>パターンとチェーン</h4>
         <div class="table-wrap"><table>
           <thead><tr><th>操作</th><th>動作</th></tr></thead>
           <tbody>
@@ -213,7 +233,7 @@ keys.show</pre><a class="sim-link" href="../../simulator/?lang=ja#code=VZDBSsNAE
             <tr><td>◀ ▶ / 8・16 / Follow</td><td>長いラインを半ページずつ送る、8 か 16 ステップ表示、再生位置に追従。</td></tr>
           </tbody>
         </table></div>
-        <h3>ライン</h3>
+        <h4>ライン</h4>
         <div class="table-wrap"><table>
           <thead><tr><th>操作</th><th>動作</th></tr></thead>
           <tbody>
@@ -223,7 +243,7 @@ keys.show</pre><a class="sim-link" href="../../simulator/?lang=ja#code=VZDBSsNAE
             <tr><td>+ Line</td><td>ラインを足す。</td></tr>
           </tbody>
         </table></div>
-        <h3>グリッドにノートを置く</h3>
+        <h4>グリッドにノートを置く</h4>
         <p>グリッドに置くのは<b>和音</b>: Keys や Sequencer へパッチした鍵盤で最後に弾いた音です（ヘッダに表示。タップで試聴）。</p>
         <div class="table-wrap"><table>
           <thead><tr><th>操作</th><th>動作</th></tr></thead>
@@ -235,16 +255,16 @@ keys.show</pre><a class="sim-link" href="../../simulator/?lang=ja#code=VZDBSsNAE
             <tr><td>ノートのあるマスを長押し</td><td>和音で置き換える。</td></tr>
           </tbody>
         </table></div>
-        <h3>録音</h3>
+        <h4>録音</h4>
         <p>ラインを選んで <b>REC</b> をタップすると録音待機。Sequencer が動いている間に弾いたものが、再生中のパターンに録音されます。
           overdub / replace とクオンタイズはラインの設定で選びます。停止中は録音しません。</p>
-        <h3>保存</h3>
+        <h4>保存</h4>
         <ul>
           <li><b>File</b>（ソング名を表示。<code>*</code> は未保存の変更あり）: Save、Save new、Load、New、Delete（2 回押し）、Close。
             ソングは <code>/sd/patterns/</code> に保存されます。</li>
           <li>作業内容は自動でも保存されます（最後の変更から 5 秒後、編集が続いていれば 60 秒ごと、Stop のとき）。再起動しても戻ります。</li>
         </ul>
-        <h3>スクリプトから</h3>
+        <h4>スクリプトから</h4>
         <div class="code-card"><pre>seq = UI::Sequencer.current        # 画面のソング
 seq.on_pattern { |e| UI.log("pattern #{e[:pattern]}") }
 seq.show</pre><a class="sim-link" href="../../simulator/?lang=ja#code=NU69SgNBEO73KYZccyncqKDgQQohCFekMaQSCWdu4h3s7Wx29_JDksL4CrY2PoAIlsGnuUJ8C3fOONV8H99fBDeWKvAFwjAd0G0KFmdoUU9RQo4L6MFsBUZl61bzUJfKn5Qa3Fr7AmLmRtfD88uri64UrO9zTpokA1yUIUPjMmbiDzrpsqoVi5Da5wLhcB6-cbCMcF5zsZXT2oYJHo4XwffL4ef1rXl6b_ZfzfNns_9gnyQ9MZn3aDVsYIvbECMVPcadfzba4F1yBPe7Thd2rc8VtBRCERnISQDbjKWwzwXAc6VTiGZSOTg7Fahz8Qs&amp;board=tab5" target="_blank" rel="noopener">シミュレーターで開く ▶</a></div>
@@ -252,9 +272,10 @@ seq.show</pre><a class="sim-link" href="../../simulator/?lang=ja#code=NU69SgNBEO
       </section>
 
 <!-- ============================================================ -->
-      <section class="ref-sec" id="tombola">
-        <h2>Tombola</h2>
+      <section class="ref-sec ref-comp" id="tombola">
+        <h3 class="ref-title">Tombola</h3>
         <div class="ref-meta"><span>Tab5・CoreS3・CrowPanel</span><span>ボール最大 16 個</span></div>
+        <figure class="ref-shot"><img src="../../assets/shots/tombola.png" width="1280" height="720" loading="lazy" alt="回る六角形の中を跳ねる 3 つのボール"><figcaption>回る六角形の中を跳ねる 3 つのボール</figcaption></figure>
         <p>回転する多角形の中でボールが跳ね、辺に当たるたびにその辺の音が鳴ります。強く当たるほど大きな音。
           初期状態ではドラムキット（チャンネル 10 の GM ドラム）を鳴らします。</p>
         <div class="table-wrap"><table>
@@ -266,13 +287,13 @@ seq.show</pre><a class="sim-link" href="../../simulator/?lang=ja#code=NU69SgNBEO
           </tbody>
         </table></div>
         <p>隅の文字は辺の数・回転（rpm）・重力・反発・ボールの数。ほかの画面を見ている間も演奏は続きます。</p>
-        <h3>MIDI Devices で</h3>
+        <h4>MIDI Devices で</h4>
         <ul>
           <li><b>Tombola → 機材</b>: 当たった音がその機材へ。</li>
           <li><b>機材 → Tombola</b>: 押さえたノートごとに、その音を鳴らすボールが増え、離すと消えます。</li>
           <li><b>Tempo → Tombola</b>: Tempo の Play / Stop で回る・止まる。</li>
         </ul>
-        <h3>スクリプトから</h3>
+        <h4>スクリプトから</h4>
         <div class="code-card"><pre>t = UI::Tombola.new(sides: 6, rotation: 12, gravity: 0.5, device: dev)
 t.scale = [36, 38, 42, 45, 46, 49]   # 辺 N → scale[N % size]
 t.add_ball(color: :red)
@@ -284,9 +305,10 @@ t.show</pre><a class="sim-link" href="../../simulator/?lang=ja#code=NZDNSsNAFIX3
       </section>
 
 <!-- ============================================================ -->
-      <section class="ref-sec" id="tempo">
-        <h2>Tempo</h2>
+      <section class="ref-sec ref-comp" id="tempo">
+        <h3 class="ref-title">Tempo</h3>
         <div class="ref-meta"><span>Tab5・CoreS3・CrowPanel</span><span>20〜300 BPM</span></div>
+        <figure class="ref-shot"><img src="../../assets/shots/ref-tempo.png" width="1280" height="720" loading="lazy" alt="下のコードの画面。128 BPM で再生中"><figcaption>下のコードの画面。128 BPM で再生中</figcaption></figure>
         <p>MIDoRI のマスタークロック。MIDI Devices でパッチした機材すべてに MIDI クロックを送り、セット全体の Start / Stop を出します。
           ほかの機材のクロックに合わせて、それを送り直すこともできます。</p>
         <div class="table-wrap"><table>
@@ -301,7 +323,7 @@ t.show</pre><a class="sim-link" href="../../simulator/?lang=ja#code=NZDNSsNAFIX3
         </table></div>
         <p>クロックを送るのは Tempo からパッチした機材だけ（Tempo は MIDI Devices の行に出ます）。多くの機材が期待するとおり、
           Play を押していなくてもクロックは流れ続けます。</p>
-        <h3>スクリプトから</h3>
+        <h4>スクリプトから</h4>
         <div class="code-card"><pre>MIDI.route(UI::Tempo, MIDIDevices.usb_midi_device)   # DAW へクロック
 UI::Tempo.bpm = 128
 UI::Tempo.start                                      # .stop / .tap / .sync = true
@@ -310,13 +332,14 @@ UI::Tempo.on_change { |bpm| UI.knob_set(1, bpm, notify: false) }</pre><a class="
       </section>
 
 <!-- ============================================================ -->
-      <section class="ref-sec" id="amy">
-        <h2>AMY</h2>
+      <section class="ref-sec ref-comp" id="amy">
+        <h3 class="ref-title">AMY</h3>
         <div class="ref-meta"><span>Tab5・CrowPanel</span><span>スピーカー / ヘッドホン</span></div>
+        <figure class="ref-shot"><img src="../../assets/shots/ref-amy.png" width="1280" height="720" loading="lazy" alt="Home の AMY タイルで開く AMY パネル。下のコードで足した FM とシンセのパート"><figcaption>Home の AMY タイルで開く AMY パネル。下のコードで足した FM とシンセのパート</figcaption></figure>
         <p>内蔵シンセサイザー（<a href="https://github.com/shorepine/amy">AMY</a>）。ボードのスピーカー（Tab5 はヘッドホンも）から鳴り、
           音源は <b>FM</b>（DX7 のプリセット 128 種）と <b>Synth</b>（Juno-60 のプリセット 128 種を持つアナログ風シンセ）の 2 種類。
           Home の <b>AMY</b> タイルから、スクリプトなしで音色を組むパネルを開けます。</p>
-        <h3>AMY パネル</h3>
+        <h4>AMY パネル</h4>
         <div class="table-wrap"><table>
           <thead><tr><th>画面の部分</th><th>動作</th></tr></thead>
           <tbody>
@@ -334,7 +357,7 @@ UI::Tempo.on_change { |bpm| UI.knob_set(1, bpm, notify: false) }</pre><a class="
           <li>スピーカーとヘッドホンの音量は <b>Settings</b> 画面。Tab5 はヘッドホンを挿すとヘッドホンの音量に切り替わります。</li>
           <li>パネルで組んだパートはまだ保存できません（スクリプトを実行すると消えます）。</li>
         </ul>
-        <h3>スクリプトから</h3>
+        <h4>スクリプトから</h4>
         <div class="code-card"><pre>amy = MIDIDevices.amy
 fm  = amy.add_fm(channel: 0, patch: 128)      # DX7 のプリセット
 syn = amy.add_synth(channel: 1, patch: 5)     # Juno-60 のプリセット
@@ -345,9 +368,10 @@ MIDI.route(MIDIDevices.usb_midi_host, amy)    # 鍵盤から弾く</pre><a class
       </section>
 
 <!-- ============================================================ -->
-      <section class="ref-sec" id="midi-devices">
-        <h2>MIDI Devices（MIDI Info）</h2>
+      <section class="ref-sec ref-comp" id="midi-devices">
+        <h3 class="ref-title">MIDI Devices（MIDI Info）</h3>
         <div class="ref-meta"><span>Home のタイル: MIDI Info</span><span>最大 16 台</span></div>
+        <figure class="ref-shot"><img src="../../assets/shots/ref-midi-devices.png" width="1280" height="720" loading="lazy" alt="下のコードで張ったパッチ。USB-MIDI Host から AMY へ、PC から SAM2695 へ 1ch・10ch とクロック（Tempo から Sequencer へは既定のパッチ）"><figcaption>下のコードで張ったパッチ。USB-MIDI Host から AMY へ、PC から SAM2695 へ 1ch・10ch とクロック（Tempo から Sequencer へは既定のパッチ）</figcaption></figure>
         <p>パッチベイ。<b>行が MIDI IN</b>（MIDI の出どころ）、<b>列が MIDI OUT</b>（行き先）。セルの丸は「その行から来たものを
           その列へ送る」という意味です。ここで張ったパッチはすぐ保存され、電源を入れ直しても戻ります。</p>
         <div class="table-wrap"><table>
@@ -361,13 +385,13 @@ MIDI.route(MIDIDevices.usb_midi_host, amy)    # 鍵盤から弾く</pre><a class
             <tr><td>左上の角のボタン</td><td><b>All</b>（全部）/ <b>Patched</b>（パッチのあるものだけ）/ <b>Unpatched</b>（ないものだけ）を切り替え。</td></tr>
           </tbody>
         </table></div>
-        <h3>グリッドの見方</h3>
+        <h4>グリッドの見方</h4>
         <ul>
           <li>行の名前の丸: 緑 = 接続中、灰色 = 未接続。列の名前の下の線: 黄 = 待機中（起動前の AMY）。</li>
           <li>つながっていない機器のパッチは灰色の輪。機器が戻ればそのまま効きます。</li>
           <li>セルの左下は通すチャンネル（<code>1-4,10,clk</code>）、右上の <code>f2</code> はフィルタ 2 段のチェーン。</li>
         </ul>
-        <h3>並ぶデバイス</h3>
+        <h4>並ぶデバイス</h4>
         <div class="table-wrap"><table>
           <thead><tr><th>名前</th><th>中身</th></tr></thead>
           <tbody>
@@ -381,7 +405,7 @@ MIDI.route(MIDIDevices.usb_midi_host, amy)    # 鍵盤から弾く</pre><a class
             <tr><td>Script</td><td>実行中のスクリプト。Script の行がスクリプトの出力の行き先、列がスクリプトが聞く入力の出どころ。</td></tr>
           </tbody>
         </table></div>
-        <h3>スクリプトから</h3>
+        <h4>スクリプトから</h4>
         <div class="code-card"><pre>md = UI::MIDIDevices
 md.patch(MIDIDevices.usb_midi_host, MIDIDevices.amy)
 md.patch(MIDIDevices.usb_midi_device, MIDIDevices.sam2695, channel: [0, 9, :clock])
@@ -393,8 +417,8 @@ md.save                    # スクリプトが張ったパッチはスクリプ
       </section>
 
 <!-- ============================================================ -->
-      <section class="ref-sec" id="bluetooth">
-        <h2>Bluetooth</h2>
+      <section class="ref-sec ref-comp" id="bluetooth">
+        <h3 class="ref-title">Bluetooth</h3>
         <div class="ref-meta"><span>Tab5・CoreS3</span><span>iPad / Mac 1 台 + BLE-MIDI 機器 2 台</span></div>
         <p>BLE-MIDI は両方向。<b>Device</b> としては iPad や Mac から Bluetooth MIDI 機器として見え（名前は
           「Midori Tab5」「Midori CoreS3」）、<b>Host</b> としては BLE-MIDI の鍵盤やアダプタ（WIDI など）へこちらからつなぎます。</p>
@@ -416,11 +440,277 @@ md.save                    # スクリプトが張ったパッチはスクリプ
           <li>Mac は「Audio MIDI 設定」→ MIDI スタジオ → Bluetooth から、iPad はアプリの Bluetooth MIDI 設定からつなぎます。
             MIDoRI を入れ直したあとペアリングできないときは、iPad / Mac の Bluetooth 設定で「Midori」を削除してからやり直してください。</li>
         </ul>
-        <h3>スクリプトから</h3>
+        <h4>スクリプトから</h4>
         <div class="code-card"><pre>widi = BLE_MIDI_HOST.connect("WIDI")          # 名前で（必要ならスキャン）
 dev  = MIDI::Device.new(MIDIDevices.ble_midi_host("WIDI"))
 MIDI.route(MIDIDevices.ble_midi_device, MIDIDevices.amy)   # iPad → AMY</pre></div>
         <p class="ref-more">詳細: <a href="https://github.com/kirikak2/midori/blob/main/docs/BLE_MIDI.md">docs/BLE_MIDI.md</a></p>
+      </section>
+
+<!-- ============================================================ -->
+      <section class="ref-sec" id="layouts">
+        <h2>レイアウト</h2>
+        <div class="ref-meta"><span>Tab5 · CoreS3 · CrowPanel</span><span>数の上限なし</span></div>
+        <figure class="ref-shot"><img src="../../assets/shots/ref-layout.png" width="1280" height="720" loading="lazy" alt="下のコードで作るレイアウト。XY パッド、Cutoff と Reso のノブ、Kick・Snare・HH・Clap のパッド"><figcaption>下のコードで作るレイアウト。XY パッド、Cutoff と Reso のノブ、4 つのパッド</figcaption></figure>
+        <p>レイアウトは、いくつかの部品をグリッドで 1 画面に並べたもの。曲やセットごとの操作画面になります。レイアウトごとに
+          Home にタイルができます。Ruby で書き、ふつうは <code>/sd/plugins/</code> にプラグインとして置いて、起動のたびに読み込ませます。</p>
+        <div class="table-wrap"><table>
+          <thead><tr><th>グリッド</th><th>書き方</th></tr></thead>
+          <tbody>
+            <tr><td><code>cols:</code> / <code>rows:</code></td><td>数なら等分（<code>cols: 4</code>）、配列なら比率（<code>cols: [3, 1]</code>）。比率で書けばどのボードでも形が崩れません。</td></tr>
+            <tr><td><code>col:</code> / <code>row:</code></td><td>部品の位置。0 から数え、Range で何マス占めるか（<code>col: 0..2</code>）。</td></tr>
+            <tr><td><code>areas</code></td><td>グリッドを文字で描き、名前で部品を置く（<code>area: :xy</code>）。<code>.</code> は空きマス。同じ名前は長方形にします。</td></tr>
+            <tr><td><code>grid</code></td><td>セルや領域をさらにグリッドに割る。中の位置はその左上から数えます。</td></tr>
+            <tr><td><code>gap:</code> / <code>padding:</code></td><td>セルの間と周りの余白（px）。ふつうはボードの既定のまま。</td></tr>
+          </tbody>
+        </table></div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>部品</th><th>説明</th></tr></thead>
+          <tbody>
+            <tr><td><code>pad</code> / <code>knob</code></td><td><code>UI.pad</code> / <code>UI.knob</code> と同じキーワード（バンクは無し）。いくつでも。</td></tr>
+            <tr><td><code>xypad</code> / <code>keys</code></td><td><code>UI::XYPad.new</code> / <code>UI::Keys.new</code> と同じキーワード。それぞれ別のパッド・鍵盤で、MIDI Devices にも別の行として出ます。</td></tr>
+            <tr><td><code>envelope</code></td><td>ADSR の編集。<code>to: synth, env: :amp</code> で AMY のパートへ値を送ります。</td></tr>
+            <tr><td><code>tombola</code> / <code>tempo</code> / <code>timer</code></td><td>Tombola・Tempo・Timer の画面をセルに。それぞれ 1 レイアウトに 1 つまで。</td></tr>
+            <tr><td><code>sequencer</code></td><td>Sequencer の画面をセルに。</td></tr>
+          </tbody>
+        </table></div>
+        <h3>スクリプトから</h3>
+        <div class="code-card"><pre>perform = UI.layout("Perform", cols: 4, rows: 3) do
+  areas &lt;&lt;~GRID
+    xy xy xy k
+    xy xy xy k
+    p  p  p  p
+  GRID
+  xypad area: :xy, scale: [48, 50, 52, 55, 57, 60, 62, 64], y_cc: 74, device: dev
+  grid area: :k, rows: 2 do
+    knob row: 0, id: :cutoff, label: "Cutoff", color: :cyan, value: 64 do |v|
+      dev.control_change(74, v.to_i)
+    end
+    knob row: 1, label: "Reso", color: :magenta, value: 20 do |v|
+      dev.control_change(71, v.to_i)
+    end
+  end
+  grid area: :p, cols: 4 do
+    [["Kick", 36, :red], ["Snare", 38, :orange], ["HH", 42, :yellow], ["Clap", 39, :green]].each_with_index do |(name, note, color), i|
+      pad col: i, label: name, color: color do
+        dev.trigger(note, 120, channel: 9)
+      end
+    end
+  end
+end
+perform.show
+perform[:cutoff].value = 100     # ハンドル。label= / color= も</pre><a class="sim-link" href="../../simulator/?lang=ja#code=hVNNa9tAEL37VwzORQZVtR1bqZf4UBLamBIoDj0ZI9bSWBJe74qV_CEIpdinnvpDeuxP0h_p7EpyQgkUtJLeMPvezNudK_ik1RaKBOFxdq_mM9C4Ro0yRA8i3MN7WB8hE7y0OatdKop3qYS8lEUCjok9fXwc-pNxz-uY_KnhmTF2j_uUOCQeHBOoYe7lfGuTO8Q6NQKdDPVa6S2hbzOPdNSucLpf62DXhVCJnMHIBa0O9HPdg0h1ALhGnsPt7ffP89k9YYBj2Tybt2B2eQg2e45lxiPLxIAdSxfykAtksBh9cGHcpzWkNaZ144JP2Cfsj5YulEEYMrihqiLbF7OdAMQ6vRBu2pKHdcUAG6lWJsaAuNKIcsJdodZrFwRfoWDQvbO47lppk1By6cKeix1p-CNiguf9s2UDo-mFShZaiSBMuIzRMSXtvUIFac8moYz-kR68qM0xV6-0tjxGWfCL3LD_f7nBW3L1-7UX2eUcWy8Wi-6XNNyQ_LXvAtMYka2L7pOkHSZIJ8CUNiI2_vBAwRHZz0oUQh1s8E7wzOROKBxrRLlcesjDJDikRRKkMsKj7cCRfIsuSFVg022P_G_bMneAggzSizN1fuOL_bRltz4UOo1j1E7NORjSgRpLpNk96TWprfkvrpjV3HcvT9ShBYvmJiw96z3NwqDftxxXUJ1_Vec_1flndf5d_TjZEqc0lrauKVSnU6cjlMrqEmmGMq1o0nICZvC8XCBmwTYnSqv_Fw&amp;board=tab5" target="_blank" rel="noopener">シミュレーターで開く ▶</a></div>
+        <ul>
+          <li>ブロックは <code>do … end</code> で書きます。<code>label: "x" { }</code> は波かっこがキーワードの方に付いて構文エラーになります。</li>
+          <li><code>id:</code> を付けた部品は <code>layout[:id]</code> で取り出せ、ラベル・色・値を変えられます。配置を変えるときは同じタイトルで
+            定義し直します（前のものと置き換わる）。<code>layout.delete</code> でタイルごと消えます。</li>
+          <li>プラグインではループも <code>show</code> も書きません（ブロックは UI モードが動かします）。スクリプトの画面を邪魔しないよう、
+            先頭に <code>return unless $midori_mode == :ui</code> を書きます。</li>
+          <li>ボードで並べ方を変えるときは <code>UI.display[:large]</code>（Tab5・CrowPanel の大きい画面なら true）で分けます。</li>
+          <li>部品が重なっていたり、グリッドからはみ出していたりすると、定義したときにエラーになります。</li>
+        </ul>
+        <p class="ref-more">詳しくは <a href="https://github.com/kirikak2/midori/blob/main/docs/UI_LAYOUT_DSL.md">docs/UI_LAYOUT_DSL.md</a> ・
+          同梱のレイアウト：<a href="https://github.com/kirikak2/midori/tree/main/examples/plugins">examples/plugins</a>（perform・keys・clock）</p>
+      </section>
+
+<!-- ============================================================ -->
+      <section class="ref-sec" id="filters">
+        <h2>Filter</h2>
+        <div class="ref-meta"><span>1 ルートに 4 つまで</span><span>登録は 16 個まで</span></div>
+        <figure class="ref-shot"><img src="../../assets/shots/ref-filters.png" width="1280" height="720" loading="lazy" alt="Keys から SAM2695 へのセルの Filters タブ。下のコードで登録した Transpose と Fifth をこの順につないでいる"><figcaption>Keys → SAM2695 のセルの Filters タブ。下のコードで登録した Transpose と Fifth をこの順につないでいる</figcaption></figure>
+        <p>filter は、ルートを通る MIDI を書き換えます。移調する、和音にする、アルペジオにする、チャンネルを変える、ベロシティをそろえる、など。
+          filter の無いルートは Ruby を通らずに MIDoRI の中で転送され、filter を付けると、その filter が欲しがるメッセージ（たとえばノート）だけが
+          Ruby を通ります。それ以外（クロックなど）はそのまま流れます。</p>
+        <h3>画面から</h3>
+        <div class="table-wrap"><table>
+          <thead><tr><th>操作</th><th>動作</th></tr></thead>
+          <tbody>
+            <tr><td>MIDI Devices のセルを長押し → Filters</td><td>登録済みの filter が並びます。タップでチェーンの末尾に追加（番号が順番）、もう一度タップで外します。</td></tr>
+            <tr><td>選んだ filter を長押し</td><td>そのルートでの設定。数値は − / +、選択肢と on / off はタップ、Reset で既定値に戻ります。</td></tr>
+          </tbody>
+        </table></div>
+        <ul>
+          <li>メッセージは選んだ順に filter を通ります。Chord → Arp なら和音を分散和音に、Arp → Chord なら 1 音ずつに和音が付きます。</li>
+          <li>セルにはチェーンの長さが <code>f2</code> のように出ます。内蔵の機器どうしのチェーンは、パッチと同じく保存されます。</li>
+          <li>filter を外すと、その filter が鳴らしていた音は止まります。</li>
+          <li>SD カードの <code>/sd/plugins/</code> に、Chord・Min7・Arp・Ch Map（チャンネル変換）・LUMI（LUMI Keys を光らせる）・
+            Seaboard（Seaboard BLOCK を MPE 非対応の音源で使う）が入っています。</li>
+        </ul>
+        <h3>自分で書く</h3>
+        <div class="code-card"><pre>class Transpose &lt; MIDI::Filter
+  label "Transpose"
+  types :note_on, :note_off
+  param :semitones, :int, range: -24..24, default: 12, label: "Semi"
+
+  def call(m)
+    m.note = (m.note + params[:semitones]).clamp(0, 127)
+    m
+  end
+end
+
+MIDI.register_filter(:transpose, Transpose.new)
+MIDI.register_filter(:fifth, Transpose.new(semitones: 7), label: "Fifth")
+MIDI.route(UI::Keys.default, dev).chain(:transpose, :fifth)</pre><a class="sim-link" href="../../simulator/?lang=ja#code=dVFNa8MwDL37V4jskrDUa8O2MrMeBqUQRi_rehqjuK3SBPwRYrdb_v3kJG3ZYAcbS3p6T0--gUVjNfgSYZnP7VsODRbYoNkhhz2e4A6Kb6iVbDvM9lgpP6oMuNb4EuKQW70ss8enh4SzgJ8FnlyIOZ4q4jD4FYdEHzrupO7AjFhnQYDtlHQO3htpXG0dwvNAsCAlbBiAkltUEF0QEeV8W6MDYazHjTXp-VUUVKtlIzUIh7ry1qCjamV8CtR_QAGj7J7z7D4l8UIelRcwydJeREC0oq6IEQtVYSeVinVCEYDmQYJmjofXbS_kPq5KnwknN7qOxymRTodGutHsWTgsWOMNHipH3jZFZzEW_mwtve4hbC75B19UhS__YOPLFAKmydXQImCjM5M9eozXtN1XbB0fNhBWcaLRS1mZX8P0Qgljytoa9pacrHNeN5Z-0lHQcTqFWG-0g8m48_gD&amp;board=tab5" target="_blank" rel="noopener">シミュレーターで開く ▶</a></div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>クラスに書くもの</th><th>意味</th></tr></thead>
+          <tbody>
+            <tr><td><code>label "Text"</code></td><td>画面に出す名前。</td></tr>
+            <tr><td><code>types :note_on, …</code></td><td><code>call</code> に渡すメッセージの種類。それ以外は素通り。</td></tr>
+            <tr><td><code>channel n</code></td><td>チャンネル n（0〜15）だけ。</td></tr>
+            <tr><td><code>param name, kind, …</code></td><td>画面で変えられる設定（8 個まで）：<code>:int</code>（<code>range:</code>）、<code>:enum</code>（<code>choices:</code>）、<code>:bool</code>、<code>:note</code>、<code>:channel</code>。値は <code>params[:name]</code>。</td></tr>
+            <tr><td><code>call(m)</code></td><td>メッセージ 1 件。そのまま（または書き換えて）返すと送られ、配列なら複数、<code>nil</code> なら捨てます。</td></tr>
+            <tr><td><code>setup</code> / <code>teardown</code></td><td>ルートに付いたとき / 外れたとき。ルートごとに別のインスタンスです。</td></tr>
+            <tr><td><code>emit</code> / <code>every(ms)</code> / <code>clock :internal</code> + <code>on_clock</code></td><td>入力が無くても送る：タイマーで、または Tempo のクロックで（アルペジエータ）。</td></tr>
+          </tbody>
+        </table></div>
+        <p><code>MIDI.register_filter(name, filter, label:)</code> で Filters タブに出ます。同じクラスを別の設定でもう一度登録すると
+          プリセットになります。スクリプトからは <code>route.chain(:a, [:b, { param: 値 }])</code> でルートに付けます。
+          <code>/sd/plugins/</code> にプラグインとして置けば、起動のたびに使えます。</p>
+        <h3>1 つのルートにブロックで</h3>
+        <p>スクリプトの中でちょっと書き換えるだけなら、クラスや名前なしでブロックでも書けます。</p>
+        <div class="code-card"><pre>kb = MIDIDevices.usb_midi_host
+MIDI.route(kb, dev).filter(types: [:note_on, :note_off]) do |m|
+  m.note += 12                                   # 1 オクターブ上げる
+  m
+end
+MIDI.filter(kb, dev, types: :note_on) do |m|     # 和音：配列で複数送る
+  [m, m.with(note: m.note + 4), m.with(note: m.note + 7)]
+end
+MIDI.on(kb, :control_change) { |m| UI.log("CC #{m.cc} = #{m.value}") }</pre><a class="sim-link" href="../../simulator/?lang=ja#code=hZE9S8NAGMf3fIqHdkkwRlt8wUAHUYQOXRQnKaFNnzShyV3IXaulLdgWUXxZCiq4uAiCi4KLQ8EPExU7-RW8S1OdxJue57n__e7HXRa2IhoAdxFKxU26XYQIHYyQ2GhADVuwAM4BhH6lnWSqTc_n8x4B1ibcBVXOdtZL-ZW1Zc1QZL4gOUXT3MSWJxgE91U5mLbMYJUgCSuCWpAXKI1qemYWabKqFXg1z3Ip44rcMSLa5Kg2qro8oRmOkMBI5e0QmQl7JqEcLUp0SCvHKWtQo9ANugpAYMgpzBUgl4f_VxZyEA8e4sFjPHiNh-N4ePX2chr3R_HgTNIUJLWpVaqRaumQ-sx0Zgop9X10Prl9_hrfTI4u3k-u4_79593xx-XT5LA_Je8FunDd97irSoL5Iw5L2l87q1r514eSxMW0KeER9S3brZA6atBJLHaLhk_ramZjA7KdwLDtnnh3WbUqfhN7GQ16iuJTGgptYSPiYUTFfzDRJHjmI4ZWwCC3mNz5DQ&amp;board=tab5" target="_blank" rel="noopener">シミュレーターで開く ▶</a></div>
+        <h3 id="filter-examples">サンプル</h3>
+        <p>どれもそのままプラグインになります。<code>/sd/plugins/</code> に置くと Filters タブに出ます。最後の行はスクリプトから試すためのものです。</p>
+        <h4 id="filter-vel-range">ベロシティの幅</h4>
+        <p>0〜127 を Min〜Max に縮めます。弱く弾いた音も聞こえ、強く弾いた音が飛び出しません。</p>
+        <div class="code-card"><pre>class VelocityRange &lt; MIDI::Filter
+  label "Vel Range"
+  types :note_on
+  param :min, :int, range: 1..127, default: 40, label: "Min"
+  param :max, :int, range: 1..127, default: 110, label: "Max"
+
+  def call(m)
+    lo = params[:min]
+    hi = params[:max]
+    m.velocity = lo + (hi - lo) * (m.velocity - 1) / 126
+    m
+  end
+end
+MIDI.register_filter(:vel_range, VelocityRange.new)
+
+# 試す：画面の鍵盤をこの filter を通して鳴らす
+MIDI.route(UI::Keys.default, dev).chain(:vel_range)
+UI.keys</pre><a class="sim-link" href="../../simulator/?lang=ja#code=hVI9b9RAEO33V4ycxgbfEp8giBUpkKJIJ3RNUGgQOm18c7kV613Lu3ecO5yOggaQEEE0CEWioQEq-DcuwlX8BWbtK0xFYcvz5r03X96D48oW4JcI08mRPZlAhQus0OTIYY5ruAWLDZRa1h3nbKW0HykDrjZ-CXHAHj2Yjg_u3Uk4C_zD4DMR4gjXijwMPo8D0IeOO1l0ZEauh6EAy7V0Dh6jtrny9Yk05wj3dybHVA0rBqDlGWqIiAUdIyLM1yU6EMZ6nFlDQCkrWYAolElBKONTqAJXQMZ5Nr6bUrmFXGkv4PZ-2lsKiKbKRAOx3PxPnGVDtdxEjOSUhVxqHRcJRdSwpfE6T_ckdPS0Q5dqiMpNjxZ8vZuesiS8CTERR_SZwA2IB-kRZAldJBsf9EJ6o5mz8ISF8QrPlaONzRbd4mJBylk3R_rvhsNdEsb24PeXq7Z5_-fX5fXbn9uPn9rm6_bVj-sPn9uL123zhkLorYCA7YvLtnnXNlfbb9_bi5ek21W1K4_xKd3rIdaO7xYVNrZOeL6UygwaSdjphD8jHmPa2hLmloYgqKws_R-Ogs7TacRyVjjI9rvx_gI&amp;board=tab5" target="_blank" rel="noopener">シミュレーターで開く ▶</a></div>
+        <h4 id="filter-split">キーボードスプリット</h4>
+        <p>スプリット点より下のノートを 1 つのチャンネルへ、上を別のチャンネルへ。1 台の鍵盤でベースとリードを弾き分けます。途中でスプリット点を動かしても、ノートオフはノートオンと同じチャンネルへ送ります。</p>
+        <div class="code-card"><pre>class Split &lt; MIDI::Filter
+  label "Split"
+  types :note_on, :note_off
+  param :split, :note, default: 60, label: "Split"
+  param :lower, :channel, default: 0, label: "Low ch"
+  param :upper, :channel, default: 1, label: "Up ch"
+
+  def setup
+    @sent = {}                         # ノート =&gt; そのノートオンを送ったチャンネル
+  end
+
+  def call(m)
+    if m.type == :note_on
+      ch = m.note &lt; params[:split] ? params[:lower] : params[:upper]
+      @sent[m.note] = ch
+    else
+      ch = @sent.delete(m.note)        # ノートオフはノートオンと同じチャンネルへ
+    end
+    m.channel = ch if ch
+    m
+  end
+end
+MIDI.register_filter(:split, Split.new)
+
+# 試す：画面の鍵盤をこの filter を通して鳴らす
+MIDI.route(UI::Keys.default, dev).chain(:split)
+UI.keys</pre><a class="sim-link" href="../../simulator/?lang=ja#code=dVNba9RQEH7Prxi6LwmssRUsGFwvUAqL9sWyT2VZ0uzEBE9OQk5210UEz-alghXxglopgpXiBfShCoL9Nwep--RfcM5Jdl2KDYScMzPffPPNTBqwnqcJFBHCRnstvdWGHEPMkQfoQh-HcB7Cu5Axf2xitgcxK87FHMSYFxHY2rZ5fePC6qWLjmvp-JbO0_a8NRzGlIPjyNaG6ipc4Scm2KKsLU1gBcwXAjYzFhdwuQavEwvmFgDzt5HBkvEu0b0YZyjA42mBvZQ3Z6cwJF_m534CntCxtadJDKE_YIUHq8vNKpu3kK6GsHSEOUGCyOcc2QJqAXQzHUEQLaAGWXYGauUfqpMZEKHICwKLQUZngGsCeUEduHcfznoaoMrHqjxW5Q60roCS-0p-mZvU5JMqj9Tk6fSBVPJAybeqlKo80MZyV5WfiQZ5f8Yc-IzZiWO44xASV3cSWq15L62KNIioqMTVRpqGUSq2qp524ercYDrWBW9uMM3o1kmMuK0qS5fyBZFxIBO4SGPC3D4yLNCuop3_iDdKXyj59bR2-eHXk0dKvjolXMkfFR2p19_ErSdkKtHq63qSukX61Xvn5ng7FrR4vdDsnz3bJbMvepUdy2rA74-HSr7-c7x38vzndP8dDWW6-_3kzXuahZLP6AoVHMxw9pR8qeTh9OibmjwkXM2UDkhzh1b9Bo6FW2-OXqGho8uNeU3uWJ22e4diLIulaQb9lIomU5an9DsJuph8giFmvUTAyrKR8xc&amp;board=tab5" target="_blank" rel="noopener">シミュレーターで開く ▶</a></div>
+        <h4 id="filter-range">音域</h4>
+        <p>Low〜High のノートだけを通します。nil を返すとそのメッセージは捨てられます。</p>
+        <div class="code-card"><pre>class NoteRange &lt; MIDI::Filter
+  label "Range"
+  types :note_on, :note_off
+  param :low,  :note, default: 36, label: "Low"
+  param :high, :note, default: 84, label: "High"
+
+  def call(m)
+    m.note &gt;= params[:low] &amp;&amp; m.note &lt;= params[:high] ? m : nil   # nil を返すと捨てる
+  end
+end
+MIDI.register_filter(:range, NoteRange.new)
+
+# 試す：画面の鍵盤をこの filter を通して鳴らす
+MIDI.route(UI::Keys.default, dev).chain(:range)
+UI.keys</pre><a class="sim-link" href="../../simulator/?lang=ja#code=ZVE_a9tAFN_vUzxkCBKoatI2phVxQyGEmDYZUjIFYy72kyV6uhM62a63ylsJWZJAaEqXUEK6dGk7tdAPc1DbU79C30kOHjoI6b3fv9PvGrCbqxSKGGG_vaMO25BjhDnKHgbQxxE8hOgtZIJPKs7JMBHFg0SCnsgiBtfuXr_Yf9R8tukFzPJb1qcdhjs4SshD4ti1i3rUgeZpRWbk2rIBrCe41nCgCjzkcoCwtTTYpSTMGYDgJyjAqVCH5mKSoYZQkqKrpH__FUWEZTznKYRCjX2oAZ9CIj4URQiPm35tFoLzSo2dFT9OBrH_H__pkxV_jxgOIwWh0ONCuKlHE0AaWBU8b9Ve-tiGd2Bt7R7ZWiE2pgPbQIkgE0HqRvU20_P570tTfjDl3Z-zO1PemukpuaPsM_vYQoIcB4mmRrpRVYwb5rYQf9Wc7dpjrAHzL7fk9ffX9ezy5-LTjSm_Ls5-zD5-phhTXtAItYXNXby7NuUVJS6-fTfT96Rbpqlhge4R3cNLnOhg2YktZ-QFvZgncnkAjx21gzfEYUwolUFf0cFpleWK7lvTUPlpgZh1Uw0b69Uv_QM&amp;board=tab5" target="_blank" rel="noopener">シミュレーターで開く ▶</a></div>
+        <h4 id="filter-repeat">ノートリピート</h4>
+        <p>押さえている音を、Tempo の 1/8・1/16・1/32 ごとに打ち直します。clock :internal で Tempo のクロックが on_clock に届き、emit で入力が無くても音を送ります。</p>
+        <div class="code-card"><pre>class Repeat &lt; MIDI::Filter
+  label "Repeat"
+  types :note_on, :note_off
+  clock :internal                      # Tempo のクロックで on_clock（1 拍 24 tick）
+  TICKS = { :"1/8" =&gt; 12, :"1/16" =&gt; 6, :"1/32" =&gt; 3 }
+  param :rate, :enum, choices: TICKS.keys, default: :"1/16", label: "Rate"
+
+  def setup
+    @held = {}                         # ノート =&gt; そのノートオン
+  end
+
+  def call(m)
+    if m.type == :note_on
+      @held[m.note] = m
+    else
+      @held.delete(m.note)
+    end
+    m
+  end
+
+  def on_clock(tick)
+    return unless tick % TICKS[params[:rate]] == 0
+    @held.each_value { |on| emit([on.with(type: :note_off, velocity: 0), on]) }
+  end
+end
+MIDI.register_filter(:repeat, Repeat.new)
+
+# 試す：画面の鍵盤をこの filter を通して鳴らす
+MIDI.route(UI::Keys.default, dev).chain(:repeat)
+UI::Tempo.start                   # Tempo の再生中に on_clock が動く
+UI.keys</pre><a class="sim-link" href="../../simulator/?lang=ja#code=fVNRa9NQFH7Przi0CCnEbO10aLCiOAZl7GWbT6WULD21YTc3IbntLG5gGpCNOQWdiJMhiExUpg9TENy_uc7Zp_0Fz71pNwU1EJLz3XO-c86XL0WYjcMARAdhvjYTLtQgxjbGyD20oYU9mID2XYiY29c5y12fiYs-h6TPRQdMhS3enK9MX71csg2VX1U8NceZwZ5PHBxXTQXkYWInbqCTDWKtqgaGx9wkgQWM0BVwbVQ9S20wNgCYu4wMCvlxgQDRjzABh4cCmyG3xm_tNp15LPRWwPE51XKXwV-vIixhEIUg049y8ElmBzLL1Ev6FkLe1BSnRxtl-LG1DZVLIHwVbxL7Uu3W3CINfQ-cQnniSgGq16FcsXRUntbhdB5NVXQ0BetUFrmxG4ATuwLpFHk3sMDrhEoNJ-e0V7CfWCRG2-0y4YwJrXx5h7an2oJBXJQCCYpuZKhNbnSQtdRA6_CvqwgyeySzI5ltqIlkuqfWHkNy8F5mh8SFvDWm91zGzKCkG_htCGwlOFSrZ5IbObNuXg9shTZoiEDjyBL8PcFuIUOBZp6Xs6pm6hn82XgsvqkUzzNjWjXm0OUMySIKhwu5ZHWtalLXsjYaar7Jc01sdL1Os-eyLtLXWgv5GmDgC7MecnvVFx1T7eScW8eCHlJrX_QdmCxZNEqjpL-dGk_dypR2jHf8hJzVbGtzmk6sTWmNvKusXjKMIvx8ty_TF6dHuyc734Z7r0nw4faXk5dv5OCJTJ9SCDkBEDC8vyvT5zLdHx5-loNNqhv1Cruk2m36E-bIG_bIGsojvZLtdVyfj9uXDJWlLW0nwo3F_y1__GD7ZOfV968HMv1wJjkdPDzeeibTx0Sm3WgYLAwjaIUkAkFRHJJdEwr0dAlDjJpBAuVJLc8v&amp;board=tab5" target="_blank" rel="noopener">シミュレーターで開く ▶</a></div>
+        <h4 id="filter-echo">エコー</h4>
+        <p>音を遅れて、だんだん弱く繰り返します。every(10) が 10 ms ごとにブロックを呼び、時刻が来たものを送ります。</p>
+        <div class="code-card"><pre>class Echo &lt; MIDI::Filter
+  label "Echo"
+  types :note_on, :note_off
+  param :time,    :int, range: 50..1000, step: 50, default: 250, label: "ms"
+  param :repeats, :int, range: 1..4, default: 2, label: "Rep"
+
+  def setup
+    @pending = []                      # [残り（10 ms 単位）, メッセージ]
+    every(10) do
+      due, @pending = @pending.partition { |e| (e[0] -= 1) &lt;= 0 }
+      due.each { |e| emit(e[1]) }
+    end
+  end
+
+  def call(m)
+    n = params[:repeats]
+    n.times do |i|
+      v = m.type == :note_on ? [m.velocity * (n - i) / (n + 1), 1].max : 0
+      @pending &lt;&lt; [params[:time] / 10 * (i + 1), m.with(velocity: v)]
+    end
+    m                                  # 元の音はすぐ送る
+  end
+end
+MIDI.register_filter(:echo, Echo.new)
+
+# 試す：画面の鍵盤をこの filter を通して鳴らす
+MIDI.route(UI::Keys.default, dev).chain(:echo)
+UI.keys</pre><a class="sim-link" href="../../simulator/?lang=ja#code=hVPfaxNBEH6_v2JIXu70ut4VK3gkqFALQfpS6VMI5ZpMmsX7xe0mbTBCL0GwloKooFZEFCn4Uh-qIDT-NWuteeq_4Ozl0lYQXLhjZ3bm-2Zmvy3DUhqHIDsIy7XFeKUGKbYxxaiJDFrYg2vQ3oIk8Pt5zHqXB3KORyD6keyAqX337yzP37i5YDFDx1c1Ts3zFrHHCSPCTVM7pqZgwg_zYINQq5rAaAa-EHC32YmhUuQuEQmmBkDgr2MAJX1YIlP2ExTgRbHEtTiyZ7t2m84SP_VD8CQP0QZaHo-kDakfbaAHCw5jruM4NgiJibZt4m773UB6MK-tnMmDUihKF2ApJuhLYf8N5jJ2_XL6RfIKJiWD0ukMBMpuYuhKbicYtXi0Qf3WG_DPVYb6r8NdNXx6Nn7iOhAKONl7_fPH3tl4xwY1-qBGIzU8VqOxGn5v5KDYw7Rvuo4FrdiYgrS61PklstmWUTeSSx5H8BAGOAAT604D5qrgWlCpggOPLhAY-s1OEYchlxTrNqwigvCM6b9osukHgRla-WFElPncRH02uGmpEdOXIqhQGPBBQaWFEjJ9oVCtnl8p3IJ6yHoYxE0u-3AFzAjmgFukQtpdpYJtcBss9LfAA6eAOm-5UoH6rAJN2aA0miah8CI3ZJtcdswZgQc9q3GpM4AQ_rvKcPJ4pLLDyfsjlX1R2RuVPZtsZ2q4W8xGf1rHLMUNTnpL19q5nk0PScd2LnX9LizDKMPvzwcEcTbeP315PHn3UePufTt9-0kNn6vsBZkwTQZyTLb3VfZKZQeTo69quEN5BU_clWiu0sO5h33BCmVqifYs1uz4PJpSW8ZqjT2gEMMI4jiZKodcSRrT0xRk5HAiQEzWSIOuk_fyBw&amp;board=tab5" target="_blank" rel="noopener">シミュレーターで開く ▶</a></div>
+        <p class="ref-more">詳しくは <a href="https://github.com/kirikak2/midori/blob/main/docs/MIDI_FILTER_REGISTRY.md">docs/MIDI_FILTER_REGISTRY.md</a>・
+          <a href="https://github.com/kirikak2/midori/blob/main/docs/MIDI_FILTER.md">docs/MIDI_FILTER.md</a> ・
+          同梱の filter：<a href="https://github.com/kirikak2/midori/tree/main/examples/plugins">examples/plugins</a></p>
       </section>
 
     </div>
