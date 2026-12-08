@@ -1,6 +1,6 @@
 # UI ナビゲーション（ホームメニュー）設計ドラフト
 
-- 状態: **実装済み**（2026-10-12）。ビルドのみで**実機は未確認**。実装メモは 10 章
+- 状態: **実装済み**（2026-10-12）。実機で確認済み（2026-12、1.0.0 のリリース前）。Web シミュレーター（Tab5 / CoreS3）でも確認（2026-12-08）: Home の全タイルから各画面へ移り、Back が直前の画面へ戻る（直前が無ければ無効）。実装メモは 10 章
 - 実装: [main/ui/screen_home.cpp](../main/ui/screen_home.cpp)（Home）/
   [main/ui/ui_manager.cpp](../main/ui/ui_manager.cpp)（切り替え・Back・メニュー）/
   [mrbgems/picoruby-ui/mrblib/ui.rb](../mrbgems/picoruby-ui/mrblib/ui.rb)（`UI.show` ほか）

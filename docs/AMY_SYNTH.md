@@ -8,7 +8,7 @@ M5Stack Tab5 / Elecrow CrowPanel Advanced 7inch の内蔵スピーカーから�
 - 対象外: M5Stack CoreS3 / Freenove（ESP32-S3）。CoreS3 も I2S アンプ（AW88298）を
   持つが、S3 の CPU / 内部 RAM で FM が何ボイス出るか分からないため当面サポートしない
 - 状態: **Phase 0〜4 と Phase 6（`AMY::Synth`）を実装済み**。**Tab5 では内蔵スピーカーから正しく鳴ることを確認済み
-  （2026-10-04）**。CrowPanel はビルドのみで、実機では未確認（下の「実装状況」）。
+  （2026-10-04）**。CrowPanel も実機で確認済み（2026-12、1.0.0 のリリース前）（下の「実装状況」）。
   方式と未確定事項は 2026-10-03 に決定済み（末尾の「決定事項」）
 - AMY: `shorepine/amy@00141f2`（2026-10-01）を `mrbgems/picoruby-amy/lib/amy` に
   サブモジュールで固定
@@ -20,12 +20,12 @@ M5Stack Tab5 / Elecrow CrowPanel Advanced 7inch の内蔵スピーカーから�
 | Phase | 内容 | 状態 |
 |-------|------|------|
 | 0 | picoruby-midi のトランスポート登録表 | 実装済み（ホストで単体テスト済み） |
-| 1 | パーティション拡張・ボードのオーディオ電源・gem の I2S とオーディオタスク | 実装済み。Tab5 で動作確認済み / CrowPanel は未確認 |
+| 1 | パーティション拡張・ボードのオーディオ電源・gem の I2S とオーディオタスク | 実装済み。Tab5 / CrowPanel で動作確認済み |
 | 2 | `AMY::Transport`（トランスポート）・`MIDIDevices.amy`・`BoardConfig::HAS_AMY` | 実装済み。Tab5 で動作確認済み |
-| 3 | `AMY.command` / `AMY::FM` / CC マッピング / 直接セット・サンプル | 実装済み。Tab5 で発音を確認済み。現行の `examples/amy_fm.rb`（momentary パッド・XYPad・3 バンクのノブ）は未確認 |
-| 4 | `MIDI.route`（C 側の MIDI Thru） | 実装済み（2026-10-04、ホストで単体テスト済み・実機未確認） |
+| 3 | `AMY.command` / `AMY::FM` / CC マッピング / 直接セット・サンプル | 実装済み。Tab5 で発音を確認済み。現行の `examples/amy_fm.rb`（momentary パッド・XYPad・3 バンクのノブ）も実機で確認済み（2026-12、1.0.0 のリリース前）。Web シミュレーター（Tab5）でも動く（2026-12-08） |
+| 4 | `MIDI.route`（C 側の MIDI Thru） | 実装済み（2026-10-04、ホストで単体テスト済み・実機で確認済み（2026-12、1.0.0 のリリース前）） |
 | 5 | 負荷・遅延の詰め | 未着手（`AMY.render_load` の実測から） |
-| 6 | `AMY::Synth`（複数オシレータのシンセ、§5）・エコー有効化・`examples/amy_synth.rb` | 実装済み（2026-10-04）。ホストの AMY で Juno パッチの読み戻しと Ruby（CRuby / mruby/c）を確認、Tab5 向けビルド成功。**実機未確認** |
+| 6 | `AMY::Synth`（複数オシレータのシンセ、§5）・エコー有効化・`examples/amy_synth.rb` | 実装済み（2026-10-04）。ホストの AMY で Juno パッチの読み戻しと Ruby（CRuby / mruby/c）を確認、Tab5 向けビルド成功。実機で確認済み（2026-12、1.0.0 のリリース前） |
 
 ファイル：
 
@@ -1289,7 +1289,7 @@ fx V=1.0000 h=0.0000,0.8500,0.5000,3000.0 k=1.0000,512.0,0.5000,0.5000 M=0.0000,
 
 ## 6. パート：`AMY.add_fm` / `AMY.add_synth`（2026-10-27）
 
-ホストテストのみで**実機未確認**（`ruby host_test/parts_test.rb`、picoruby-amy ディレクトリで）。
+実機で確認済み（2026-12、1.0.0 のリリース前）。ホストテスト（`ruby host_test/parts_test.rb`、picoruby-amy ディレクトリで）と、Web シミュレーターの `node sim/test/node_designer_amy.mjs`（2026-12-08）も通る。
 
 1 つのエンジンに音源（パート）を最大 16 個載せ、それぞれに MIDI チャンネルを指定する。
 チャンネルは重複してよく、同じチャンネルのパートは一緒に鳴る（レイヤー）。
@@ -1372,6 +1372,6 @@ bell.remove                                            # 外す（AMY.remove_all
   `mrblib/patch_names.rb`（Juno 名も含む）（`AMY.patch_name(n)`）を gem に入れた。AMY を更新したら再生成する
 - ALGO osc（osc 0）に掛けたフィルタ（`fm.filter_freq=`）が FM の出力全体に効くか（実機で聴く）
 - 内部 RAM の静的使用量が約 26 KB 増えたことで、起動時に画面が出なくならないか：
-  **Tab5 では問題なし（2026-10-04）**。CrowPanel は未確認
+  **Tab5 では問題なし（2026-10-04）**。CrowPanel も問題なし（2026-12、1.0.0 のリリース前）
 - Ruby VM と描画の分離：AMY のソースで確認済み（キューロック + 描画ロック。
   §4「直接セット API」）

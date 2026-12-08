@@ -3,11 +3,11 @@
 > **状態: 段階 1〜6 を実装（2026-10-25）**。エンジン（grid / realtime の再生、パターンの切り替え、チェーン、
 > 和音の取り込み、リアルタイム録音）、トランスポート、Ruby API、保存と自動保存、画面とレイアウト部品、
 > 既定パッチと `on_*` イベントまで。段階 6 は Tab5 の実機で `on_step` / `on_pattern` / `on_edit`（examples/sequencer_events.rb）と
-> 既定パッチ Tempo → Sequencer の Clock が付くことを確認（2026-10-25。外したパッチが再起動後も外れたままかは未確認）。
+> 既定パッチ Tempo → Sequencer の Clock が付くことを確認（2026-10-25。外したパッチが再起動後も外れたままなことも 2026-12 に実機で確認）。
 > 録音（段階 5）は Tab5 の実機でリアルタイム入力の録音と再生を確認（2026-10-25）。
-> 保存（段階 3）はビルドとホストのテストのみで、実機では未確認。
+> 保存（段階 3）も実機で確認済み（2026-12、1.0.0 のリリース前）。Web シミュレーター（Tab5 / CoreS3）でも `save` → 変更 → `load` で元のソングに戻ることを確認（2026-12-08）。
 > Tab5 の実機で画面の表示と Play / Stop による再生を確認（2026-10-25）。それ以外（編集操作の細部、外部クロック同期、
-> CoreS3 / CrowPanel）は未確認。
+> CoreS3 / CrowPanel）も実機で確認済み（2026-12、1.0.0 のリリース前）。Web シミュレーターの CoreS3 でも表示・保存を確認（2026-12-08）。
 > 改訂: 和音・16 ライン・保存・1/2 ページ送り → パターン（スロット + チェーン）・自動保存（いずれも 2026-10-25）
 
 ## 実装状況（2026-10-25）
@@ -16,12 +16,12 @@
 |---|---|
 | 1. エンジン + grid + Ruby API | 済。`main/ui/seq_engine.{h,c}`、`main/ui/ui_sequencer.cpp`、`mrblib/ui_sequencer.rb` |
 | 2. パターンとチェーン | 済（エンジンと Ruby API。画面の操作は段階 4） |
-| 3. 保存と自動保存 | 済（実機未確認）。`.mseq` の読み書きは `seq_engine.c`（`seq_song_clone` / `seq_dump_*` / `seq_load_*` / `seq_engine_adopt`）、自動保存の判定と画面の要求は `ui_sequencer.cpp`、ファイル I/O は `mrblib/ui_sequencer.rb`（`save` / `load` / `songs` / `to_h` / `restore` / `_setup` / `_poll`）、起動時は `main_task_base.rb` の `setup_sequencer`、画面は File ボタンとシート |
+| 3. 保存と自動保存 | 済（実機で確認済み（2026-12、1.0.0 のリリース前））。`.mseq` の読み書きは `seq_engine.c`（`seq_song_clone` / `seq_dump_*` / `seq_load_*` / `seq_engine_adopt`）、自動保存の判定と画面の要求は `ui_sequencer.cpp`、ファイル I/O は `mrblib/ui_sequencer.rb`（`save` / `load` / `songs` / `to_h` / `restore` / `_setup` / `_poll`）、起動時は `main_task_base.rb` の `setup_sequencer`、画面は File ボタンとシート |
 | 4. 画面 + レイアウト | 済（下記の一部を除く）。`main/ui/screen_sequencer.{h,cpp}`、`UI_SCREEN_SEQUENCER`（= 12）/ `:sequencer` / `UI.sequencer` / `seq.show`、レイアウトの `sequencer`（`UI_WIDGET_SEQUENCER` = 6） |
 | 5. リアルタイム録音 | 済（Tab5 の実機で録音と再生を確認）。エンジンは `seq_engine.c` の「Realtime recording」（`seq_set_armed` / `seq_engine_input_at`）、時刻の換算は `ui_sequencer.cpp`、画面は REC ボタン・ラインの arm の印・設定シートの Quant / Overdub・Replace、Ruby は `Line#arm` / `disarm` / `armed?`、`seq.armed` / `disarm` / `recording?`。下記「リアルタイム録音」の実装メモ |
 | 6. 仕上げ | 済（Tab5 の実機で確認）。MIDI Devices の内蔵デバイス `seq`、既定パッチ Tempo → seq（Clock。`ui_midi_devices.cpp` の `DEFAULT_PATCHES`、docs/UI_MIDI_DEVICES.md）、`on_step` / `on_pattern` / `on_edit`（下記「状態・イベント」） |
 
-- 段階 4 の残り（2026-10-25 に追加、ビルドとホストテストのみで実機未確認）:
+- 段階 4 の残り（2026-10-25 に追加、実機で確認済み（2026-12、1.0.0 のリリース前））:
   - **スロットの長押し**（狭い画面は `P3` の長押し）でパターンのメニュー: **Edit here / Follow play**
     （再生中のまま編集の切り替え）、**Copy**、**Paste N**（Copy した**番号**を覚えておき、貼るときにその時点の
     中身を写す。使用中のスロットへは 2 回押し）、**Clear**（2 回押し）、**Length**（auto → 1 → 2 → 4 → 8 小節）、**Close**
@@ -297,7 +297,7 @@ typedef struct {
 
 音色はパターン × ラインの設定として持つ（`seq_pattern_line_t` の `program` / `bank_msb` / `bank_lsb`、
 なしは `SEQ_PROGRAM_NONE` = 0xFF）。A メロとサビでラインの音色を替える、といった使い方のため。
-エンジンとファイルはホストのテスト済み、実機は未確認。
+エンジンとファイルはホストのテスト済み、実機で確認済み（2026-12、1.0.0 のリリース前）。
 
 - **送るとき**: Start / Continue、別のパターンに切り替わったとき（予約・チェーン・小節頭）、曲を読み込んだとき。
   そのパターンの最初の tick に、**ノートより先に** CC#0（MSB）→ CC#32（LSB）→ Program Change の順で、

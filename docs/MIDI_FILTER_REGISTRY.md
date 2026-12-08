@@ -1,7 +1,7 @@
 # 名前付き MIDI filter（MIDI::Filter / register_filter / /sd/plugins）
 
 > **状態: 実装済み（2026-10-24）**。Ruby はホストのテスト（picoruby-midi `host_test/filter_class_test.rb`、
-> picoruby-ui `test/midi_filters_test.rb` / `test/layout_test.rb`）、C は Tab5 のビルドのみ。**実機では未確認**。
+> picoruby-ui `test/midi_filters_test.rb` / `test/layout_test.rb`）、C は Tab5 のビルド。実機で確認済み（2026-12、1.0.0 のリリース前）。Web シミュレーター（Tab5）でも examples/plugins の chord / arp（`MIDI::Clock` で刻む）/ chmap のチェーンが Web MIDI のポート間で働くことを確認（2026-12-08）。
 > 設計からの差分は 11 章
 
 [MIDI_FILTER.md](MIDI_FILTER.md) の filter（`MIDI.route` に差し込む Ruby のブロック）を、
@@ -582,7 +582,7 @@ MIDI.register_filter(:lumi, LumiLights.new)
 - パネル（`layout`）は 6 列 × 4 行: 規則ごとに `[-][In][+][-][Out][+]`、最後の行に `param_pad :other` と Clear。
   値のパッドの id を `param_<name>` にして、パラメータ画面での変更も `_param_shown` でラベルに出る。
   `:channel` は `param_knob` だと -1..15 の数字で出るので、"-" / 1..16 で見えるパッドにした
-- ホストでは CRuby / mruby とも確認（チャンネルの書き換え・レイヤー・drop・note off の追従・パネルの操作）。**実機未確認**
+- ホストでは CRuby / mruby とも確認（チャンネルの書き換え・レイヤー・drop・note off の追従・パネルの操作）。実機で確認済み（2026-12、1.0.0 のリリース前）
 
 ## 9. 未決事項
 

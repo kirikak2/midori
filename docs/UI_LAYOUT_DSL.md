@@ -1,6 +1,6 @@
 # UI レイアウト DSL（設計ドラフト）
 
-- 状態: **段階 1〜3 を実装済み**（2026-10-12。Sequencer は未実装）。ビルドのみで**実機は未確認**。
+- 状態: **段階 1〜3 を実装済み**（2026-10-12。Sequencer は未実装）。実機で確認済み（2026-12、1.0.0 のリリース前）。Web シミュレーター（Tab5 / CoreS3）でも examples のレイアウト（tombola_layout / timer / keys_amy など）を確認（2026-12-08）。
   設計からの差分は 10 章
 - 実装: [mrbgems/picoruby-ui/mrblib/ui_layout.rb](../mrbgems/picoruby-ui/mrblib/ui_layout.rb)（グリッド解決・DSL）/
   [main/ui/ui_layout.cpp](../main/ui/ui_layout.cpp)（レイアウトの保持）/
@@ -570,7 +570,7 @@ seq.pattern(1, "x...x...x...x...")
   ラベルの上の空きにリングを置き、値の 5 文字が内径に収まるまで文字を小さくする
   （`ui_knob_geom_for()`）
 - **Pads / Knobs 画面**: 描画を `ui_widgets.cpp` の共通関数に移した（8 章の段階 2）。
-  寸法はそれぞれ従来のボード別定数のまま渡しているので見た目は変わらない想定（実機未確認）
+  寸法はそれぞれ従来のボード別定数のまま渡しているので見た目は変わらない（実機で確認済み（2026-12、1.0.0 のリリース前））
 - **envelope 部品**（2026-10-27、[ENVELOPE.md](ENVELOPE.md)）: ADSR エディタ。pad / knob と同じく
   レイアウトの中に設定（`envelope_config_t`）を持つ部品なので、1 レイアウトに何個でも置ける。
   `UI_WIDGET_ENVELOPE`（= 7）、ハンドルは `UI::Envelope`。イベントは `:widget`（`kind: :envelope`）で

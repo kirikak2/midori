@@ -8,7 +8,7 @@
 オブジェクトを見たり書き換えたりできる。
 
 2026-11-14 に実装し、実機で attach を確認。同じ日に Web シミュレーターの Attach 欄（§ Web シミュレーター）と、
-そのための `eval64` / `evalstop`（proto 5）を足した。`eval64` / `evalstop` はビルドのみで**実機未確認**。
+そのための `eval64` / `evalstop`（proto 5）を足した。`eval64` / `evalstop` も実機で確認済み（2026-12、1.0.0 のリリース前）。Web シミュレーターの試験（`node sim/test/node_link.mjs` の eval64、`node_attach.mjs`）も通る（2026-12-08）。
 
 ```
 > load /sd/plugins_demo.rb
