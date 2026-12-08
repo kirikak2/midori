@@ -14,6 +14,7 @@
 | [tools/release/sd_card.sh](../tools/release/sd_card.sh) | microSD カード用 zip（examples と plugins/bundle.mrb） |
 | [tools/release/make_manifests.py](../tools/release/make_manifests.py) | ESP Web Tools のマニフェストと `firmware/index.json` |
 | [site/](../site/) | LP（`/`、`/ja/`）とインストールガイド（`/install/`、`/ja/install/`） |
+| [tools/site_shots/](../tools/site_shots/) | LP の画面のスクリーンショット（`site/assets/shots/`）を Web シミュレーターで撮る。`sim/build.sh` の後に `tools/site_shots/run.sh`（場面は `scenes/`。画面を変えたら撮り直す） |
 
 配布するターゲット（`firmware.yml` の matrix）:
 
