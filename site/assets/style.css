@@ -374,6 +374,7 @@ details p, details li { color: var(--muted); }
 .port-card p { margin: 0; color: var(--muted); font-size: .92rem; }
 
 /* tested gear */
+.gear-h { margin: 18px 0 8px; font-size: .85rem; letter-spacing: .04em; color: var(--muted); }
 .gear { display: flex; flex-wrap: wrap; gap: 10px; }
 .gear span {
   background: var(--surface); border: 1px solid var(--line);
