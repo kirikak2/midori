@@ -553,6 +553,9 @@ details p, details li { color: var(--muted); }
 }
 
 section.ref-sec { padding: 40px 0 8px; border-top: 1px solid var(--line); scroll-margin-top: 64px; }
+.ref-shot { margin: 14px 0 18px; max-width: 640px; }
+.ref-shot img { width: 100%; height: auto; display: block; border-radius: 10px; box-shadow: 0 0 0 1px var(--line); }
+.ref-shot figcaption { color: var(--muted); font-size: .85rem; margin: 8px 2px 0; }
 section.ref-sec:first-child { border-top: 0; }
 .ref-sec h2 { margin-bottom: 6px; }
 .ref-sec h3 { font-size: 1.08rem; margin: 26px 0 8px; }

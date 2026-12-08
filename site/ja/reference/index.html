@@ -65,6 +65,7 @@
 <!-- ============================================================ -->
       <section class="ref-sec" id="basics">
         <h2>画面の移動</h2>
+        <figure class="ref-shot"><img src="../../assets/shots/ref-home.png" width="1280" height="720" loading="lazy" alt="UI モードの Home 画面（Tab5）"><figcaption>UI モードの Home 画面（Tab5）</figcaption></figure>
         <p>MIDoRI は <b>Home</b> 画面で起動します。タイルをタップするとその画面へ。タイルの小さな文字はその画面の状態です
           （BPM、パッチの数、Tombola が動いているか など）。</p>
         <div class="table-wrap"><table>
@@ -85,6 +86,7 @@
       <section class="ref-sec" id="pads">
         <h2>Pads</h2>
         <div class="ref-meta"><span>Tab5・CrowPanel: 12 個（4 × 3）</span><span>CoreS3: 6 個（3 × 2）</span></div>
+        <figure class="ref-shot"><img src="../../assets/shots/ref-pads.png" width="1280" height="720" loading="lazy" alt="下のコードの画面。Kick! を押していて、Play はオン"><figcaption>下のコードの画面。Kick! を押していて、Play はオン</figcaption></figure>
         <p>ワンショットの操作に使うボタンのグリッド。ドラムを叩く、シーンを切り替える、フレーズを始める、など。
           パッドごとにラベルと色があり、何をするかはスクリプトが決めます。複数の指で同時に押せます。</p>
         <h3>パッドの種類</h3>
@@ -111,6 +113,7 @@ UI.show(:pads)</pre></div>
       <section class="ref-sec" id="knobs">
         <h2>Knobs</h2>
         <div class="ref-meta"><span>Tab5・CrowPanel: 12 個 × 4 バンク</span><span>CoreS3: 6 個 × 4 バンク</span></div>
+        <figure class="ref-shot"><img src="../../assets/shots/ref-knobs.png" width="1280" height="720" loading="lazy" alt="下のコードの画面。バンク A の Cutoff と BPM（Pan はバンク B）"><figcaption>下のコードの画面。バンク A の Cutoff と BPM（Pan はバンク B）</figcaption></figure>
         <p>カットオフ・レゾナンス・音量・センドなど、合わせておく値のためのノブ。バンク（A〜D）はノブ一式の丸ごと 1 セットで、
           ラベルも色もバンクごとに違ってかまいません（A = シンセ、B = ドラム、C = エフェクト のように）。</p>
         <div class="table-wrap"><table>
@@ -139,6 +142,7 @@ UI.knobs</pre><a class="sim-link" href="../../simulator/?lang=ja#code=jZBBT8IwFM
       <section class="ref-sec" id="xypad">
         <h2>XYPad</h2>
         <div class="ref-meta"><span>Tab5・CoreS3・CrowPanel</span><span>最大 5 本の指</span></div>
+        <figure class="ref-shot"><img src="../../assets/shots/ref-xypad.png" width="1280" height="720" loading="lazy" alt="下のコードの画面を 2 本の指でなぞっているところ"><figcaption>下のコードの画面を 2 本の指でなぞっているところ</figcaption></figure>
         <p>指で弾く演奏面。横が音程、縦が CC。指ごとに別の MIDI チャンネルで鳴るので、1 音ずつ別々にベンドしたりフィルタを開けたりできます。</p>
         <div class="table-wrap"><table>
           <thead><tr><th>操作</th><th>動作</th></tr></thead>
@@ -164,6 +168,7 @@ pad.show</pre><a class="sim-link" href="../../simulator/?lang=ja#code=bVDLSsNAFN
       <section class="ref-sec" id="keys">
         <h2>Keys</h2>
         <div class="ref-meta"><span>Tab5・CoreS3・CrowPanel</span><span>1〜4 オクターブ</span><span>最大 5 本の指</span></div>
+        <figure class="ref-shot"><img src="../../assets/shots/ref-keys.png" width="1280" height="720" loading="lazy" alt="下のコードの画面。青は set_color の和音、水色は押している鍵、オレンジは外部の鍵盤から来たノート"><figcaption>下のコードの画面。青は set_color の和音、水色は押している鍵、オレンジは外部の鍵盤から来たノート</figcaption></figure>
         <p>画面の鍵盤（既定は C3 から 2 オクターブ）。受け取ったノートで鍵が光るので、光る MIDI 鍵盤のように、機材や DAW が
           何を弾いているかも見られます。</p>
         <div class="table-wrap"><table>
@@ -192,6 +197,7 @@ keys.show</pre><a class="sim-link" href="../../simulator/?lang=ja#code=VZDBSsNAE
       <section class="ref-sec" id="sequencer">
         <h2>Sequencer</h2>
         <div class="ref-meta"><span>Tab5・CoreS3・CrowPanel</span><span>16 ライン × 16 パターン</span></div>
+        <figure class="ref-shot"><img src="../../assets/shots/sequencer.png" width="1280" height="720" loading="lazy" alt="パターン 1 を再生中で 2 を予約中（黄色で点滅）。Lead は録音待ち、Pad はミュート"><figcaption>パターン 1 を再生中で 2 を予約中（黄色で点滅）。Lead は録音待ち、Pad はミュート</figcaption></figure>
         <p>セット全体を回すパターンシーケンサー。<b>ソング</b>は最大 16 本の<b>ライン</b>（トラック。ラインごとに MIDI チャンネル）と
           16 個の<b>パターン</b>からなり、<b>チェーン</b>でパターンを順番に再生します。ラインごとに長さを変えられるので、
           長さの違うラインを並べればポリリズムになります。</p>
@@ -255,6 +261,7 @@ seq.show</pre><a class="sim-link" href="../../simulator/?lang=ja#code=NU69SgNBEO
       <section class="ref-sec" id="tombola">
         <h2>Tombola</h2>
         <div class="ref-meta"><span>Tab5・CoreS3・CrowPanel</span><span>ボール最大 16 個</span></div>
+        <figure class="ref-shot"><img src="../../assets/shots/tombola.png" width="1280" height="720" loading="lazy" alt="回る六角形の中を跳ねる 3 つのボール"><figcaption>回る六角形の中を跳ねる 3 つのボール</figcaption></figure>
         <p>回転する多角形の中でボールが跳ね、辺に当たるたびにその辺の音が鳴ります。強く当たるほど大きな音。
           初期状態ではドラムキット（チャンネル 10 の GM ドラム）を鳴らします。</p>
         <div class="table-wrap"><table>
@@ -287,6 +294,7 @@ t.show</pre><a class="sim-link" href="../../simulator/?lang=ja#code=NZDNSsNAFIX3
       <section class="ref-sec" id="tempo">
         <h2>Tempo</h2>
         <div class="ref-meta"><span>Tab5・CoreS3・CrowPanel</span><span>20〜300 BPM</span></div>
+        <figure class="ref-shot"><img src="../../assets/shots/ref-tempo.png" width="1280" height="720" loading="lazy" alt="下のコードの画面。128 BPM で再生中"><figcaption>下のコードの画面。128 BPM で再生中</figcaption></figure>
         <p>MIDoRI のマスタークロック。MIDI Devices でパッチした機材すべてに MIDI クロックを送り、セット全体の Start / Stop を出します。
           ほかの機材のクロックに合わせて、それを送り直すこともできます。</p>
         <div class="table-wrap"><table>
@@ -313,6 +321,7 @@ UI::Tempo.on_change { |bpm| UI.knob_set(1, bpm, notify: false) }</pre><a class="
       <section class="ref-sec" id="amy">
         <h2>AMY</h2>
         <div class="ref-meta"><span>Tab5・CrowPanel</span><span>スピーカー / ヘッドホン</span></div>
+        <figure class="ref-shot"><img src="../../assets/shots/ref-amy.png" width="1280" height="720" loading="lazy" alt="Home の AMY タイルで開く AMY パネル。下のコードで足した FM とシンセのパート"><figcaption>Home の AMY タイルで開く AMY パネル。下のコードで足した FM とシンセのパート</figcaption></figure>
         <p>内蔵シンセサイザー（<a href="https://github.com/shorepine/amy">AMY</a>）。ボードのスピーカー（Tab5 はヘッドホンも）から鳴り、
           音源は <b>FM</b>（DX7 のプリセット 128 種）と <b>Synth</b>（Juno-60 のプリセット 128 種を持つアナログ風シンセ）の 2 種類。
           Home の <b>AMY</b> タイルから、スクリプトなしで音色を組むパネルを開けます。</p>
@@ -348,6 +357,7 @@ MIDI.route(MIDIDevices.usb_midi_host, amy)    # 鍵盤から弾く</pre><a class
       <section class="ref-sec" id="midi-devices">
         <h2>MIDI Devices（MIDI Info）</h2>
         <div class="ref-meta"><span>Home のタイル: MIDI Info</span><span>最大 16 台</span></div>
+        <figure class="ref-shot"><img src="../../assets/shots/ref-midi-devices.png" width="1280" height="720" loading="lazy" alt="下のコードで張ったパッチ。USB-MIDI Host から AMY へ、PC から SAM2695 へ 1ch・10ch とクロック（Tempo から Sequencer へは既定のパッチ）"><figcaption>下のコードで張ったパッチ。USB-MIDI Host から AMY へ、PC から SAM2695 へ 1ch・10ch とクロック（Tempo から Sequencer へは既定のパッチ）</figcaption></figure>
         <p>パッチベイ。<b>行が MIDI IN</b>（MIDI の出どころ）、<b>列が MIDI OUT</b>（行き先）。セルの丸は「その行から来たものを
           その列へ送る」という意味です。ここで張ったパッチはすぐ保存され、電源を入れ直しても戻ります。</p>
         <div class="table-wrap"><table>

@@ -65,6 +65,7 @@
 <!-- ============================================================ -->
       <section class="ref-sec" id="basics">
         <h2>Getting around</h2>
+        <figure class="ref-shot"><img src="../assets/shots/ref-home.png" width="1280" height="720" loading="lazy" alt="The Home screen in UI mode (Tab5)"><figcaption>The Home screen in UI mode (Tab5)</figcaption></figure>
         <p>MIDoRI starts on the <b>Home</b> screen. Each tile opens a screen, and the small text on a tile shows its state
           (the BPM, the number of patches, whether Tombola is running…).</p>
         <div class="table-wrap"><table>
@@ -85,6 +86,7 @@
       <section class="ref-sec" id="pads">
         <h2>Pads</h2>
         <div class="ref-meta"><span>Tab5 · CrowPanel: 12 pads (4 × 3)</span><span>CoreS3: 6 pads (3 × 2)</span></div>
+        <figure class="ref-shot"><img src="../assets/shots/ref-pads.png" width="1280" height="720" loading="lazy" alt="The screen the code below makes: Kick! held down, Play toggled on"><figcaption>The screen the code below makes: Kick! held down, Play toggled on</figcaption></figure>
         <p>A grid of buttons for one-shot actions: a drum hit, a scene change, starting a phrase. Each pad has a label and a color
           and plays whatever its script tells it to. Several fingers at once are fine.</p>
         <h3>Pad types</h3>
@@ -111,6 +113,7 @@ UI.show(:pads)</pre></div>
       <section class="ref-sec" id="knobs">
         <h2>Knobs</h2>
         <div class="ref-meta"><span>Tab5 · CrowPanel: 12 knobs × 4 banks</span><span>CoreS3: 6 knobs × 4 banks</span></div>
+        <figure class="ref-shot"><img src="../assets/shots/ref-knobs.png" width="1280" height="720" loading="lazy" alt="The screen the code below makes: Cutoff and BPM on bank A (Pan is on bank B)"><figcaption>The screen the code below makes: Cutoff and BPM on bank A (Pan is on bank B)</figcaption></figure>
         <p>Knobs for values you set and leave: cutoff, resonance, volume, effect sends. Each bank (A–D) is a full set of knobs
           with its own labels and colors, for example A for the synth, B for drums and C for effects.</p>
         <div class="table-wrap"><table>
@@ -139,6 +142,7 @@ UI.knobs</pre><a class="sim-link" href="../simulator/?lang=en#code=jZBBT8IwFMfv_
       <section class="ref-sec" id="xypad">
         <h2>XYPad</h2>
         <div class="ref-meta"><span>Tab5 · CoreS3 · CrowPanel</span><span>Up to 5 fingers</span></div>
+        <figure class="ref-shot"><img src="../assets/shots/ref-xypad.png" width="1280" height="720" loading="lazy" alt="The screen the code below makes, with two fingers sliding"><figcaption>The screen the code below makes, with two fingers sliding</figcaption></figure>
         <p>A surface you play with your fingers: across picks the pitch, up and down moves a CC. Each finger plays on its own MIDI channel,
           so every note can bend and open its filter on its own.</p>
         <div class="table-wrap"><table>
@@ -165,6 +169,7 @@ pad.show</pre><a class="sim-link" href="../simulator/?lang=en#code=bVBNa8MwDL37V
       <section class="ref-sec" id="keys">
         <h2>Keys</h2>
         <div class="ref-meta"><span>Tab5 · CoreS3 · CrowPanel</span><span>1–4 octaves</span><span>Up to 5 fingers</span></div>
+        <figure class="ref-shot"><img src="../assets/shots/ref-keys.png" width="1280" height="720" loading="lazy" alt="The screen the code below makes: the chord set in blue, keys pressed in cyan, notes from the external keyboard in orange"><figcaption>The screen the code below makes: the chord set in blue, keys pressed in cyan, notes from the external keyboard in orange</figcaption></figure>
         <p>A keyboard on the screen, 2 octaves from C3 by default. Keys also lights up the notes it receives,
           like a light-up MIDI keyboard, so you can see what your gear or DAW is playing.</p>
         <div class="table-wrap"><table>
@@ -193,6 +198,7 @@ keys.show</pre><a class="sim-link" href="../simulator/?lang=en#code=VZBBS8QwEIXv
       <section class="ref-sec" id="sequencer">
         <h2>Sequencer</h2>
         <div class="ref-meta"><span>Tab5 · CoreS3 · CrowPanel</span><span>16 lines × 16 patterns</span></div>
+        <figure class="ref-shot"><img src="../assets/shots/sequencer.png" width="1280" height="720" loading="lazy" alt="Pattern 1 playing and 2 queued (blinking yellow); Lead armed to record, Pad muted"><figcaption>Pattern 1 playing and 2 queued (blinking yellow); Lead armed to record, Pad muted</figcaption></figure>
         <p>A pattern sequencer for your whole set. A <b>song</b> has up to 16 <b>lines</b> (tracks, each with its own MIDI channel)
           and 16 <b>patterns</b>; a <b>chain</b> plays patterns in order. Each line can have its own length, so lines of
           different lengths make polyrhythms.</p>
@@ -257,6 +263,7 @@ seq.show</pre><a class="sim-link" href="../simulator/?lang=en#code=NU5Na8JAEL3vr
       <section class="ref-sec" id="tombola">
         <h2>Tombola</h2>
         <div class="ref-meta"><span>Tab5 · CoreS3 · CrowPanel</span><span>Up to 16 balls</span></div>
+        <figure class="ref-shot"><img src="../assets/shots/tombola.png" width="1280" height="720" loading="lazy" alt="Three balls bouncing in a spinning hexagon"><figcaption>Three balls bouncing in a spinning hexagon</figcaption></figure>
         <p>A spinning polygon with balls bouncing inside. Every time a ball hits a side, that side's note plays: harder hits play louder.
           Out of the box it plays a drum kit (GM drums on channel 10).</p>
         <div class="table-wrap"><table>
@@ -289,6 +296,7 @@ t.show</pre><a class="sim-link" href="../simulator/?lang=en#code=NZBfa8IwFMXf8yk
       <section class="ref-sec" id="tempo">
         <h2>Tempo</h2>
         <div class="ref-meta"><span>Tab5 · CoreS3 · CrowPanel</span><span>20–300 BPM</span></div>
+        <figure class="ref-shot"><img src="../assets/shots/ref-tempo.png" width="1280" height="720" loading="lazy" alt="The screen the code below makes: 128 BPM, playing"><figcaption>The screen the code below makes: 128 BPM, playing</figcaption></figure>
         <p>MIDoRI's master clock. It sends MIDI clock to every device it's patched to in MIDI Devices, and Start / Stop for the whole setup.
           It can also follow clock from other gear and pass it on.</p>
         <div class="table-wrap"><table>
@@ -314,6 +322,7 @@ UI::Tempo.on_change { |bpm| UI.knob_set(1, bpm, notify: false) }</pre><a class="
       <section class="ref-sec" id="amy">
         <h2>AMY</h2>
         <div class="ref-meta"><span>Tab5 · CrowPanel</span><span>Speaker / headphones</span></div>
+        <figure class="ref-shot"><img src="../assets/shots/ref-amy.png" width="1280" height="720" loading="lazy" alt="The AMY panel (the AMY tile on Home) with the FM and synth parts the code below adds"><figcaption>The AMY panel (the AMY tile on Home) with the FM and synth parts the code below adds</figcaption></figure>
         <p>The built-in synthesizer (<a href="https://github.com/shorepine/amy">AMY</a>). It plays through the board's speaker,
           or headphones on the Tab5, and has two kinds of sound: <b>FM</b> (the 128 DX7 presets) and <b>Synth</b>
           (an analog-style synth with the 128 Juno-60 presets). The <b>AMY</b> tile on Home opens a panel for building sounds without a script.</p>
@@ -349,6 +358,7 @@ MIDI.route(MIDIDevices.usb_midi_host, amy)    # play it from a keyboard</pre><a 
       <section class="ref-sec" id="midi-devices">
         <h2>MIDI Devices (MIDI Info)</h2>
         <div class="ref-meta"><span>Home tile: MIDI Info</span><span>Up to 16 devices</span></div>
+        <figure class="ref-shot"><img src="../assets/shots/ref-midi-devices.png" width="1280" height="720" loading="lazy" alt="The patches the code below makes: USB-MIDI Host to AMY, and PC to SAM2695 on channels 1 and 10 plus the clock (Tempo to Sequencer is there by default)"><figcaption>The patches the code below makes: USB-MIDI Host to AMY, and PC to SAM2695 on channels 1 and 10 plus the clock (Tempo to Sequencer is there by default)</figcaption></figure>
         <p>The patch bay. <b>Rows are MIDI IN</b> (where MIDI comes from) and <b>columns are MIDI OUT</b> (where it goes). A dot in a cell
           means everything from that row goes to that column. Patches you make here are saved right away and come back when you power on.</p>
         <div class="table-wrap"><table>
