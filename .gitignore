@@ -3,6 +3,8 @@
 build/
 build-mruby/
 sdkconfig
+sdkconfig.old
+sdkconfig.backup*
 sdkconfig.defaults
 version.txt
 dist/
