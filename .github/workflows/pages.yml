@@ -5,27 +5,21 @@
 # under simulator/. A failed simulator build or smoke test fails the job, so
 # nothing is deployed and the site as it was stays up.
 #
-# One-time setup: Settings -> Pages -> Source: "GitHub Actions".
+# Deployed only from a release tag: release.yml calls it after publishing
+# the release, and a manual run (to serve another release, or to redeploy the
+# site) must be started on a v* tag. The github-pages environment allows
+# v* tags only, so a run on a branch is refused at the deploy step.
+#
+# One-time setup: Settings -> Pages -> Source: "GitHub Actions", and
+# Settings -> Environments -> github-pages -> Deployment branches and tags:
+# the tag rule v* only.
 name: Pages
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'site/**'
-      - 'tools/release/make_manifests.py'
-      - 'tools/site_sim_links.rb'
-      - '.github/workflows/pages.yml'
-      # The simulator: its own files and the device code it is built from
-      - 'sim/**'
-      - 'main/ui/**'
-      - 'mrbgems/**'
-      - 'components/midori-runtime/**'
-      - 'examples/**'
   workflow_dispatch:
     inputs:
       tag:
-        description: Release to serve (empty = the latest stable one, or the newest pre-release while there is none)
+        description: Release to serve (empty = the latest stable one, or the newest pre-release while there is none). Run the workflow on a v* tag.
         type: string
         required: false
   workflow_call:

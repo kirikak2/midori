@@ -9,7 +9,7 @@
 |---------|------|
 | [.github/workflows/firmware.yml](../.github/workflows/firmware.yml) | 配布する全ターゲットのビルド。main への push / PR でも走る（壊れたボードをタグの前に見つけるため） |
 | [.github/workflows/release.yml](../.github/workflows/release.yml) | `v*` タグで firmware.yml を呼び、Release を作って pages.yml を呼ぶ |
-| [.github/workflows/pages.yml](../.github/workflows/pages.yml) | `site/` と最新リリースの `.bin` を Pages へ。`site/` を変えて main に push したときも走る |
+| [.github/workflows/pages.yml](../.github/workflows/pages.yml) | `site/` と最新リリースの `.bin`、シミュレーターを Pages へ。release.yml から呼ばれるか、`v*` タグの上で手動で走らせたときだけ（main への push では公開しない） |
 | [tools/release/build.sh](../tools/release/build.sh) | 1 ターゲットのビルドと梱包（CI とローカル共用） |
 | [tools/release/sd_card.sh](../tools/release/sd_card.sh) | microSD カード用 zip（examples と plugins/bundle.mrb） |
 | [tools/release/make_manifests.py](../tools/release/make_manifests.py) | ESP Web Tools のマニフェストと `firmware/index.json` |
@@ -40,21 +40,31 @@ serial モードは開発用なので配らない。
 ## 最初に 1 回だけやること
 
 1. **Settings → Pages → Build and deployment → Source を「GitHub Actions」**にする
-2. **Settings → Environments → github-pages → Deployment branches and tags** に
-   タグのルール `v*` を足す（既定では main からしかデプロイできず、タグから呼ばれた
-   pages.yml が「not allowed to deploy」で止まる）
+2. **Settings → Environments → github-pages → Deployment branches and tags** を
+   タグのルール `v*` **だけ**にする（2026-12-08 から。main からは公開しない。ブランチの上で走らせた
+   pages.yml は deploy で「not allowed to deploy」になる）
 3. （任意）リポジトリの About の Website に `https://kirikak2.github.io/midori/` を入れる
 
 ## タグを打つ前に
 
 - [ ] サブモジュールの参照しているコミットがすべて push 済み（CI はクリーンなクローンから取る）
-  - `components/midori-runtime/picoruby` は `kirikak2/picoruby` の `midori-main` ブランチ
-    （`.gitmodules` もそちら。PR #604 の `esp32-ble-shared-nimble` + 別の 2 つの修正、docs/BLE_MIDI.md §9.1）。
-    v1.0.0-rc は同じ fork の `midori-ble` ブランチを指している（当時の `.gitmodules` は `picoruby/picoruby`
-    のままで、GitHub がフォークのコミットも親リポジトリ経由で取らせるので取得できた。2026-11-08 に確認）。
-    **`midori-main` も `midori-ble` も消すと、それを指すタグがビルドできなくなる**ので残しておく
+  - `components/midori-runtime/picoruby` は upstream の `picoruby/picoruby` の `master`（2026-12-08 から）。
+    v1.0.0-rc は fork `kirikak2/picoruby` の `midori-ble` ブランチ、2026-12-05〜08 の PR #16 のコミットは同じ fork の
+    `midori-main` を指している（v1.0.0-rc の当時の `.gitmodules` は `picoruby/picoruby` のままで、GitHub がフォークの
+    コミットも親リポジトリ経由で取らせるので取得できた。2026-11-08 に確認）。
+    **`midori-main` も `midori-ble` も消すと、それを指すタグ・コミットがビルドできなくなる**ので残しておく
   - `mrbgems/picoruby-amy` のネストした `lib/amy`（`kirikak2/amy` の `midori` ブランチ）も同様
 - [ ] main の Firmware ワークフローが全ターゲットで緑
+- [ ] Web シミュレーターとホストのテスト（Pages は main への push では走らないので、シミュレーターのビルドと
+      スモークテストはタグを打つまで CI に出てこない）:
+  ```bash
+  sim/build.sh && for t in sim/test/node_*.mjs; do node "$t" >/dev/null || echo "FAIL $t"; done
+  (cd mrbgems/picoruby-ui && for t in test/*_test.rb; do ruby "$t"; done)
+  (cd mrbgems/picoruby-midi && for t in host_test/*_test.rb; do ruby "$t"; done) && make -C mrbgems/picoruby-midi/host_test
+  (cd mrbgems/picoruby-amy && ruby host_test/parts_test.rb) && make -C main/ui/host_test
+  ```
+  picoruby サブモジュールを更新したら `rm -rf components/midori-runtime/picoruby/build/midori-sim` してから
+  `sim/build.sh`（実機の `esp32-picoruby` と同じく、rake はサブモジュールの変更に気付かない）
 - [ ] 実機での確認（下の「実機チェック」）
 - [ ] 必要なら `docs/releases/<tag>.md` にリリースノートを書く（あれば自動生成の前に入る）
 
@@ -68,7 +78,9 @@ git push origin v1.0.0
 - バージョンは SemVer。`v1.1.0-rc.1` のように `-` を含むタグは **pre-release** になり、
   Pages（Web インストーラ）は最新の安定版を配る。安定版がまだ 1 つも無い間だけ、
   最新の pre-release を配る（1.0.0 の前に RC を Web インストーラで試せるように）
-- 特定のリリースを配り直すときは Actions → Pages → Run workflow で `tag` を指定する
+- 特定のリリースを配り直すときは Actions → Pages → Run workflow で、**Use workflow from に `v*` タグを選び**、`tag` を指定する
+  （ブランチを選ぶと deploy が拒否される。サイトとシミュレーターは選んだタグの中身で作られる）
+- サイトやシミュレーターだけを直したときも、公開は次のタグで（main への push では公開されない）
 - 失敗したら Release とタグを消して打ち直す:
   `gh release delete v1.0.0 --cleanup-tag`
 
