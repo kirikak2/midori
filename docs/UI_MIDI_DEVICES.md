@@ -1,7 +1,7 @@
 # MIDI Devices 画面（UI::MIDIDevices）
 
 > **状態: 実装済み（2026-10-22）**。Tab5 / CoreS3 / Freenove のビルドと、ホスト上の Ruby テスト
-> （`mrbgems/picoruby-ui/test/midi_devices_test.rb`）のみ。**実機では未確認**。
+> （`mrbgems/picoruby-ui/test/midi_devices_test.rb`）に加え、実機で確認済み（2026-12、1.0.0 のリリース前）。Web シミュレーター（Tab5 / CoreS3）でも確認（2026-12-08）: セルのタップでパッチが張られ Home のタイルの件数が変わる、ルートを外すとそのチャンネルに CC64 / CC123 が出る。
 
 MIDI デバイスを列挙し、デバイス間の IN → OUT をパッチングする画面と、その Ruby API。
 旧 MIDI Info 画面を置き換えた（USB デバイス診断はデバイス詳細へ移した）。

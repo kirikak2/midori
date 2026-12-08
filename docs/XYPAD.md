@@ -19,7 +19,7 @@ Pads がワンショット、Knobs が持続パラメータ、Tombola が
 使い回していた）。パッドごとにスロット（指 5 本ぶんの設定）と**トランスポートのビット**を持つので、
 MIDI Devices 画面にもそれぞれ別の機器（IN の行だけ）として並び、出力をパッドごとにパッチできる。
 Keys（docs/KEYS.md）と同じ作り。Tab5 のビルド・Web シミュレーター・ホストテスト
-（`ruby test/xypad_test.rb`、picoruby-ui ディレクトリで）まで。**実機は未確認**。
+（`ruby test/xypad_test.rb`、picoruby-ui ディレクトリで）に加え、実機で確認済み（2026-12、1.0.0 のリリース前）。
 
 ```ruby
 xy0  = UI::XYPad.default                        # ファームウェアのパッド（id 0、MIDI Devices の「XYPad」）
@@ -440,7 +440,7 @@ Knobs / Tombola と同じく、値が変わった範囲だけ差分描画する�
 XYPad は**送るだけ**の picoruby-midi のトランスポートで、MIDI Devices 画面に `XYPad`（IN の行のみ、
 `UI_MIDIDEV_NO_OUT`）として出る（既定のパッドは `main_task.rb` が `register_builtin(:xypad)` する。
 スクリプトのパッドは `UI::XYPad.new` が `UI::MIDIDevices.register(..., output: false)` する）。
-**実機未確認**。
+実機で確認済み（2026-12、1.0.0 のリリース前）。Web シミュレーター（Tab5 / CoreS3）でも確認（2026-12-08）: タッチでノートと CC がルートの先へ出る。
 
 ```ruby
 pad = UI::XYPad.new(scale: [48, 50, 52, 55, 57], y_cc: 74)

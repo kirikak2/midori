@@ -157,7 +157,7 @@ C++ 側が鳴らすので影響しない）。
 ### MIDI トランスポートとして（2026-11-01）
 
 `UI::Keys` と同じく picoruby-midi のトランスポート（送信元にも宛先にもなる）で、MIDI Devices 画面に
-`Tombola` として出る（UI の初期化時に `ui_tombola_init()` が登録する。キー `tombola`）。**実機未確認**。
+`Tombola` として出る（UI の初期化時に `ui_tombola_init()` が登録する。キー `tombola`）。実機で確認済み（2026-12、1.0.0 のリリース前）。Web シミュレーター（Tab5 / CoreS3）でも確認（2026-12-08）: ルートの先へ衝突のノートが出る。
 
 ```ruby
 t = UI::Tombola.new(device: MIDI::Device.new(MIDIDevices.sam2695))

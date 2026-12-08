@@ -223,8 +223,8 @@ mruby/c 用のビルド設定・分岐は削除した。ただし `mrbgems/` の
 -midi / -midi-mml / -sam2695 / -uart_midi など）は**引き続き mruby/c バインディング
 （`src/mrubyc`）を保守する**。MIDoRI のビルドでは mruby/c 側はコンパイルされないので、
 そちらを変えたときは別途確認すること。
-2026-10-07 時点で mruby 版は Tab5 / CoreS3 のビルドとホスト（Linux）上のテストのみで、
-**実機では未確認**。
+2026-10-07 時点では mruby 版は Tab5 / CoreS3 のビルドとホスト（Linux）上のテストのみだったが、
+実機で確認済み（2026-12、1.0.0 のリリース前）。
 
 - ビルド設定は `build_config/{xtensa,riscv}-esp-picoruby.rb`、gem 一覧は
   `build_config/picoruby_gems.rb`（mruby 標準の `*-ext` 系 gem も入れている。
@@ -592,7 +592,7 @@ R2P2 と同じ PicoModem プロトコル（RBTP）で、ブラウザ側は upstr
 
 ### attach（実行中の VM に Ruby を送る / 2026-11-14）
 
-詳細は [docs/ATTACH.md](docs/ATTACH.md)。コンソールの attach は実機で確認済み。`eval64` / `evalstop` は実機未確認。
+詳細は [docs/ATTACH.md](docs/ATTACH.md)。コンソールの attach は実機で確認済み。`eval64` / `evalstop` も実機で確認済み（2026-12）。
 
 - コンソールの `attach` で、**動いているスクリプト（または UI モード）の VM** に入る（irb は新しい VM を立てるのでスクリプトが止まる）。
   行編集は C（console task）のまま、1 行ずつ attach キューへ。Ruby の `MIDoRIAttach` が
@@ -719,7 +719,7 @@ UI.pad(1, label: "Faster") { t.rotation = t.rotation + 4 }
 
 サンプル: [examples/tombola.rb](examples/tombola.rb)
 
-**MIDI トランスポート**（2026-11-01、実機未確認）: Keys と同様に送信元にも宛先にもなる（`MIDI.route(t, dev)` /
+**MIDI トランスポート**（2026-11-01、実機で確認済み）: Keys と同様に送信元にも宛先にもなる（`MIDI.route(t, dev)` /
 `MIDI.route(kb, t)`、MIDI Devices 画面の `Tombola`）。ルートへは `MIDI_route_dispatch()` で送り、ノートオフは
 Tombola が自分で計る。受けたノートはそのノートを鳴らすボールになり、Start / Stop で回る・止まる。
 `device:` 未指定時の 0x03 への送信は、Tombola からルートがあれば止める。docs/TOMBOLA.md
@@ -852,7 +852,7 @@ pad.show
 
 サンプル: [examples/xypad.rb](examples/xypad.rb)
 
-**MIDI トランスポート**（2026-11-01、実機未確認）: 送るだけのトランスポート（`MIDI.route(pad, dev)`、MIDI Devices
+**MIDI トランスポート**（2026-11-01、実機で確認済み）: 送るだけのトランスポート（`MIDI.route(pad, dev)`、MIDI Devices
 画面の `XYPad` 行）。Ruby の内蔵ハンドラが作ったメッセージを `UI._xypad_dispatch` でルートへも流す。ルートは
 タッチの down で決めて up まで使う。docs/XYPAD.md
 
@@ -863,7 +863,7 @@ pad.show
 1〜7 オクターブ（13〜85 鍵。2026-11-18 まで 4 まで）の鍵盤を指（最大 5 本）で弾く。`UI::Keys` は
 **picoruby-midi のトランスポートでもあり**、`MIDI.route` の送信元にも宛先にもなる。
 宛先として受けたノートは鍵を光らせる（光る MIDI 鍵盤のように押下状態を表示）。
-レイアウトでは `keys`（いくつでも）。Tab5 のビルドのみ確認、**実機未確認**。
+レイアウトでは `keys`（いくつでも）。実機で確認済み（2026-12）。
 
 - **`UI::Keys.new` のたびに別の鍵盤**（2026-11-18）。C は鍵盤のスロット表（`UI_KEYS_MAX` = 8、
   [main/ui/ui_keys.cpp](main/ui/ui_keys.cpp)）で、`ui_keys_*` は先頭に鍵盤の id を取る。鍵盤ごとに
@@ -904,8 +904,8 @@ keys.show
 保存と自動保存・画面 [main/ui/screen_sequencer.cpp](main/ui/screen_sequencer.cpp)・レイアウトの `sequencer`）と段階 5（リアルタイム録音）まで実装。
 録音（REC で realtime のラインを arm、`Line#arm`。overdub / replace / quantize）は Tab5 の実機でリアルタイム入力の録音と再生を確認（2026-10-25）。
 段階 6（既定パッチ Tempo → seq の Clock、`seq.on_step` / `on_pattern` / `on_edit`）も実装済みで、Tab5 の実機で確認（2026-10-25）。
-保存（`.mseq`、`/sd/patterns/`、自動保存 `_autosave.mseq`）はビルドとホストテストのみで実機未確認。
-Tab5 の実機で画面表示と Play / Stop による再生を確認（2026-10-25）。外部クロック同期・CoreS3 / CrowPanel は未確認。
+保存（`.mseq`、`/sd/patterns/`、自動保存 `_autosave.mseq`）も実機で確認済み（2026-12）。
+Tab5 の実機で画面表示と Play / Stop による再生を確認（2026-10-25）。外部クロック同期・CoreS3 / CrowPanel も実機で確認済み（2026-12）。
 
 - ソング（ライン最大 16 本 × パターン 16 個 + チェーン）と再生は **ESP-IDF 非依存の
   [main/ui/seq_engine.c](main/ui/seq_engine.c)**（ホストテスト `make -C main/ui/host_test`）。
@@ -929,7 +929,7 @@ Tab5 の実機で画面表示と Play / Stop による再生を確認（2026-10-
 
 ## Tempo（UI::Tempo / 2026-10-22）
 
-詳細は [docs/TEMPO.md](docs/TEMPO.md)。**実機未確認**。
+詳細は [docs/TEMPO.md](docs/TEMPO.md)。実機で確認済み（2026-12）。
 
 - Tempo は **MIDI クロックを送るデバイス**。クロック本体は picoruby-midi の **`MIDI::Clock`**
   （プロセスに 1 つ、gem の port の esp_timer。2026-10-23 に Tempo 自前のタイマから一本化）で、
@@ -951,7 +951,7 @@ Tab5 の実機で画面表示と Play / Stop による再生を確認（2026-10-
 
 ## Timer（UI::Timer / 2026-11-17）
 
-詳細は [docs/TIMER.md](docs/TIMER.md)。Tab5 のビルド・Web シミュレーター・ホストテストのみで**実機未確認**。
+詳細は [docs/TIMER.md](docs/TIMER.md)。実機で確認済み（2026-12）。
 
 - 時間をセットし、**`MIDI::Clock` の Start（Tempo の Play / `UI::Tempo.start`）でカウントダウン**、0 秒で
   `MIDI_Clock_stop()`（Tempo のルートへ MIDI Stop）。0 より前の Stop はその残りで止まる。Start のたびにセットした時間から数え直す。
@@ -969,7 +969,7 @@ Tab5 の実機で画面表示と Play / Stop による再生を確認（2026-10-
 ## MIDI Devices 画面（UI::MIDIDevices / 2026-10-22）
 
 詳細は [docs/UI_MIDI_DEVICES.md](docs/UI_MIDI_DEVICES.md)。旧 MIDI Info 画面（`UI_SCREEN_MIDI_INFO` = 2 を
-流用、Ruby は `:midi_devices`）。**実機未確認**。
+流用、Ruby は `:midi_devices`）。実機で確認済み（2026-12）。
 
 - 行 = MIDI IN（ルートの送信元）、列 = MIDI OUT のクロスバー。セル = `MIDI.route` のルート
   （画面はルート表をそのまま読む）
@@ -1062,7 +1062,7 @@ end.show
 
 ## Envelope（UI::Envelope / ADSR エディタ / 2026-10-27）
 
-詳細は [docs/ENVELOPE.md](docs/ENVELOPE.md)。Tab5 のビルドとホストテストのみで**実機未確認**。
+詳細は [docs/ENVELOPE.md](docs/ENVELOPE.md)。実機で確認済み（2026-12）。
 
 - レイアウト DSL の部品 `envelope`（専用画面はない）。ADSR の折れ線を描き、4 つのハンドル
   （A: 横 / D: 横と縦 / S: 縦 / R: 横）を指でドラッグして編集する。指を置くと一番近い、
@@ -1089,7 +1089,7 @@ layout[:amp].sync   # パッチを読み込んだ後に表示を合わせる
 
 ## AMY パネル（UI::AMYPanel / 2026-10-27）
 
-詳細は [docs/AMY_PANEL.md](docs/AMY_PANEL.md)。Tab5 のビルドとホストテストのみで**実機未確認**。
+詳細は [docs/AMY_PANEL.md](docs/AMY_PANEL.md)。実機で確認済み（2026-12）。
 
 - AMY のパートを画面で組むレイアウト（Home のタイル `AMY`）。タブ = `AMY.parts`、`+` で
   `AMY.add_fm` / `add_synth`（空いている一番小さいチャンネル）、タブごとにプリセット・チャンネル・
@@ -1161,7 +1161,7 @@ HS では **HS 用コンフィグディスクリプタ**（バルク EP が 64�
 
 Tab5 / CrowPanel の内蔵スピーカーから [AMY](https://github.com/shorepine/amy) で
 音を出す。CoreS3 / Freenove は対象外。**Tab5 では内蔵スピーカーから正しく鳴ることを確認済み**
-（2026-10-04）。CrowPanel はビルドのみで実機は未確認。
+（2026-10-04）。CrowPanel も実機で確認済み（2026-12）。
 
 - gem `picoruby-amy`（`require 'amy'`）が AMY エンジン・I2S・オーディオタスクを持ち、
   picoruby-midi のトランスポートとして振る舞う：`MIDI::Device.new(MIDIDevices.amy)`
@@ -1207,10 +1207,10 @@ Tab5 / CrowPanel の内蔵スピーカーから [AMY](https://github.com/shorepi
   結び付いた synth すべてに配る（以前は AMY 既定の「channel N = synth N + 1」）。
   `part.channel =` / `voices =` / `remove`、`AMY.parts(channel:)`。`AMY.command(synth:)` で
   手組みした synth は `AMY.bind(synth, channel)`。ホストテスト `ruby host_test/parts_test.rb`
-  （picoruby-amy ディレクトリで）。docs/AMY_SYNTH.md §6。**実機未確認**
+  （picoruby-amy ディレクトリで）。docs/AMY_SYNTH.md §6。実機で確認済み（2026-12）
 - 音源クラスは 2 つ：`AMY::FM`（DX7 プリセット 128〜255）と `AMY::Synth`
   （オシレータ最大 4 + LFO 1 + フィルタ + ADSR × 2。Juno パッチ 0〜127 と同じ osc 配置で、
-  読み込んだプリセットを `AMY._synth_state` で読み戻してノブに反映する。2026-10-04、実機未確認）。
+  読み込んだプリセットを `AMY._synth_state` で読み戻してノブに反映する。2026-10-04、実機で確認済み）。
   トランスポートは `AMY::Transport`（旧名 `AMY::Synth`、`fm.transport` / `syn.transport`）。
   サンプル: [examples/amy_fm.rb](examples/amy_fm.rb) / [examples/amy_synth.rb](examples/amy_synth.rb)
 - Web シミュレーター（`sim/`）では port を `AMY_GEM_POLLED` でビルドする（オーディオタスク・I2S なし、ホストが
@@ -1291,7 +1291,7 @@ MIDI.bpm_loop(120, sync_from: kb) { |c| ... }
 
 ### 名前付き filter（MIDI::Filter / register_filter / 2026-10-24）
 
-詳細は [docs/MIDI_FILTER_REGISTRY.md](docs/MIDI_FILTER_REGISTRY.md)。ホストのテストのみで**実機未確認**。
+詳細は [docs/MIDI_FILTER_REGISTRY.md](docs/MIDI_FILTER_REGISTRY.md)。実機で確認済み（2026-12）。
 
 - `MIDI::Filter` の派生クラスで書き、インスタンスを `MIDI.register_filter(:name, Klass.new)` で登録する
   （`unregister_filter`）。登録したインスタンスはプロトタイプで、ルートに付けるときは
@@ -1349,7 +1349,7 @@ MIDI.bpm_loop(120, sync_from: kb) { |c| ... }
 
 ## 起動時のスクリプト（/app.rb / 2026-11-14）
 
-詳細は docs/WEB_SIMULATOR.md §13.1。**実機未確認**。
+詳細は docs/WEB_SIMULATOR.md §13.1。実機で確認済み（2026-12）。
 
 - 内蔵フラッシュの `/app.rb` があれば、電源投入後の最初の UI モードがその代わりに 1 回だけ実行を要求する
   （`ScriptManager#boot_autorun?`: リセット後の最初の 1 回だけ true、直前のリセットが panic / ウォッチドッグなら false）。

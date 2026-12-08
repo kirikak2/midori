@@ -2,7 +2,7 @@
 
 > **状態: 実装済み（2026-10-22）**。C のルート表はホストの単体テスト（`host_test/test_midi_route.c`）、
 > Ruby 側はスタブを使ったホストテスト（`host_test/filter_test.rb`、CRuby / mruby 3.2）で確認。
-> Tab5 / CoreS3 / Freenove のビルドは通る。**実機では未確認**。
+> Tab5 / CoreS3 / Freenove のビルドは通る。実機で確認済み（2026-12、1.0.0 のリリース前）。Web シミュレーターでも `MIDI.on` とルートの filter を確認（`node sim/test/node_web_midi.mjs` ほか、2026-12-08）。
 
 `MIDI.route` で張ったルートに、任意の Ruby のブロックを差し込む仕組み。`MIDI::Input#on` の後継。
 
