@@ -545,10 +545,12 @@ details p, details li { color: var(--muted); }
   color: var(--muted); text-decoration: none; font-size: .93rem;
 }
 .ref-toc a:hover { color: var(--text); background: var(--bg-alt); }
+.ref-toc ol ol { padding-left: 12px; margin: 2px 0 6px; }
 @media (max-width: 880px) {
   .ref-layout { grid-template-columns: 1fr; gap: 0; }
   .ref-toc { position: static; padding-top: 24px; }
   .ref-toc ol { display: flex; flex-wrap: wrap; gap: 6px; }
+  .ref-toc ol ol { display: contents; }
   .ref-toc a { border: 1px solid var(--line); background: var(--surface); padding: 4px 12px; border-radius: 999px; font-size: .88rem; }
 }
 
@@ -559,6 +561,12 @@ section.ref-sec { padding: 40px 0 8px; border-top: 1px solid var(--line); scroll
 section.ref-sec:first-child { border-top: 0; }
 .ref-sec h2 { margin-bottom: 6px; }
 .ref-sec h3 { font-size: 1.08rem; margin: 26px 0 8px; }
+.ref-sec h4 { font-size: 1rem; margin: 22px 0 8px; }
+.ref-sec h3.ref-title { font-size: 1.45rem; margin: 0 0 6px; }
+.ref-group { padding: 48px 0 4px; border-top: 2px solid var(--line); scroll-margin-top: 64px; }
+.ref-group h2 { margin: 0 0 6px; }
+.ref-group p { color: var(--muted); max-width: 46em; }
+.ref-group + .ref-sec { border-top: 0; padding-top: 16px; }
 .ref-sec > p, .ref-sec li { color: var(--muted); }
 .ref-sec > p { max-width: 46em; }
 .ref-sec ul { padding-left: 1.2em; }

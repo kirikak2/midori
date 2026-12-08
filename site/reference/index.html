@@ -47,16 +47,24 @@
       <b>CONTENTS</b>
       <ol>
         <li><a href="#basics">Getting around</a></li>
-        <li><a href="#pads">Pads</a></li>
-        <li><a href="#knobs">Knobs</a></li>
-        <li><a href="#xypad">XYPad</a></li>
-        <li><a href="#keys">Keys</a></li>
-        <li><a href="#sequencer">Sequencer</a></li>
-        <li><a href="#tombola">Tombola</a></li>
-        <li><a href="#tempo">Tempo</a></li>
-        <li><a href="#amy">AMY</a></li>
-        <li><a href="#midi-devices">MIDI Devices (MIDI Info)</a></li>
-        <li><a href="#bluetooth">Bluetooth</a></li>
+        <li><a href="#components">Components</a>
+          <ol>
+            <li><a href="#pads">Pads</a></li>
+            <li><a href="#knobs">Knobs</a></li>
+            <li><a href="#xypad">XYPad</a></li>
+            <li><a href="#keys">Keys</a></li>
+            <li><a href="#sequencer">Sequencer</a></li>
+            <li><a href="#tombola">Tombola</a></li>
+            <li><a href="#tempo">Tempo</a></li>
+            <li><a href="#amy">AMY</a></li>
+            <li><a href="#midi-devices">MIDI Devices (MIDI Info)</a></li>
+            <li><a href="#bluetooth">Bluetooth</a></li>
+          </ol></li>
+        <li><a href="#layouts">Layouts</a></li>
+        <li><a href="#filters">Filters</a>
+          <ol>
+            <li><a href="#filter-examples">Examples</a></li>
+          </ol></li>
       </ol>
     </nav>
 
@@ -83,13 +91,19 @@
       </section>
 
 <!-- ============================================================ -->
-      <section class="ref-sec" id="pads">
-        <h2>Pads</h2>
+      <div class="ref-group" id="components">
+        <h2>Components</h2>
+        <p>The screens of MIDoRI and the parts they are made of. Each can be used on its own screen, from a script, and (most of them) inside a layout.</p>
+      </div>
+
+<!-- ============================================================ -->
+      <section class="ref-sec ref-comp" id="pads">
+        <h3 class="ref-title">Pads</h3>
         <div class="ref-meta"><span>Tab5 · CrowPanel: 12 pads (4 × 3)</span><span>CoreS3: 6 pads (3 × 2)</span></div>
         <figure class="ref-shot"><img src="../assets/shots/ref-pads.png" width="1280" height="720" loading="lazy" alt="The screen the code below makes: Kick! held down, Play toggled on"><figcaption>The screen the code below makes: Kick! held down, Play toggled on</figcaption></figure>
         <p>A grid of buttons for one-shot actions: a drum hit, a scene change, starting a phrase. Each pad has a label and a color
           and plays whatever its script tells it to. Several fingers at once are fine.</p>
-        <h3>Pad types</h3>
+        <h4>Pad types</h4>
         <div class="table-wrap"><table>
           <thead><tr><th>Type</th><th>Behavior</th></tr></thead>
           <tbody>
@@ -98,7 +112,7 @@
             <tr><td>toggle</td><td>Each press flips it on or off, and it stays lit while on: good for Hold, mute or Play.</td></tr>
           </tbody>
         </table></div>
-        <h3>From a script</h3>
+        <h4>From a script</h4>
         <div class="code-card"><pre>dev = MIDI::Device.new(MIDIDevices.sam2695)
 UI.pad(1, label: "Kick", color: :red) { dev.trigger(36, 127, channel: 9) }
 UI.pad(2, label: "Hold", color: :yellow, type: :momentary) { |down| ... }
@@ -110,8 +124,8 @@ UI.show(:pads)</pre></div>
       </section>
 
 <!-- ============================================================ -->
-      <section class="ref-sec" id="knobs">
-        <h2>Knobs</h2>
+      <section class="ref-sec ref-comp" id="knobs">
+        <h3 class="ref-title">Knobs</h3>
         <div class="ref-meta"><span>Tab5 · CrowPanel: 12 knobs × 4 banks</span><span>CoreS3: 6 knobs × 4 banks</span></div>
         <figure class="ref-shot"><img src="../assets/shots/ref-knobs.png" width="1280" height="720" loading="lazy" alt="The screen the code below makes: Cutoff and BPM on bank A (Pan is on bank B)"><figcaption>The screen the code below makes: Cutoff and BPM on bank A (Pan is on bank B)</figcaption></figure>
         <p>Knobs for values you set and leave: cutoff, resonance, volume, effect sends. Each bank (A–D) is a full set of knobs
@@ -127,7 +141,7 @@ UI.show(:pads)</pre></div>
         </table></div>
         <p>A knob sends only when its value changes. Defining a knob doesn't send its starting value; press Send (or call
           <code>UI.knob_send_all</code>) to line your gear up with the screen.</p>
-        <h3>From a script</h3>
+        <h4>From a script</h4>
         <div class="code-card"><pre>UI.knob(1, label: "Cutoff", color: :cyan, value: 64) { |v| dev.control_change(74, v.to_i) }
 UI.knob(2, bank: 2, label: "Pan", origin: :center, value: 64) { |v| dev.control_change(10, v.to_i) }
 UI.knob(3, label: "BPM", min: 40, max: 240) { |v| UI::Tempo.bpm = v }
@@ -139,8 +153,8 @@ UI.knobs</pre><a class="sim-link" href="../simulator/?lang=en#code=jZBBT8IwFMfv_
       </section>
 
 <!-- ============================================================ -->
-      <section class="ref-sec" id="xypad">
-        <h2>XYPad</h2>
+      <section class="ref-sec ref-comp" id="xypad">
+        <h3 class="ref-title">XYPad</h3>
         <div class="ref-meta"><span>Tab5 · CoreS3 · CrowPanel</span><span>Up to 5 fingers</span></div>
         <figure class="ref-shot"><img src="../assets/shots/ref-xypad.png" width="1280" height="720" loading="lazy" alt="The screen the code below makes, with two fingers sliding"><figcaption>The screen the code below makes, with two fingers sliding</figcaption></figure>
         <p>A surface you play with your fingers: across picks the pitch, up and down moves a CC. Each finger plays on its own MIDI channel,
@@ -155,7 +169,7 @@ UI.knobs</pre><a class="sim-link" href="../simulator/?lang=en#code=jZBBT8IwFMfv_
           </tbody>
         </table></div>
         <p>A short label next to each finger shows what it's playing. A finger can also be set to send two CCs instead of a note.</p>
-        <h3>From a script</h3>
+        <h4>From a script</h4>
         <div class="code-card"><pre>pad = UI::XYPad.new(scale: [36, 38, 40, 41, 43, 45, 47, 48],
                     glide_range: 2, y_cc: 74, device: dev)
 pad.slot(5, x_mode: :cc, x_cc: 70, y_cc: 71, device: fx)   # the 5th finger only
@@ -166,8 +180,8 @@ pad.show</pre><a class="sim-link" href="../simulator/?lang=en#code=bVBNa8MwDL37V
       </section>
 
 <!-- ============================================================ -->
-      <section class="ref-sec" id="keys">
-        <h2>Keys</h2>
+      <section class="ref-sec ref-comp" id="keys">
+        <h3 class="ref-title">Keys</h3>
         <div class="ref-meta"><span>Tab5 · CoreS3 · CrowPanel</span><span>1–4 octaves</span><span>Up to 5 fingers</span></div>
         <figure class="ref-shot"><img src="../assets/shots/ref-keys.png" width="1280" height="720" loading="lazy" alt="The screen the code below makes: the chord set in blue, keys pressed in cyan, notes from the external keyboard in orange"><figcaption>The screen the code below makes: the chord set in blue, keys pressed in cyan, notes from the external keyboard in orange</figcaption></figure>
         <p>A keyboard on the screen, 2 octaves from C3 by default. Keys also lights up the notes it receives,
@@ -180,13 +194,13 @@ pad.show</pre><a class="sim-link" href="../simulator/?lang=en#code=bVBNa8MwDL37V
             <tr><td>Where you press</td><td>When the script sets <code>velocity: :position</code>, pressing nearer the front of the key plays louder.</td></tr>
           </tbody>
         </table></div>
-        <h3>In MIDI Devices</h3>
+        <h4>In MIDI Devices</h4>
         <ul>
           <li><b>Keys → gear</b>: what you play goes to that gear.</li>
           <li><b>Gear → Keys</b>: notes coming in light the keys (orange). Patch a keyboard or <b>PC</b> to Keys to see what's playing.
             Keys doesn't pass incoming notes on; to hear the keyboard too, also patch it to a synth.</li>
         </ul>
-        <h3>From a script</h3>
+        <h4>From a script</h4>
         <div class="code-card"><pre>keys = UI::Keys.new(octaves: 2, low: 48, velocity: :position, device: MIDIDevices.amy)
 MIDI.route(MIDIDevices.usb_midi_host, keys)   # light keys from an external keyboard
 keys.set_color([48, 52, 55], :blue)           # show a chord or scale
@@ -195,14 +209,14 @@ keys.show</pre><a class="sim-link" href="../simulator/?lang=en#code=VZBBS8QwEIXv
       </section>
 
 <!-- ============================================================ -->
-      <section class="ref-sec" id="sequencer">
-        <h2>Sequencer</h2>
+      <section class="ref-sec ref-comp" id="sequencer">
+        <h3 class="ref-title">Sequencer</h3>
         <div class="ref-meta"><span>Tab5 · CoreS3 · CrowPanel</span><span>16 lines × 16 patterns</span></div>
         <figure class="ref-shot"><img src="../assets/shots/sequencer.png" width="1280" height="720" loading="lazy" alt="Pattern 1 playing and 2 queued (blinking yellow); Lead armed to record, Pad muted"><figcaption>Pattern 1 playing and 2 queued (blinking yellow); Lead armed to record, Pad muted</figcaption></figure>
         <p>A pattern sequencer for your whole set. A <b>song</b> has up to 16 <b>lines</b> (tracks, each with its own MIDI channel)
           and 16 <b>patterns</b>; a <b>chain</b> plays patterns in order. Each line can have its own length, so lines of
           different lengths make polyrhythms.</p>
-        <h3>Timing and playback</h3>
+        <h4>Timing and playback</h4>
         <ul>
           <li>The Sequencer follows the MIDI clock it receives. Out of the box, Tempo is patched to it (clock only), so it plays at the Tempo screen's BPM.
             To follow other gear, patch that gear to Sequencer with <b>Clock</b> in MIDI Devices instead.</li>
@@ -210,7 +224,7 @@ keys.show</pre><a class="sim-link" href="../simulator/?lang=en#code=VZBBS8QwEIXv
             Tempo's own Play and a Start from external gear work too.</li>
           <li>Notes go wherever the Sequencer is patched in MIDI Devices, on each line's channel.</li>
         </ul>
-        <h3>Patterns and chain</h3>
+        <h4>Patterns and chain</h4>
         <div class="table-wrap"><table>
           <thead><tr><th>Touch</th><th>What it does</th></tr></thead>
           <tbody>
@@ -220,7 +234,7 @@ keys.show</pre><a class="sim-link" href="../simulator/?lang=en#code=VZBBS8QwEIXv
             <tr><td>◀ ▶ / 8·16 / Follow</td><td>Scroll through long lines by half a page, show 8 or 16 steps, and follow the playhead.</td></tr>
           </tbody>
         </table></div>
-        <h3>Lines</h3>
+        <h4>Lines</h4>
         <div class="table-wrap"><table>
           <thead><tr><th>Touch</th><th>What it does</th></tr></thead>
           <tbody>
@@ -230,7 +244,7 @@ keys.show</pre><a class="sim-link" href="../simulator/?lang=en#code=VZBBS8QwEIXv
             <tr><td>+ Line</td><td>Add a line.</td></tr>
           </tbody>
         </table></div>
-        <h3>Putting notes on the grid</h3>
+        <h4>Putting notes on the grid</h4>
         <p>The grid places the <b>chord</b>: the notes you played last on Keys or a keyboard patched to Sequencer (shown in the header;
           tap it to hear it).</p>
         <div class="table-wrap"><table>
@@ -243,16 +257,16 @@ keys.show</pre><a class="sim-link" href="../simulator/?lang=en#code=VZBBS8QwEIXv
             <tr><td>Long-press a step with notes</td><td>Replace them with the chord.</td></tr>
           </tbody>
         </table></div>
-        <h3>Recording</h3>
+        <h4>Recording</h4>
         <p>Select a line and tap <b>REC</b> to arm it; what you play while the Sequencer runs is recorded into the playing pattern.
           Choose overdub or replace and quantize in the line settings. Nothing is recorded while stopped.</p>
-        <h3>Saving</h3>
+        <h4>Saving</h4>
         <ul>
           <li><b>File</b> (shows the song name, <code>*</code> = unsaved changes): Save, Save new, Load, New, Delete (press twice), Close.
             Songs go to <code>/sd/patterns/</code>.</li>
           <li>Your work is also autosaved: 5 seconds after the last change, every 60 seconds while you keep editing, and on Stop. It comes back after a restart.</li>
         </ul>
-        <h3>From a script</h3>
+        <h4>From a script</h4>
         <div class="code-card"><pre>seq = UI::Sequencer.current        # the song on screen
 seq.on_pattern { |e| UI.log("pattern #{e[:pattern]}") }
 seq.show</pre><a class="sim-link" href="../simulator/?lang=en#code=NU5Na8JAEL3vrxjMJR66tYUWGvAgSCEHL0pPpUiajCawmVl3NlpR_3t3UjuneY_3lcF74B5ii7Aql7wuIeAOA1KNFho8wiPsfsC76jxqvofOxYeOQM4UW8iV2yxWz69vL1NrVD_XnLIolnjsUgbhKVfiD4qVqh_FJqXOtcAIHtL3kSwbPAxaHGw9hDQhwv2ysVuY9sCpug6IpD7LtPVVjBgILnDFa4qxjvf55J_NLvhZ3MHXbTKF2-iTlk_GOGYPDRtQmw-c9kkCOteKQ_TbXuBpZpAa8ws&amp;board=tab5" target="_blank" rel="noopener">Open in the simulator ▶</a></div>
@@ -260,8 +274,8 @@ seq.show</pre><a class="sim-link" href="../simulator/?lang=en#code=NU5Na8JAEL3vr
       </section>
 
 <!-- ============================================================ -->
-      <section class="ref-sec" id="tombola">
-        <h2>Tombola</h2>
+      <section class="ref-sec ref-comp" id="tombola">
+        <h3 class="ref-title">Tombola</h3>
         <div class="ref-meta"><span>Tab5 · CoreS3 · CrowPanel</span><span>Up to 16 balls</span></div>
         <figure class="ref-shot"><img src="../assets/shots/tombola.png" width="1280" height="720" loading="lazy" alt="Three balls bouncing in a spinning hexagon"><figcaption>Three balls bouncing in a spinning hexagon</figcaption></figure>
         <p>A spinning polygon with balls bouncing inside. Every time a ball hits a side, that side's note plays: harder hits play louder.
@@ -275,13 +289,13 @@ seq.show</pre><a class="sim-link" href="../simulator/?lang=en#code=NU5Na8JAEL3vr
           </tbody>
         </table></div>
         <p>The text in the corner shows the sides, speed (rpm), gravity, bounce and number of balls. Tombola keeps playing while you look at other screens.</p>
-        <h3>In MIDI Devices</h3>
+        <h4>In MIDI Devices</h4>
         <ul>
           <li><b>Tombola → gear</b>: the hits go there.</li>
           <li><b>Gear → Tombola</b>: each note you hold adds a ball that plays that note; it goes away when you let go.</li>
           <li><b>Tempo → Tombola</b>: Tempo's Play / Stop starts and stops it.</li>
         </ul>
-        <h3>From a script</h3>
+        <h4>From a script</h4>
         <div class="code-card"><pre>t = UI::Tombola.new(sides: 6, rotation: 12, gravity: 0.5, device: dev)
 t.scale = [36, 38, 42, 45, 46, 49]   # side N plays scale[N % size]
 t.add_ball(color: :red)
@@ -293,8 +307,8 @@ t.show</pre><a class="sim-link" href="../simulator/?lang=en#code=NZBfa8IwFMXf8yk
       </section>
 
 <!-- ============================================================ -->
-      <section class="ref-sec" id="tempo">
-        <h2>Tempo</h2>
+      <section class="ref-sec ref-comp" id="tempo">
+        <h3 class="ref-title">Tempo</h3>
         <div class="ref-meta"><span>Tab5 · CoreS3 · CrowPanel</span><span>20–300 BPM</span></div>
         <figure class="ref-shot"><img src="../assets/shots/ref-tempo.png" width="1280" height="720" loading="lazy" alt="The screen the code below makes: 128 BPM, playing"><figcaption>The screen the code below makes: 128 BPM, playing</figcaption></figure>
         <p>MIDoRI's master clock. It sends MIDI clock to every device it's patched to in MIDI Devices, and Start / Stop for the whole setup.
@@ -310,7 +324,7 @@ t.show</pre><a class="sim-link" href="../simulator/?lang=en#code=NZBfa8IwFMXf8yk
           </tbody>
         </table></div>
         <p>Clock is sent only to the devices Tempo is patched to (Tempo appears as a row in MIDI Devices). It keeps ticking whether or not you've pressed Play, as most gear expects.</p>
-        <h3>From a script</h3>
+        <h4>From a script</h4>
         <div class="code-card"><pre>MIDI.route(UI::Tempo, MIDIDevices.usb_midi_device)   # clock to the DAW
 UI::Tempo.bpm = 128
 UI::Tempo.start                                      # .stop / .tap / .sync = true
@@ -319,14 +333,14 @@ UI::Tempo.on_change { |bpm| UI.knob_set(1, bpm, notify: false) }</pre><a class="
       </section>
 
 <!-- ============================================================ -->
-      <section class="ref-sec" id="amy">
-        <h2>AMY</h2>
+      <section class="ref-sec ref-comp" id="amy">
+        <h3 class="ref-title">AMY</h3>
         <div class="ref-meta"><span>Tab5 · CrowPanel</span><span>Speaker / headphones</span></div>
         <figure class="ref-shot"><img src="../assets/shots/ref-amy.png" width="1280" height="720" loading="lazy" alt="The AMY panel (the AMY tile on Home) with the FM and synth parts the code below adds"><figcaption>The AMY panel (the AMY tile on Home) with the FM and synth parts the code below adds</figcaption></figure>
         <p>The built-in synthesizer (<a href="https://github.com/shorepine/amy">AMY</a>). It plays through the board's speaker,
           or headphones on the Tab5, and has two kinds of sound: <b>FM</b> (the 128 DX7 presets) and <b>Synth</b>
           (an analog-style synth with the 128 Juno-60 presets). The <b>AMY</b> tile on Home opens a panel for building sounds without a script.</p>
-        <h3>The AMY panel</h3>
+        <h4>The AMY panel</h4>
         <div class="table-wrap"><table>
           <thead><tr><th>Part of the screen</th><th>What it does</th></tr></thead>
           <tbody>
@@ -344,7 +358,7 @@ UI::Tempo.on_change { |bpm| UI.knob_set(1, bpm, notify: false) }</pre><a class="
           <li>Speaker and headphone volume are on the <b>Settings</b> screen. The Tab5 switches to the headphone volume when you plug some in.</li>
           <li>Parts made on the panel aren't saved yet: running a script clears them.</li>
         </ul>
-        <h3>From a script</h3>
+        <h4>From a script</h4>
         <div class="code-card"><pre>amy = MIDIDevices.amy
 fm  = amy.add_fm(channel: 0, patch: 128)      # DX7 preset
 syn = amy.add_synth(channel: 1, patch: 5)     # Juno-60 preset
@@ -355,8 +369,8 @@ MIDI.route(MIDIDevices.usb_midi_host, amy)    # play it from a keyboard</pre><a 
       </section>
 
 <!-- ============================================================ -->
-      <section class="ref-sec" id="midi-devices">
-        <h2>MIDI Devices (MIDI Info)</h2>
+      <section class="ref-sec ref-comp" id="midi-devices">
+        <h3 class="ref-title">MIDI Devices (MIDI Info)</h3>
         <div class="ref-meta"><span>Home tile: MIDI Info</span><span>Up to 16 devices</span></div>
         <figure class="ref-shot"><img src="../assets/shots/ref-midi-devices.png" width="1280" height="720" loading="lazy" alt="The patches the code below makes: USB-MIDI Host to AMY, and PC to SAM2695 on channels 1 and 10 plus the clock (Tempo to Sequencer is there by default)"><figcaption>The patches the code below makes: USB-MIDI Host to AMY, and PC to SAM2695 on channels 1 and 10 plus the clock (Tempo to Sequencer is there by default)</figcaption></figure>
         <p>The patch bay. <b>Rows are MIDI IN</b> (where MIDI comes from) and <b>columns are MIDI OUT</b> (where it goes). A dot in a cell
@@ -372,13 +386,13 @@ MIDI.route(MIDIDevices.usb_midi_host, amy)    # play it from a keyboard</pre><a 
             <tr><td>Top-left corner button</td><td>Show <b>All</b>, only <b>Patched</b>, or only <b>Unpatched</b> devices.</td></tr>
           </tbody>
         </table></div>
-        <h3>Reading the grid</h3>
+        <h4>Reading the grid</h4>
         <ul>
           <li>Dot next to a row name: green = connected, gray = not connected. Line under a column name: yellow = standby (AMY before it starts).</li>
           <li>A patch whose device isn't connected shows as a gray ring. It starts working again as soon as the device comes back.</li>
           <li>Bottom-left of a cell: the channels it passes (<code>1-4,10,clk</code>). Top-right: <code>f2</code> = a chain of 2 filters.</li>
         </ul>
-        <h3>Devices you'll see</h3>
+        <h4>Devices you'll see</h4>
         <div class="table-wrap"><table>
           <thead><tr><th>Name</th><th>What it is</th></tr></thead>
           <tbody>
@@ -392,7 +406,7 @@ MIDI.route(MIDIDevices.usb_midi_host, amy)    # play it from a keyboard</pre><a 
             <tr><td>Script</td><td>The running script. Script's row is where the script's output goes; its column is what the script listens to.</td></tr>
           </tbody>
         </table></div>
-        <h3>From a script</h3>
+        <h4>From a script</h4>
         <div class="code-card"><pre>md = UI::MIDIDevices
 md.patch(MIDIDevices.usb_midi_host, MIDIDevices.amy)
 md.patch(MIDIDevices.usb_midi_device, MIDIDevices.sam2695, channel: [0, 9, :clock])
@@ -404,8 +418,8 @@ md.save                    # patches made by a script last until it ends, unless
       </section>
 
 <!-- ============================================================ -->
-      <section class="ref-sec" id="bluetooth">
-        <h2>Bluetooth</h2>
+      <section class="ref-sec ref-comp" id="bluetooth">
+        <h3 class="ref-title">Bluetooth</h3>
         <div class="ref-meta"><span>Tab5 · CoreS3</span><span>1 iPad / Mac + 2 BLE-MIDI devices</span></div>
         <p>BLE-MIDI works both ways. As a <b>Device</b>, MIDoRI shows up on an iPad or Mac as a Bluetooth MIDI device (named
           "Midori Tab5" or "Midori CoreS3"). As a <b>Host</b>, it connects out to BLE-MIDI keyboards and adapters (WIDI and the like).</p>
@@ -427,11 +441,277 @@ md.save                    # patches made by a script last until it ends, unless
           <li>On a Mac, connect from Audio MIDI Setup → MIDI Studio → Bluetooth; on an iPad, from your app's Bluetooth MIDI settings.
             If pairing fails after you reinstalled MIDoRI, delete "Midori" from the iPad's or Mac's Bluetooth devices and try again.</li>
         </ul>
-        <h3>From a script</h3>
+        <h4>From a script</h4>
         <div class="code-card"><pre>widi = BLE_MIDI_HOST.connect("WIDI")          # by name; scans if needed
 dev  = MIDI::Device.new(MIDIDevices.ble_midi_host("WIDI"))
 MIDI.route(MIDIDevices.ble_midi_device, MIDIDevices.amy)   # iPad → AMY</pre></div>
         <p class="ref-more">Details: <a href="https://github.com/kirikak2/midori/blob/main/docs/BLE_MIDI.md">docs/BLE_MIDI.md</a> (Japanese)</p>
+      </section>
+
+<!-- ============================================================ -->
+      <section class="ref-sec" id="layouts">
+        <h2>Layouts</h2>
+        <div class="ref-meta"><span>Tab5 · CoreS3 · CrowPanel</span><span>Any number of layouts</span></div>
+        <figure class="ref-shot"><img src="../assets/shots/ref-layout.png" width="1280" height="720" loading="lazy" alt="The layout the code below builds: an XY pad, Cutoff and Reso knobs, and Kick, Snare, HH and Clap pads"><figcaption>The layout the code below builds: an XY pad, Cutoff and Reso knobs, and four pads</figcaption></figure>
+        <p>A layout puts several parts on one screen, on a grid: the control screen for a song or a set. Each layout gets its
+          own tile on Home. Layouts are written in Ruby, usually as a plugin in <code>/sd/plugins/</code> so they are there at every start.</p>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Grid</th><th>How to write it</th></tr></thead>
+          <tbody>
+            <tr><td><code>cols:</code> / <code>rows:</code></td><td>A number for equal tracks (<code>cols: 4</code>), an array for ratios (<code>cols: [3, 1]</code>). Ratios keep the shape on every board.</td></tr>
+            <tr><td><code>col:</code> / <code>row:</code></td><td>Where a part goes. Counted from 0; a Range spans tracks (<code>col: 0..2</code>).</td></tr>
+            <tr><td><code>areas</code></td><td>Draw the grid as text and place parts by name (<code>area: :xy</code>). <code>.</code> is an empty cell; a name must form a rectangle.</td></tr>
+            <tr><td><code>grid</code></td><td>Split a cell or area into a grid of its own; the parts inside count from its corner.</td></tr>
+            <tr><td><code>gap:</code> / <code>padding:</code></td><td>Space between and around cells, in pixels. Usually left to the board's default.</td></tr>
+          </tbody>
+        </table></div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Part</th><th>Notes</th></tr></thead>
+          <tbody>
+            <tr><td><code>pad</code> / <code>knob</code></td><td>Same keywords as <code>UI.pad</code> / <code>UI.knob</code> (no bank). As many as fit.</td></tr>
+            <tr><td><code>xypad</code> / <code>keys</code></td><td>Same keywords as <code>UI::XYPad.new</code> / <code>UI::Keys.new</code>. Each is a separate pad or keyboard, with its own row in MIDI Devices.</td></tr>
+            <tr><td><code>envelope</code></td><td>An ADSR editor; <code>to: synth, env: :amp</code> sends the values to an AMY part.</td></tr>
+            <tr><td><code>tombola</code> / <code>tempo</code> / <code>timer</code></td><td>The Tombola, Tempo and Timer screens in a cell. One of each per layout.</td></tr>
+            <tr><td><code>sequencer</code></td><td>The Sequencer screen in a cell.</td></tr>
+          </tbody>
+        </table></div>
+        <h3>From a script</h3>
+        <div class="code-card"><pre>perform = UI.layout("Perform", cols: 4, rows: 3) do
+  areas &lt;&lt;~GRID
+    xy xy xy k
+    xy xy xy k
+    p  p  p  p
+  GRID
+  xypad area: :xy, scale: [48, 50, 52, 55, 57, 60, 62, 64], y_cc: 74, device: dev
+  grid area: :k, rows: 2 do
+    knob row: 0, id: :cutoff, label: "Cutoff", color: :cyan, value: 64 do |v|
+      dev.control_change(74, v.to_i)
+    end
+    knob row: 1, label: "Reso", color: :magenta, value: 20 do |v|
+      dev.control_change(71, v.to_i)
+    end
+  end
+  grid area: :p, cols: 4 do
+    [["Kick", 36, :red], ["Snare", 38, :orange], ["HH", 42, :yellow], ["Clap", 39, :green]].each_with_index do |(name, note, color), i|
+      pad col: i, label: name, color: color do
+        dev.trigger(note, 120, channel: 9)
+      end
+    end
+  end
+end
+perform.show
+perform[:cutoff].value = 100     # a handle: also label=, color=</pre><a class="sim-link" href="../simulator/?lang=en#code=hVNda-MwEHz3r1jSFwd8viRN3ItoHo6Gu4ajcKTcUwhGsTe2iSwZyfkwlP72W8l2WkqhYMWZYTWzO5Zu4JdWJdQ5wtNqqdYr0LhHjTLBEFI8wXfYX6ASvHE1u2Mh6m-FBNPIOgffcs8_nybRfDYMPVu_sDorxpZ4KkhD4tm3RAtNaHjpij1SXVgDr0K9V7ok9G8Vko861v7gb0sOAkiUMAymAWh1pj-3Q0iVB8A1cgP396-_16slYYBL0z2Hz2B1fQh2ey5NxVOnxIBdmgBMwgUy2Ex_BDAb0ZrQmtG6CyAiHBGOptsAmjhJGNxRV6mbi7lJADJdXAUPfcuTtmOAg1Q7yzEgrSKlmuRYq_0-AMF3KBgMHhxup1baFjRcBnDi4kge0ZSU4OX04tTAeoaJkrVWIk5yLjP0bUunsFZxMXRFKNMP1uM3tzUa9c6r5BnKml_tJqOv7caf2bW_77Oort-xz2KzGfwpkgPZ30YBMI0pxboZPEvaYUn6Akxpa-L4x0cipxQ_a1AIdXbkg-CVrZ0TnWlEud2GyJM8Phd1HhcyxYubwJe8xACkqrGbdkj592PZM0Akg-KaTFvf5eJefdt9DrUusgy132qOJ_RBbSTS7p4Pu9I-_LdU7OrOe2hyde7BpjsJ29BlT3dhPBo5jRvgQMKpPZdcGNW2uOi6W3ieUKpqu6PrU2lFl8wQsHcuNAKxiktDas76Pw&amp;board=tab5" target="_blank" rel="noopener">Open in the simulator ▶</a></div>
+        <ul>
+          <li>Write blocks with <code>do … end</code>: <code>label: "x" { }</code> binds the braces to the keyword and is a syntax error.</li>
+          <li>A part with <code>id:</code> is reached as <code>layout[:id]</code>; handles change labels, colors and values. To change the arrangement,
+            define the layout again with the same title (it replaces the old one). <code>layout.delete</code> removes it and its tile.</li>
+          <li>In a plugin, don't write a loop or <code>show</code>: UI mode runs the blocks. Start the file with
+            <code>return unless $midori_mode == :ui</code> so a script's screen stays its own.</li>
+          <li><code>UI.display[:large]</code> tells a big screen (Tab5, CrowPanel) from the CoreS3, for a layout that changes with the board.</li>
+          <li>Parts that overlap or fall outside the grid raise an error when the layout is defined.</li>
+        </ul>
+        <p class="ref-more">Details: <a href="https://github.com/kirikak2/midori/blob/main/docs/UI_LAYOUT_DSL.md">docs/UI_LAYOUT_DSL.md</a> (Japanese) ·
+          bundled layouts: <a href="https://github.com/kirikak2/midori/tree/main/examples/plugins">examples/plugins</a> (perform, keys, clock)</p>
+      </section>
+
+<!-- ============================================================ -->
+      <section class="ref-sec" id="filters">
+        <h2>Filters</h2>
+        <div class="ref-meta"><span>Up to 4 per route</span><span>Up to 16 registered</span></div>
+        <figure class="ref-shot"><img src="../assets/shots/ref-filters.png" width="1280" height="720" loading="lazy" alt="The Filters tab of the Keys to SAM2695 cell, with the Transpose and Fifth filters the code below registers chained in that order"><figcaption>The Filters tab of the Keys → SAM2695 cell: Transpose and Fifth (registered by the code below) chained in that order</figcaption></figure>
+        <p>A filter rewrites MIDI on its way along a route: transpose, add a chord, arpeggiate, change channels, fix the velocity.
+          Routes without a filter are forwarded inside MIDoRI without Ruby; with one, only the messages it asks for go through Ruby
+          (notes, say), and the rest (clock and the like) still go straight through.</p>
+        <h3>On the screen</h3>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Touch</th><th>What it does</th></tr></thead>
+          <tbody>
+            <tr><td>Long-press a cell in MIDI Devices → Filters</td><td>The registered filters. Tap to add one to the end of the chain (the number shows its place), tap again to take it off.</td></tr>
+            <tr><td>Long-press a selected filter</td><td>Its settings for this route: − / + for numbers, tap for choices and on / off, Reset for the defaults.</td></tr>
+          </tbody>
+        </table></div>
+        <ul>
+          <li>Messages pass the filters in the order you picked them: Chord then Arp arpeggiates the chord; Arp then Chord adds a chord to each note.</li>
+          <li>The cell shows <code>f2</code> for a chain of two. Chains between built-in devices are saved, like patches.</li>
+          <li>Taking a filter off stops the notes it was playing.</li>
+          <li>The SD card comes with Chord, Min7, Arp, Ch Map (channel mapping), LUMI (lights LUMI Keys) and Seaboard
+            (Seaboard BLOCK for synths without MPE) in <code>/sd/plugins/</code>.</li>
+        </ul>
+        <h3>Write your own</h3>
+        <div class="code-card"><pre>class Transpose &lt; MIDI::Filter
+  label "Transpose"
+  types :note_on, :note_off
+  param :semitones, :int, range: -24..24, default: 12, label: "Semi"
+
+  def call(m)
+    m.note = (m.note + params[:semitones]).clamp(0, 127)
+    m
+  end
+end
+
+MIDI.register_filter(:transpose, Transpose.new)
+MIDI.register_filter(:fifth, Transpose.new(semitones: 7), label: "Fifth")
+MIDI.route(UI::Keys.default, dev).chain(:transpose, :fifth)</pre><a class="sim-link" href="../simulator/?lang=en#code=dVFNa8MwDL37V4jskrDUa8O2MrMeBqUQRi_rehqjuK3SBPwRYrdb_v3kJG3ZYAcbS3p6T0--gUVjNfgSYZnP7VsODRbYoNkhhz2e4A6Kb6iVbDvM9lgpP6oMuNb4EuKQW70ss8enh4SzgJ8FnlyIOZ4q4jD4FYdEHzrupO7AjFhnQYDtlHQO3htpXG0dwvNAsCAlbBiAkltUEF0QEeV8W6MDYazHjTXp-VUUVKtlIzUIh7ry1qCjamV8CtR_QAGj7J7z7D4l8UIelRcwydJeREC0oq6IEQtVYSeVinVCEYDmQYJmjofXbS_kPq5KnwknN7qOxymRTodGutHsWTgsWOMNHipH3jZFZzEW_mwtve4hbC75B19UhS__YOPLFAKmydXQImCjM5M9eozXtN1XbB0fNhBWcaLRS1mZX8P0Qgljytoa9pacrHNeN5Z-0lHQcTqFWG-0g8m48_gD&amp;board=tab5" target="_blank" rel="noopener">Open in the simulator ▶</a></div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>In the class</th><th>Meaning</th></tr></thead>
+          <tbody>
+            <tr><td><code>label "Text"</code></td><td>The name on the screen.</td></tr>
+            <tr><td><code>types :note_on, …</code></td><td>The messages <code>call</code> gets; others pass untouched.</td></tr>
+            <tr><td><code>channel n</code></td><td>Only channel n (0–15).</td></tr>
+            <tr><td><code>param name, kind, …</code></td><td>A setting shown on the screen (up to 8): <code>:int</code> (<code>range:</code>), <code>:enum</code> (<code>choices:</code>), <code>:bool</code>, <code>:note</code>, <code>:channel</code>. Read it with <code>params[:name]</code>.</td></tr>
+            <tr><td><code>call(m)</code></td><td>One message. Return it (changed or not), an Array to send several, or <code>nil</code> to drop it.</td></tr>
+            <tr><td><code>setup</code> / <code>teardown</code></td><td>When the filter is put on a route / taken off. Each route gets its own instance.</td></tr>
+            <tr><td><code>emit</code> / <code>every(ms)</code> / <code>clock :internal</code> + <code>on_clock</code></td><td>Send without an incoming message: on a timer, or on Tempo's clock (an arpeggiator).</td></tr>
+          </tbody>
+        </table></div>
+        <p><code>MIDI.register_filter(name, filter, label:)</code> adds it to the Filters tab; registering the same class again with other
+          settings makes a preset. <code>route.chain(:a, [:b, { param: value }])</code> puts filters on a route from a script.
+          Saved as a plugin in <code>/sd/plugins/</code>, a filter is there at every start.</p>
+        <h3>A block on one route</h3>
+        <p>For a quick change inside a script, a block does the same without a class or a name:</p>
+        <div class="code-card"><pre>kb = MIDIDevices.usb_midi_host
+MIDI.route(kb, dev).filter(types: [:note_on, :note_off]) do |m|
+  m.note += 12                                   # an octave up
+  m
+end
+MIDI.filter(kb, dev, types: :note_on) do |m|     # a chord: return several
+  [m, m.with(note: m.note + 4), m.with(note: m.note + 7)]
+end
+MIDI.on(kb, :control_change) { |m| UI.log("CC #{m.cc} = #{m.value}") }</pre><a class="sim-link" href="../simulator/?lang=en#code=hZDLasMwEEX3-ooh2djUdZvQBzVkURIKXmTT0lUIxo9xbCJpjCQ7DUn-vZJjt6tSrUYzd-49zBTeFAkwFcI6XtF7DApLVChzDKHADu6g_IKGp8dek7U1N7e1BH2UpgLP9T5e1_Onl0c_ZE6_cD5xFK2wq62HxIPnGtevDnUqejGzrgsXwPbZsDNKWp0loi7qpCJtmJuEilqD3j4L3IYflhYClWeODeoINpEkgwnJAIaqLLc-FARncWYAInRduFnAbA7_vymkEig3aYfQNm6foSyuHEPwABLAQDACjKGjD-QVqSKyJzWtsjfDDlXKreVGBBbrUJvKc6vRDyM8-H9Nnv3tLwjJHiLKSRpFPMmrVO7Qh1Mf_xmHnHbeZLmE6UmEeX6xJ3ZVl_IWLxMfLoxxosbyWhorbxTZ02v76e01R2wSoWF232d-Aw&amp;board=tab5" target="_blank" rel="noopener">Open in the simulator ▶</a></div>
+        <h3 id="filter-examples">Examples</h3>
+        <p>Each one is a whole plugin: save it in <code>/sd/plugins/</code> and it shows up in the Filters tab. The last lines try it from a script.</p>
+        <h4 id="filter-vel-range">Velocity range</h4>
+        <p>Squeezes 0–127 into Min–Max: soft notes still sound, hard ones don't jump out.</p>
+        <div class="code-card"><pre>class VelocityRange &lt; MIDI::Filter
+  label "Vel Range"
+  types :note_on
+  param :min, :int, range: 1..127, default: 40, label: "Min"
+  param :max, :int, range: 1..127, default: 110, label: "Max"
+
+  def call(m)
+    lo = params[:min]
+    hi = params[:max]
+    m.velocity = lo + (hi - lo) * (m.velocity - 1) / 126
+    m
+  end
+end
+MIDI.register_filter(:vel_range, VelocityRange.new)
+
+# Try it: play the screen keys through the filter
+MIDI.route(UI::Keys.default, dev).chain(:vel_range)
+UI.keys</pre><a class="sim-link" href="../simulator/?lang=en#code=hVLLTsMwELz7K1bhkkBqSMVDWPSAhJAq1AuvC0KVm24bC8eObLc0f8_aqVA4cUiUnZ2ZfeUEHp1tITQIi_mDfZ6Dww06NDVyWOMezmFzgE7LPnFWO6XDRBnwvQkN5BF7uV9Mr2-vCs4ifxZ95kI84F6Rh8HvPAJD6LmXbSIzcp3FAqzW0nt4R21rFfpnabYId0eTR6qGjgFouUINGbEgMTLCQt-hB2FswKU1BHTSyRZEq0wJQplQgotcARXn1fSmpHIbudNBwOVFOVgKyBbKZCOxPPwnrqqxWh4yRnLKQi21ztuCImrY0njJ03_Ejj4T2qgxKg8D2vL9cXrKkvAMciJO6LOAU8hH6QlUBV2kml4PQnqjWbP4xIVxh1vlaWPLTVpcLki5THOUfzcc71IwdgKvrgdFQ_1e2NcO0cAX9p5iZ3fbJuGD47GM3QXM3-hAT0Tjx83EFe0LXjdSmVHlgr3NebRjTFvbwdpS1wR1ztIP4SlInl4jdsvWQ3WR5vkB&amp;board=tab5" target="_blank" rel="noopener">Open in the simulator ▶</a></div>
+        <h4 id="filter-split">Keyboard split</h4>
+        <p>Notes below the split point go out on one channel, the rest on another: bass and lead from one keyboard. The note off follows its note on even if you move the split meanwhile.</p>
+        <div class="code-card"><pre>class Split &lt; MIDI::Filter
+  label "Split"
+  types :note_on, :note_off
+  param :split, :note, default: 60, label: "Split"
+  param :lower, :channel, default: 0, label: "Low ch"
+  param :upper, :channel, default: 1, label: "Up ch"
+
+  def setup
+    @sent = {}                         # note =&gt; the channel its note on went to
+  end
+
+  def call(m)
+    if m.type == :note_on
+      ch = m.note &lt; params[:split] ? params[:lower] : params[:upper]
+      @sent[m.note] = ch
+    else
+      ch = @sent.delete(m.note)        # the note off follows its note on
+    end
+    m.channel = ch if ch
+    m
+  end
+end
+MIDI.register_filter(:split, Split.new)
+
+# Try it: play the screen keys through the filter
+MIDI.route(UI::Keys.default, dev).chain(:split)
+UI.keys</pre><a class="sim-link" href="../simulator/?lang=en#code=dVPfa9swEH7XX3E0LzFkWjtYYabeDyiFsPVlXZ5KCK5zqs1kSUhyMjP2v-9OchK_1GAs3d33ffpO5wU8eNtDbBEe1_f25xo8KvRoGpSwxwO8B_UHnK7HVPMydDq-6wyE0cQWlhx7-vb44fbTx0IKrq-YZ12W93joiMPgccmBvA0y1H0qFsRasYBodB0CPDndRbibwA-kgl4A6PoFNVyl7BXt4-gwQGlsxJ01q9NKKcq52tc9lIFrp8yKFFQ96FjC7fUqs5Uzugmi7RE9QZq2Ngb1DDUD_bBHaNoZanDuDdTNBbVxCUQoykLAODhaA3wNaCJ14O8_eOtZAFuA6nPq_KQCXQw5bg0cmSNaIkSzP2k0tdbLvkgqnYJecs-gqs5dE5m-aUm-l4nrLnsKz7l7W_hyDqTebKE8B5Lt7USSbDxnli3xNW1KoA44l0llco8aIy5zdXGxyfayJaVAWU2SYe4zU5JD_vby1AlWY4eTZj-1gV-eIunxtQs0RjuVpml5mox0-zyYhRAL-OVH0iovIx4aj2jgN46B9t4Or22KZ5aJ2g5kZEOT-p3K5HTxPAGHgs_XmUmtEJu1ZCohtLUO9nxZFHLe0t8QaJP4gkZ0uz7AzXU6_38&amp;board=tab5" target="_blank" rel="noopener">Open in the simulator ▶</a></div>
+        <h4 id="filter-range">Note range</h4>
+        <p>Lets only notes between Low and High through: returning nil drops a message.</p>
+        <div class="code-card"><pre>class NoteRange &lt; MIDI::Filter
+  label "Range"
+  types :note_on, :note_off
+  param :low,  :note, default: 36, label: "Low"
+  param :high, :note, default: 84, label: "High"
+
+  def call(m)
+    m.note &gt;= params[:low] &amp;&amp; m.note &lt;= params[:high] ? m : nil   # nil drops it
+  end
+end
+MIDI.register_filter(:range, NoteRange.new)
+
+# Try it: play the screen keys through the filter
+MIDI.route(UI::Keys.default, dev).chain(:range)
+UI.keys</pre><a class="sim-link" href="../simulator/?lang=en#code=ZVHLToNAFN3PV5zQxECC-DZKrMbENDZaFz5WxjQjvRTiMENmoJW_9w60YeGCwL3nxZyZYGZNhaYgLOYP5nUOSzlZ0hklWNEGR8h_USvZ9ZzvtlTNYanhOt0UCP3u7X5xenl9ESXC86feZ56mD7Qp2UPTNvSLYXSJk1VPFuw69QEiU9I5vJiGXqVeE252BjNOIisAJb9JIejRgOemq8kh1axYGh3vv_KcsVpaWSFVZhtjAGIOyWWrmhRnl_FgliJ4Nttg5Bfluoj_8a_OR_4jMwLBCkaRSaXCKuIJqBKvwu108HKfPvwLBwd75GZEfMwX7sCJ0KVi9aR_r6ypHcqGDUmvhH98B4mldem4hGXedxGm1ncQj2X5eiMhJni3HevT8aJcZok0fqhzPFvTrot-Pzjt7E3bUPjBXT8xLdmd2xewiZKskKXeJUbiY554KyGUMTVWhv-UV7U1fKeOh97PKaJ6WTmcHPdn-AM&amp;board=tab5" target="_blank" rel="noopener">Open in the simulator ▶</a></div>
+        <h4 id="filter-repeat">Note repeat</h4>
+        <p>Plays held notes again on every 1/8, 1/16 or 1/32 of Tempo's beat. clock :internal brings Tempo's clock to on_clock, and emit sends notes without an incoming message.</p>
+        <div class="code-card"><pre>class Repeat &lt; MIDI::Filter
+  label "Repeat"
+  types :note_on, :note_off
+  clock :internal                      # on_clock on Tempo's clock, 24 ticks a beat
+  TICKS = { :"1/8" =&gt; 12, :"1/16" =&gt; 6, :"1/32" =&gt; 3 }
+  param :rate, :enum, choices: TICKS.keys, default: :"1/16", label: "Rate"
+
+  def setup
+    @held = {}                         # note =&gt; its note on
+  end
+
+  def call(m)
+    if m.type == :note_on
+      @held[m.note] = m
+    else
+      @held.delete(m.note)
+    end
+    m
+  end
+
+  def on_clock(tick)
+    return unless tick % TICKS[params[:rate]] == 0
+    @held.each_value { |on| emit([on.with(type: :note_off, velocity: 0), on]) }
+  end
+end
+MIDI.register_filter(:repeat, Repeat.new)
+
+# Try it: play the screen keys through the filter
+MIDI.route(UI::Keys.default, dev).chain(:repeat)
+UI::Tempo.start                   # on_clock runs while Tempo plays
+UI.keys</pre><a class="sim-link" href="../simulator/?lang=en#code=fVNha9swEP3uX3EkjNngqUm6hU0sY2OlEEq_tNmnEILinGsRWTKSnCys_e87ScmywTZDiO_07t3d0_MQbq1pwTcI9_Mb8zAHizVa1BUy2OIerqD-Dp0Sx4jZ9FL5N1KDO2rfQB5yj1_uJ9MP7wqWBfws8Mw5v8G9JA6NhzwkUuiYE20EZ8Q6Cw2ySgnn4AE7FB4-nqpvqQ3aDECJDSoYpOMBJfyxQwdcG49ro8vzW13TWaVMtQMuNdVqoeCvzxCMXiek0bDAtjOvXSotYfIWvKx2DgRsqCFxLuZf7x5p1B_AB-Or9wOYfYLxpIzReBrDaYquJzG6hhcq64QVLXArPNIp6r4toWpM0IAnTrbDoytJglr0yvMzYZlW5rQz1Q4y4iIIOPR9l4X5PzeotmGgF_jXM4QgShhGepfejaZi1NszXyWUytsiMsoaWhZ0hdnsl7JZoordli0L2RV1bWMelcPfAWyLCj3mCZdYQ7Pw3_7Z-Cx-HnROSEu7WQ29VkhOCHl4lTRaRhndMuq4WoX5RhcRGIqqWe-F6pGu59noZ8BW-nxpNDtI3-RhJ35xSAl7pNbSHzmMipJGWRXxssJ44Re8xyw-SUcGWtfRgzm30XvlyaLB0UWWDWFhjyQvv3wbrrKIGsK1UmxN_9TEfOI5kZueZPpGDr8jGDtdfnDBvmBVI6Q-9yuygIr2ZM4L6_9vZdtrB4dGKkyWjmM54og2yzJlTAdbQ8tSqrOGfOgoiEM5hditWwfjUZThJw&amp;board=tab5" target="_blank" rel="noopener">Open in the simulator ▶</a></div>
+        <h4 id="filter-echo">Echo</h4>
+        <p>Plays each note again after a delay, softer each time. every(10) runs a block every 10 ms to send what is due.</p>
+        <div class="code-card"><pre>class Echo &lt; MIDI::Filter
+  label "Echo"
+  types :note_on, :note_off
+  param :time,    :int, range: 50..1000, step: 50, default: 250, label: "ms"
+  param :repeats, :int, range: 1..4, default: 2, label: "Rep"
+
+  def setup
+    @pending = []                      # [10 ms steps left, message]
+    every(10) do
+      due, @pending = @pending.partition { |e| (e[0] -= 1) &lt;= 0 }
+      due.each { |e| emit(e[1]) }
+    end
+  end
+
+  def call(m)
+    n = params[:repeats]
+    n.times do |i|
+      v = m.type == :note_on ? [m.velocity * (n - i) / (n + 1), 1].max : 0
+      @pending &lt;&lt; [params[:time] / 10 * (i + 1), m.with(velocity: v)]
+    end
+    m                                  # the note itself goes now
+  end
+end
+MIDI.register_filter(:echo, Echo.new)
+
+# Try it: play the screen keys through the filter
+MIDI.route(UI::Keys.default, dev).chain(:echo)
+UI.keys</pre><a class="sim-link" href="../simulator/?lang=en#code=hVPRatswFH33VxySF3tzNbusg5mEbdAVwuhLtz6FUFTnOhazJGMpac2yf9-V7TQdDCaw0ZXuPedc6WiOm85q-Jpwu7q2dyt0VFFHpiSBLR3wDtUz2kb2Q87jXjX-Qhm43vgacVj7_uX28sPHq0REIX8ZcFZFcU0HxRiGnuKwMIZOOKmH5IhRl4EgKhvpHL6WtcViqr1hEuoioJGP1GAWNmcc-r4lh8JYTw_WpKdZVfFeKzupUXilKQWPQhmfopNmRwWuMiHyLMtSOE9tiFPmruS-8QUuQzQwFZhpNzuDddSS9C79GywX4v3r8nPxHbWziMt5D478vo2Cks8tma0yO-53vcE_xxzrPIN2gzyHhiqm0-Sc3NFmAKEDdX2cZwm2NhqLtnvu9BX4aSpYvVdeWYNfONIRMa2zDS6WyBMslsjw-4wgSJb1lEdaec7NN8mUwXjR-J-aKmXTxDoZNg1TDufk1qeDGqUaES7BsVAc1XGiCsbQIlwglsuXK8QnrLU4UGNL5Xu8QWxwAZWw63j2lgWnyDdCy2cUyCaol5YXC6xPCgLlhsv4GBlFTbVaPClfxyeCAodk86ozQOO_Yz4YPwiG8o6aCjvL3Rn7NJ1N-IJvRUc7xRfYPVSDf-OC2LfpYO3wDpIomuNH1zNMcX5RruyIDH5S7zju7H5XD-sjxgRs957ie34Z3zhNTNYLHjwkoqylMiNXEt2vRECKosbadrQKL7Wd5bfnOBjgXEPUPrDb8mwQ_wc&amp;board=tab5" target="_blank" rel="noopener">Open in the simulator ▶</a></div>
+        <p class="ref-more">Details: <a href="https://github.com/kirikak2/midori/blob/main/docs/MIDI_FILTER_REGISTRY.md">docs/MIDI_FILTER_REGISTRY.md</a>,
+          <a href="https://github.com/kirikak2/midori/blob/main/docs/MIDI_FILTER.md">docs/MIDI_FILTER.md</a> (Japanese) ·
+          bundled filters: <a href="https://github.com/kirikak2/midori/tree/main/examples/plugins">examples/plugins</a></p>
       </section>
 
     </div>

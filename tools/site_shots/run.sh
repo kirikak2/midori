@@ -18,7 +18,7 @@ mkdir -p "$out"
 scenes=("$@")
 if [ ${#scenes[@]} -eq 0 ]; then
   scenes=(sequencer keys perform xypad tombola live filters patch
-          ref/home ref/pads ref/knobs ref/xypad ref/keys ref/tempo ref/amy ref/midi_devices)
+          ref/home ref/pads ref/knobs ref/xypad ref/keys ref/tempo ref/amy ref/layout ref/midi_devices ref/filters)
 fi
 
 for s in "${scenes[@]}"; do
