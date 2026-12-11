@@ -45,6 +45,8 @@
   /* CoreS3: a 2" panel, drawn at up to 2x with its pixels kept sharp */
   .device[data-board="cores3"] { max-width: 664px; border-radius: 22px; padding: 20px; }
   .device[data-board="cores3"] canvas { image-rendering: pixelated; }
+  /* CoreP4X: a 2.64" square panel */
+  .device[data-board="corep4x"] { max-width: 560px; border-radius: 22px; padding: 20px; }
   .hint { color: var(--muted); font-size: 12px; margin: 6px 0 0; }
   #log { height: 22vh; min-height: 120px; overflow: auto; margin: 12px 0 0; padding: 8px 10px; background: var(--code-bg); border: 1px solid var(--line); border-radius: 8px; font: 12px/1.4 ui-monospace, monospace; white-space: pre-wrap; }
   #log .err { color: var(--err); }
@@ -160,9 +162,9 @@ loop do
   MIDI.sleep_ms 10
 end
 `,
-  'AMY': `# ${t('Tab5 の UI モードと同じ AMY パネル（Home の「AMY」タイル）をスクリプトから開く。', 'The AMY panel of the Tab5\'s UI mode (Home\'s "AMY" tile), opened from a script.')}
+  'AMY': `# ${t('Tab5 / CoreP4X の UI モードと同じ AMY パネル（Home の「AMY」タイル）をスクリプトから開く。', 'The AMY panel of the Tab5 / CoreP4X\'s UI mode (Home\'s "AMY" tile), opened from a script.')}
 # ${t('「+」でパートを足し、タブごとにプリセット・チャンネル・エンベロープ・ノブ・鍵盤', '"+" adds a part; each tab has a preset, a channel, envelopes, knobs and keys')}
-raise "${t('AMY は Tab5 / CrowPanel だけです（ボードを Tab5 にしてください）', 'AMY is on the Tab5 / CrowPanel only (choose the Tab5)')}" unless BoardConfig::HAS_AMY
+raise "${t('AMY は ESP32-P4 のボードだけです（ボードを Tab5 か CoreP4X にしてください）', 'AMY is on the ESP32-P4 boards only (choose the Tab5 or the CoreP4X)')}" unless BoardConfig::HAS_AMY
 panel = UI::AMYPanel.new(engine: Proc.new { MIDIDevices.amy })
 panel.show
 

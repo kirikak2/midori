@@ -95,6 +95,10 @@
             <label for="b-tab5"><b>M5Stack Tab5</b><span>1280×720 の画面とスピーカー。内蔵シンセ（AMY）で音が出る</span></label>
           </div>
           <div class="choice">
+            <input type="radio" name="board" id="b-corep4x" value="m5stack_corep4x" data-default-mode="midi_device">
+            <label for="b-corep4x"><b>M5Stack CoreP4X</b><span>2.64 インチ 480×480 の画面とスピーカー。内蔵シンセ（AMY）で音が出る</span></label>
+          </div>
+          <div class="choice">
             <input type="radio" name="board" id="b-crowpanel" value="crowpanel" data-default-mode="host">
             <label for="b-crowpanel"><b>Elecrow CrowPanel 7"</b><span>Advanced 7 インチ（ESP32-P4）。1024×600 の画面</span></label>
           </div>
@@ -121,6 +125,9 @@
         <div class="note info" data-board-only="m5stack_tab5">
           <p>Tab5 は USB-A ポートがいつも「MIDI 機器をつなぐ」側なので、USB-C をパソコン用にしても MIDI 機器は USB-A につなげます。Tab5 はこの組み合わせだけを配布しています。</p>
         </div>
+        <div class="note info" data-board-only="m5stack_corep4x">
+          <p>CoreP4X は USB-A ポートがいつも「MIDI 機器をつなぐ」側なので、「Debug」と書かれた USB-C をパソコン用にしても MIDI 機器は USB-A につなげます。CoreP4X はこの組み合わせだけを配布しています。</p>
+        </div>
         <div class="note info" data-board-only="m5stack freenove">
           <p>このボードは USB ポートの回路が 1 つなので、MIDI 機器をつなぐ使い方とパソコンにつなぐ使い方は同時にはできません。</p>
         </div>
@@ -144,6 +151,11 @@
           <p><b>MIDoRI を入れ直すとき（2 回目以降）</b>は、MIDoRI が USB-C を MIDI に使っているため、そのままでは見つかりません。
             先に<b>ダウンロードモード</b>にしてください: <b>リセットボタンを長押し</b>し、緑色の LED が点滅し始めたら離します。</p>
         </div>
+        <div data-board-only="m5stack_corep4x">
+          <p>「<b>Debug</b>」と書かれた USB-C ポート（USB-A や、もう 1 つの USB-C「USB Host」ではない方）とパソコンをケーブルでつなぎます。</p>
+          <p>先に<b>ダウンロードモード</b>にしてください: <b>電源ボタンを長押し</b>し、緑色の LED が点滅し始めたら離します。
+            MIDoRI を入れ直すとき（2 回目以降）は、MIDoRI がこのポートを MIDI に使っているため必ず要ります。工場出荷時のファームウェアからでも、パソコンがボードを見つけないときは同じ操作をしてください。</p>
+        </div>
         <div data-board-only="crowpanel">
           <p>「<b>UART</b>」と書かれた USB-C ポートとパソコンをケーブルでつなぎます。ボタンの操作は要りません。</p>
           <p>Windows でボードが見つからないときは、WCH の CH343 ドライバを入れてください（このポートは CH343 という USB シリアル変換チップです）。</p>
@@ -166,10 +178,11 @@
         </div>
         <ol>
           <li>ボタンを押すと、ブラウザがポートの一覧を出します。ボードを選んで「接続」を押します
-            （<span data-board-only="m5stack m5stack_tab5">「USB JTAG/serial debug unit」など</span><span data-board-only="crowpanel freenove">「USB Single Serial」など</span>の名前で出ます）。</li>
+            （<span data-board-only="m5stack m5stack_tab5 m5stack_corep4x">「USB JTAG/serial debug unit」など</span><span data-board-only="crowpanel freenove">「USB Single Serial」など</span>の名前で出ます）。</li>
           <li>「Install MIDoRI」を押し、<b>「Erase device」にチェックを入れて</b>次へ進みます（初回は必ず。保存済みの設定が消えます）。</li>
           <li>書き込みには数分かかります。終わるまでケーブルを抜かないでください。</li>
           <li data-board-only="m5stack m5stack_tab5">ダウンロードモードで書き込んだときは、終わったら<b>リセットボタンを 1 回押して</b>起動してください。</li>
+          <li data-board-only="m5stack_corep4x">ダウンロードモードで書き込んだときは、終わったら<b>電源ボタンを 1 回押して</b>起動してください。</li>
         </ol>
       </div>
 
@@ -185,7 +198,7 @@
 
       <div class="step">
         <h3>使ってみる</h3>
-        <div data-board-only="m5stack m5stack_tab5 crowpanel">
+        <div data-board-only="m5stack m5stack_tab5 m5stack_corep4x crowpanel">
           <p>起動すると Home 画面が出ます。タイルから各画面へ移動します。</p>
           <ul>
             <li><b>MIDI Devices</b> … つないだ機器どうしを、マス目をタップして結ぶ（キーボード → シンセ など）</li>
@@ -227,7 +240,7 @@
     <details>
       <summary>書き込んだのに画面が真っ暗</summary>
       <ul>
-        <li>リセットボタンを 1 回押してください（ダウンロードモードで書き込んだときは自動では起動しません）。</li>
+        <li>リセットボタン（CoreP4X は電源ボタン）を 1 回押してください（ダウンロードモードで書き込んだときは自動では起動しません）。</li>
         <li>「Erase device」にチェックを入れて、もう一度書き込んでください。</li>
         <li>選んだボードが手元のボードと合っているか確かめてください。</li>
       </ul>
@@ -241,7 +254,7 @@
       <summary>コマンドで書き込みたい（開発者向け）</summary>
       <p>リリースのページから、ボードとモードに合った <code>.bin</code>（全体を 1 つにまとめたイメージ）をダウンロードし、esptool で 0x0 に書き込みます。</p>
       <pre><code>pip install esptool
-python -m esptool --chip esp32s3 write_flash 0x0 midori-v1.0.0-m5stack-host.bin   # Tab5 / CrowPanel は --chip esp32p4</code></pre>
+python -m esptool --chip esp32s3 write_flash 0x0 midori-v1.0.0-m5stack-host.bin   # Tab5 / CoreP4X / CrowPanel は --chip esp32p4</code></pre>
       <p>ソースからのビルドは <a href="https://github.com/kirikak2/midori#readme">README</a> を見てください。</p>
     </details>
   </section>

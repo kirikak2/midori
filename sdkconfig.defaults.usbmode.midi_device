@@ -10,8 +10,9 @@
 # ESP32-S3 (Freenove / CoreS3): TinyUSB takes the shared USB PHY, so the
 #   USB-MIDI host is disabled in this build (CONFIG_USB_MIDI_HOST_ENABLED is
 #   derived to n). ESP-IDF's usb_phy driver does the PHY hand-over.
-# ESP32-P4 (Tab5): only affects USB-C (the FSLS PHY mux is swapped in
-#   picoruby-usb_midi_device); the USB-A host port keeps working.
+# ESP32-P4 (Tab5 / CoreP4X): only affects USB-C (picoruby-usb_midi_device
+#   sets the FSLS PHY mux for the board's connector); the USB-A host port
+#   keeps working.
 #
 # NOTE: USB-Serial/JTAG is disconnected from the connector in this mode.
 # Hardware JTAG debugging is unavailable and `idf.py flash` requires

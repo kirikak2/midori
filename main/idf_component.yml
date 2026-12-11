@@ -1,18 +1,23 @@
 dependencies:
   # M5Unified includes M5GFX and handles all M5Stack hardware
   # Always downloaded but only compiled when CONFIG_USB_MIDI_BOARD_M5STACK_CORES3 is set
+  # M5Unified 0.2.29 + M5GFX 0.2.36: the last 0.2.x pair, the first with the
+  # CoreP4X (board detection, ST7102 panel, CST3530 touch, M5IOE1 power;
+  # docs/COREP4X.md). 0.3.x changes the default rotation on many boards and
+  # several return types, so it is a separate step.
   m5stack/m5unified:
-    version: ">=0.2.0"
+    version: "0.2.29"
   # TinyUSB device stack for Tab5 (ESP32-P4) CDC + MIDI composite device
   espressif/esp_tinyusb:
-    version: ">=0.14.0"
+    version: "2.2.1"
   # Pinned to what dependencies.lock had: changing this file makes the
   # Component Manager solve again and take the newest of the unpinned ones
-  # (tinyusb 0.21, M5GFX 0.2.36 when the ESP-Hosted lines were added).
+  # (tinyusb 0.21, M5GFX 0.2.36 when the ESP-Hosted lines were added), so every
+  # direct dependency here carries an exact version.
   espressif/tinyusb:
     version: "0.19.0~3"
   m5stack/m5gfx:
-    version: "0.2.24"
+    version: "0.2.36"
   # BLE-MIDI on Tab5: the ESP32-C6 is the Bluetooth controller, reached over
   # SDIO with ESP-Hosted (Hosted-HCI; docs/BLE_MIDI.md §10). The versions
   # M5Stack's Tab5 firmware uses with the C6's factory firmware. esp_wifi_remote

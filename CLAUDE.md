@@ -1145,7 +1145,7 @@ CrowPanel の "USB 2.0" は **HS** 側。`picoruby-usb_midi_device` は
 gem に `USB_MIDI_DEVICE_HIGH_SPEED`（既定 0）を追加し、CrowPanel だけ 1 を注入する。
 HS では **HS 用コンフィグディスクリプタ**（バルク EP が 64→512 byte）と
 **Device Qualifier** が必須なので gem 側に追加した。P4 の FSLS PHY mux 切り替え
-（`USB_MIDI_DEVICE_P4_PHY_SWAP`、Tab5 用）は HS では無関係なので既定 0 になる。
+（`USB_MIDI_DEVICE_P4_OTG_PHY`、旧 `USB_MIDI_DEVICE_P4_PHY_SWAP`）は HS では無関係なので既定 -1（触らない）になる。
 
 **Tab5 のビルドを焼くと「起動しない」ように見える**（2026-08-28）:
 ログが `TinyUSB Driver installed on port 0` で止まって無音になる。ハングではなく、
@@ -1154,13 +1154,27 @@ HS では **HS 用コンフィグディスクリプタ**（バルク EP が 64�
 モードでもコンソールは "USB 2.0" 側の CDC に移る。書き込みは常に CH343 UART
 ブリッジなので、UART でログを見たいときは `host` モードでビルドする。
 
+## M5Stack CoreP4X 対応（2026-12-12）
+
+詳細と残作業は [docs/COREP4X.md](docs/COREP4X.md)。`./switch_board.sh m5stack_corep4x`（既定 `serial`）。
+画面・UI（480x480、小さい画面のレイアウトでパッド / ノブ 3x3）・電源・SD・Port A・AMY（ES8311）・`midi_device` まで。2026-12-12 に実機で確認。BLE（Stamp-AddOn C6）は未対応。
+
+- ESP32-P4NRW32X = **チップリビジョン v3.x**。Tab5 / CrowPanel の `CONFIG_ESP32P4_SELECTS_REV_LESS_V3` は使わない
+  （`CONFIG_ESP32P4_REV_MIN_300`）。v1 用と v3 用のビルドは互いに起動しない
+- 画面（ST7102 480x480）・タッチ（CST3530）の自動判別は M5GFX 0.2.28 から。2026-12-12 に M5GFX 0.2.36 / M5Unified 0.2.29 へ更新
+  （0.3.x は回転の既定値が変わるので見送り）。M5GFX 0.2.30 からソースが `.inl` のハブになったので、シミュレーターは
+  `sim/build_c.sh` の一覧と `sim/port/lgfx_platform_sim.cpp`（SDL のパネルを除いたプラットフォーム部分）で取り込む
+- USB-A（HS ホスト）・Grove・SD の電源は IO エキスパンダ M5IOE1 の先。`platform_m5stack.cpp` が `M5.Power.setExtOutput(true, ext_USB | ext_PA)` で入れる
+- パネルは `offset_rotation = 2`。`ui_fb.cpp` の直接コピーは内部の回転（getRotation() + オフセット）で計算する
+- eFuse `USB_PHY_SEL = 1` で FS の PHY が Tab5 と逆。`midi_device` は gem の `USB_MIDI_DEVICE_P4_OTG_PHY`（OTG1.1 を置く PHY。Tab5 = 0、CoreP4X = 1、HS = -1）で Debug の USB-C（PHY1）に出す
+
 ## AMY シンセサイザー（2026-10-03）
 
 詳細は [docs/AMY_SYNTH.md](docs/AMY_SYNTH.md)、API は
 [mrbgems/picoruby-amy/README.md](mrbgems/picoruby-amy/README.md) を参照。
 
 Tab5 / CrowPanel の内蔵スピーカーから [AMY](https://github.com/shorepine/amy) で
-音を出す。CoreS3 / Freenove は対象外。**Tab5 では内蔵スピーカーから正しく鳴ることを確認済み**
+音を出す（CoreP4X は ES8311、2026-12-12 に実機で確認。docs/COREP4X.md）。CoreS3 / Freenove は対象外。**Tab5 では内蔵スピーカーから正しく鳴ることを確認済み**
 （2026-10-04）。CrowPanel も実機で確認済み（2026-12）。
 
 - gem `picoruby-amy`（`require 'amy'`）が AMY エンジン・I2S・オーディオタスクを持ち、
@@ -1411,7 +1425,7 @@ MIDI.bpm_loop(120, sync_from: kb) { |c| ... }
   シミュレーターも確かめる**（`sim/build.sh` → `node sim/test/*.mjs`）
 - ビルド: `sim/build.sh`（emsdk 6.0.12、M5GFX は managed_components）。gem の mrblib を変えると build.sh が古い gem のビルドを
   消して作り直す（実機の `rm -rf .../esp32-picoruby` に当たる）。mruby の標準ライブラリは実機と共通の `build_config/mruby_stdlib.rb`
-- ボードごとに別の wasm（tab5 / cores3）。MIDI は Web MIDI（`picoruby-web_midi` gem は wasm 専用）、AMY は AudioWorklet
+- ボードごとに別の wasm（tab5 / cores3 / corep4x）。MIDI は Web MIDI（`picoruby-web_midi` gem は wasm 専用）、AMY は AudioWorklet
 - **実機との接続**: ページの `midori_link.js`（Web Serial + PicoModem）がコンソールの `info` / `ls` / `rm` / `mv` / `rescan` を使う。
   答えの形（`#<` / `#>`、対象を名乗る）と `proto` は `console_input.c` / main_task_base.rb の `console_command` と組
   （変えたら両方と `PROTO`）。シミュレーターの Scripts は実機につないでいる間だけ（仮想 /sd は無い）

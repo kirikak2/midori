@@ -55,10 +55,10 @@ CrowPanel だけ `components/midori-runtime/CMakeLists.txt` から 1 を注入�
   OTHER_SPEED_CONFIGURATION 要求に答える。
 - **Device Qualifier ディスクリプタ**。「反対の速度でも動作できる」ことを
   宣言するもので、HS 対応デバイスには必須。
-- **P4 の FSLS PHY mux 切り替えを止める**。`USB_MIDI_DEVICE_P4_PHY_SWAP` は
-  Tab5 のように FS パッドへ配線されたボード用で、HS ポートは専用 PHY を持つため
-  無関係。やっても USB-Serial/JTAG を無駄に切り離すだけなので、HS 選択時は
-  既定で 0 になる。
+- **P4 の FSLS PHY mux 切り替えを止める**。`USB_MIDI_DEVICE_P4_OTG_PHY`（旧
+  `USB_MIDI_DEVICE_P4_PHY_SWAP`）は Tab5 / CoreP4X のように FS パッドへ配線された
+  ボード用で、HS ポートは専用 PHY を持つため無関係。やっても USB-Serial/JTAG を
+  無駄に切り離すだけなので、HS 選択時は既定で -1（触らない）になる。
 
 > **2026-08-28 の実例**: Tab5 用ビルドを CrowPanel に焼くと、ログが
 > `I (1998) TinyUSB: TinyUSB Driver installed on port 0` で止まり、以降無音になる。

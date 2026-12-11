@@ -95,6 +95,10 @@
             <label for="b-tab5"><b>M5Stack Tab5</b><span>1280×720 screen and a speaker: the built-in synth (AMY) makes sound</span></label>
           </div>
           <div class="choice">
+            <input type="radio" name="board" id="b-corep4x" value="m5stack_corep4x" data-default-mode="midi_device">
+            <label for="b-corep4x"><b>M5Stack CoreP4X</b><span>2.64" 480×480 screen and a speaker: the built-in synth (AMY) makes sound</span></label>
+          </div>
+          <div class="choice">
             <input type="radio" name="board" id="b-crowpanel" value="crowpanel" data-default-mode="host">
             <label for="b-crowpanel"><b>Elecrow CrowPanel 7"</b><span>Advanced 7" (ESP32-P4). 1024×600 screen</span></label>
           </div>
@@ -121,6 +125,9 @@
         <div class="note info" data-board-only="m5stack_tab5">
           <p>The Tab5's USB-A port always takes MIDI gear, so with USB-C going to your computer you can still plug gear into USB-A. This is the only combination published for the Tab5.</p>
         </div>
+        <div class="note info" data-board-only="m5stack_corep4x">
+          <p>The CoreP4X's USB-A port always takes MIDI gear, so with the USB-C port labeled "Debug" going to your computer you can still plug gear into USB-A. This is the only combination published for the CoreP4X.</p>
+        </div>
         <div class="note info" data-board-only="m5stack freenove">
           <p>This board has a single USB circuit, so it either takes MIDI gear or plugs into a computer, not both at once.</p>
         </div>
@@ -144,6 +151,11 @@
           <p><b>Reinstalling MIDoRI</b> (the second time onward): MIDoRI uses USB-C for MIDI, so the computer won't find it as is.
             Put the board in <b>download mode</b> first: <b>hold the reset button</b> and let go when the green LED starts blinking.</p>
         </div>
+        <div data-board-only="m5stack_corep4x">
+          <p>Connect the USB-C port labeled "<b>Debug</b>" (not USB-A, and not the other USB-C port, "USB Host") to your computer.</p>
+          <p>Put the board in <b>download mode</b> first: <b>hold the power button</b> and let go when the green LED starts blinking.
+            Reinstalling MIDoRI (the second time onward) always needs this, as MIDoRI uses that port for MIDI; from the factory firmware too if the computer doesn't find the board.</p>
+        </div>
         <div data-board-only="crowpanel">
           <p>Connect the USB-C port labeled "<b>UART</b>" to your computer. No buttons needed.</p>
           <p>If Windows doesn't find the board, install WCH's CH343 driver (the port is a CH343 USB-to-serial chip).</p>
@@ -166,10 +178,11 @@
         </div>
         <ol>
           <li>Press the button and the browser lists the serial ports. Choose the board and press "Connect"
-            (it shows up as <span data-board-only="m5stack m5stack_tab5">"USB JTAG/serial debug unit" or similar</span><span data-board-only="crowpanel freenove">"USB Single Serial" or similar</span>).</li>
+            (it shows up as <span data-board-only="m5stack m5stack_tab5 m5stack_corep4x">"USB JTAG/serial debug unit" or similar</span><span data-board-only="crowpanel freenove">"USB Single Serial" or similar</span>).</li>
           <li>Press "Install MIDoRI", <b>tick "Erase device"</b> and go on (always the first time; saved settings are cleared).</li>
           <li>Flashing takes a few minutes. Keep the cable plugged in until it's done.</li>
           <li data-board-only="m5stack m5stack_tab5">If you used download mode, <b>press the reset button once</b> afterwards to start MIDoRI.</li>
+          <li data-board-only="m5stack_corep4x">After flashing in download mode, <b>press the power button once</b> to start MIDoRI.</li>
         </ol>
       </div>
 
@@ -185,7 +198,7 @@
 
       <div class="step">
         <h3>Try it</h3>
-        <div data-board-only="m5stack m5stack_tab5 crowpanel">
+        <div data-board-only="m5stack m5stack_tab5 m5stack_corep4x crowpanel">
           <p>MIDoRI starts on the Home screen. Its tiles take you to each screen:</p>
           <ul>
             <li><b>MIDI Devices</b>: tap cells to connect your devices (keyboard → synth, for example)</li>
@@ -227,7 +240,7 @@
     <details>
       <summary>The screen stays dark after installing</summary>
       <ul>
-        <li>Press the reset button once (after download mode the board doesn't restart by itself).</li>
+        <li>Press the reset button once (the power button on the CoreP4X; after download mode the board doesn't restart by itself).</li>
         <li>Install again with "Erase device" ticked.</li>
         <li>Check that the board you picked matches the one in your hands.</li>
       </ul>
@@ -241,7 +254,7 @@
       <summary>Flashing from the command line (for developers)</summary>
       <p>Download the merged <code>.bin</code> for your board and mode from the release page and write it at 0x0 with esptool:</p>
       <pre><code>pip install esptool
-python -m esptool --chip esp32s3 write_flash 0x0 midori-v1.0.0-m5stack-host.bin   # --chip esp32p4 for Tab5 / CrowPanel</code></pre>
+python -m esptool --chip esp32s3 write_flash 0x0 midori-v1.0.0-m5stack-host.bin   # --chip esp32p4 for Tab5 / CoreP4X / CrowPanel</code></pre>
       <p>To build from source, see the <a href="https://github.com/kirikak2/midori#readme">README</a>.</p>
     </details>
   </section>

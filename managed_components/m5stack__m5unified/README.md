@@ -50,6 +50,7 @@ or have explicit support in the M5Unified library.  To use these functions, simp
  - ESP-IDF
  - Arduino IDE
 
+
 ## Supported devices (ESP32)
  - M5Stack Core (BASIC / GRAY / GO / FIRE)
  - M5Stack Core2 / Core2 v1.1 / Tough
@@ -62,27 +63,47 @@ or have explicit support in the M5Unified library.  To use these functions, simp
 
 ## Supported devices (ESP32-S3)
  - M5Stack CoreS3 / CoreS3SE
+ - M5StickS3
  - M5ATOMS3 / S3Lite / S3U
  - M5ATOMS3R / S3RExt / S3RCam / ECHO S3R
- - M5STAMPS3 (S3 / S3A)
+ - M5STAMPS3 (S3 / S3A) / S3Bat / S3Mini
+ - M5STAMPPLC
  - M5Dial
  - M5DinMeter
  - M5Capsule
  - M5Cardputer / M5CardputerADV
  - M5VAMeter
+ - M5AirQ
  - M5PaperS3
+ - M5PaperColor
+ - M5PaperMono
+ - M5PaperDIY
  - M5PowerHub
+ - M5StopWatch
+ - M5StackChan
+ - M5ChainCaptain
+ - M5DualKey
 
 ## Supported devices (ESP32-C3)
  - M5STAMPC3 / C3U
 
+## Supported devices (ESP32-C5)
+ - M5STAMPC5
+ - M5ToughC5
+
 ## Supported devices (ESP32-C6)
  - M5NanoC6
  - M5UnitC6L
+ - M5STAMPC6
  - ArduinoNessoN1
+
+## Supported devices (ESP32-H2)
+ - M5NanoH2
 
 ## Supported devices (ESP32-P4)
  - M5Tab5
+ - M5STAMPP4
+ - M5UnitPoEP4
 
 ## Supported external displays and video adapters
  - Unit LCD
@@ -107,6 +128,16 @@ or have explicit support in the M5Unified library.  To use these functions, simp
  - Unit RTC
  - Unit IMU
 
+
+## Notes
+
+### Arduino as an ESP-IDF component
+When arduino-esp32 is used as an ESP-IDF component together with this library, the library links
+the Arduino component automatically (it looks for a component named `arduino`, `arduino-esp32` or
+`espressif__arduino-esp32` in the build) so that it is compiled with the same `ARDUINO` definitions
+as the application. Without that, the application and the library would see different layouts of the
+same classes. Set `M5UNIFIED_ARDUINO_COMPONENT=<name>` (CMake cache variable) if your Arduino component
+has another name, or `M5UNIFIED_ARDUINO_COMPONENT=OFF` to disable this.
 
 # Hardware information
 

@@ -48,6 +48,14 @@ extern "C" esp_err_t platform_init(void)
     // Charging itself stays on, at 5V.
     M5.getIOExpander(1).digitalWrite(5, true);
     ESP_LOGI(TAG, "Tab5: Quick Charge disabled");
+#elif defined(CONFIG_USB_MIDI_BOARD_M5STACK_COREP4X)
+    // CoreP4X: the 5V of the USB-A host port (M5IOE1 G2) and of Port A
+    // (G5, the SAM2695 / accessories) sit behind the IO expander and are off
+    // after reset. setExtOutput() also makes the pins outputs; setUsbOutput()
+    // below only writes G2's level. The SD card's 3V3_L3B (G12) is switched
+    // on by M5.begin() itself.
+    M5.Power.setExtOutput(true, (m5::ext_port_mask_t)(m5::ext_USB | m5::ext_PA));
+    ESP_LOGI(TAG, "CoreP4X: USB-A and Port A 5V enabled");
 #endif
 
     // Enable USB OTG mode for USB Host functionality

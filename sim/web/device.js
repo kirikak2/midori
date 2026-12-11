@@ -15,6 +15,7 @@ import { toUsbPackets } from './usb_midi.js';
 export const BOARDS = {
   tab5:   { name: 'M5Stack Tab5',   width: 1280, height: 720 },
   cores3: { name: 'M5Stack CoreS3', width: 320,  height: 240 },
+  corep4x: { name: 'M5Stack CoreP4X', width: 480, height: 480 },
 };
 export const DEFAULT_BOARD = 'tab5';
 const MRB_TICK_UNIT = 4;      // build_config: MRB_TICK_UNIT=4

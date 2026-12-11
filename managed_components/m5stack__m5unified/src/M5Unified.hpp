@@ -37,10 +37,12 @@ namespace m5
     port_d_pin2,   port_d_txd = port_d_pin2,  port_b2_pin2 = port_d_pin2,
     port_e_pin1,   port_e_rxd = port_e_pin1,  port_c2_pin1 = port_e_pin1,
     port_e_pin2,   port_e_txd = port_e_pin2,  port_c2_pin2 = port_e_pin2,
-    sd_spi_sclk,
-    sd_spi_copi,   sd_spi_mosi = sd_spi_copi,
-    sd_spi_cipo,   sd_spi_miso = sd_spi_cipo,
-    sd_spi_cs,     sd_spi_ss  = sd_spi_cs,
+    sd_mmc_clk,    sd_spi_sclk = sd_mmc_clk,
+    sd_mmc_cmd,    sd_spi_copi = sd_mmc_cmd,  sd_spi_mosi = sd_mmc_cmd,
+    sd_mmc_d0,     sd_spi_cipo = sd_mmc_d0,  sd_spi_miso = sd_mmc_d0,
+    sd_mmc_d1,
+    sd_mmc_d2,
+    sd_mmc_d3,     sd_spi_cs   = sd_mmc_d3,  sd_spi_ss   = sd_mmc_d3,
     rgb_led,
     power_hold,
     mbus_pin1, mbus_pin2, mbus_pin3, mbus_pin4, mbus_pin5,
@@ -118,7 +120,8 @@ namespace m5
           uint16_t unit_glass2 : 1;
           uint16_t unit_rca : 1;
           uint16_t module_rca : 1;
-          uint16_t reserve : 7;
+          uint16_t unit_poep4_hdmi : 1;
+          uint16_t reserve : 6;
         } external_display;
         uint16_t external_display_value = 0xFFFF;
       };
@@ -163,7 +166,15 @@ namespace m5
 #elif defined (CONFIG_IDF_TARGET_ESP32C3)
                              = board_t::board_M5StampC3;
 #elif defined (CONFIG_IDF_TARGET_ESP32P4)
+#if defined (BOARD_ID) && BOARD_ID == 31
+                             = board_t::board_M5CoreP4X;
+#elif defined (BOARD_ID) && BOARD_ID == 35
+                             = board_t::board_M5Tab5X;
+#else
                              = board_t::board_M5Tab5;
+#endif
+#elif defined (CONFIG_IDF_TARGET_ESP32C5)
+                             = board_t::board_M5StampC5;
 #elif defined (CONFIG_IDF_TARGET_ESP32) || !defined (CONFIG_IDF_TARGET)
                              = board_t::board_M5AtomLite;
 #else
@@ -207,6 +218,9 @@ namespace m5
 #if defined ( __M5GFX_M5UNITLCD__ )
       M5UnitLCD::config_t unit_lcd;
 #endif
+#if defined ( __M5GFX_M5UNITPOEP4HDMI__ )
+      M5UnitPoEP4HDMI::config_t unit_poep4_hdmi;
+#endif
 #if defined ( __M5GFX_M5UNITRCA__ )
       M5UnitRCA::config_t unit_rca;
 #endif
@@ -249,6 +263,8 @@ namespace m5
 
 
     static int8_t getPin(pin_name_t name) { return _get_pin_table[name]; }
+    static bool hasSD(void) { return getPin(pin_name_t::sd_mmc_clk) >= 0; }
+    static bool hasSDMMC(void) { return getPin(pin_name_t::sd_mmc_d1) >= 0; }
 
     Button_Class& getButton(size_t index) { return _buttons[index]; }
 
@@ -335,18 +351,61 @@ namespace m5
       if (_board != m5gfx::board_t::board_unknown) { return; }
 
 #if defined ( CONFIG_IDF_TARGET_ESP32S3 )
-      // Power Hold pin for Capsule/Dial/DinMeter
-      m5gfx::gpio_hi(GPIO_NUM_46);
-      m5gfx::pinMode(GPIO_NUM_46, m5gfx::pin_mode_t::output);
+      // Power Hold pin for Capsule/Dial/DinMeter.
+      // Asserted before the board is known (those boards would power off otherwise).
+      // Boards where GPIO46 is exposed to the application (camera VSYNC on CoreS3, camera data on
+      // AtomS3R Cam, header pin on StampS3 / AtomS3R Ext) get the pad restored once the board is
+      // known, see below.
+      // Skipped when the application already ran Display.init(): GPIO46 may then carry the display
+      // bus (StopWatch QSPI io2), which this output would overwrite. The hold is applied below,
+      // once the pin map is known, only on boards that use GPIO46 as their power hold.
+      const bool gpio46_hold = (Display.getBoard() == m5gfx::board_t::board_unknown);
+      m5gfx::gpio::pin_backup_t gpio46_backup(GPIO_NUM_46);
+      if (gpio46_hold)
+      {
+        m5gfx::gpio_hi(GPIO_NUM_46);
+        m5gfx::pinMode(GPIO_NUM_46, m5gfx::pin_mode_t::output);
+      }
 #endif
 
       auto brightness = Display.getBrightness();
       Display.setBrightness(0);
-      bool res = Display.init_without_reset(cfg.clear_display);
+      bool res = false;
+      if (cfg.clear_display) {
+        res = Display.init();
+      } else {
+        res = Display.init_without_reset(false);
+      }
       auto board = _check_boardtype(Display.getBoard());
-      if (board == board_t::board_unknown) { board = cfg.fallback_board; }
+      // printf("auto detect board:%d\n",board);
+      bool board_detected = (board != board_t::board_unknown);
+      if (!board_detected) { board = cfg.fallback_board; }
       _board = board;
       _setup_pinmap(board);
+#if defined ( CONFIG_IDF_TARGET_ESP32S3 )
+      if (!gpio46_hold && getPin(pin_name_t::power_hold) == GPIO_NUM_46)
+      {
+        m5gfx::gpio_hi(GPIO_NUM_46);
+        m5gfx::pinMode(GPIO_NUM_46, m5gfx::pin_mode_t::output);
+      }
+      // Restore only on boards positively identified as exposing GPIO46 to the application
+      // (camera VSYNC / data, header pin); every other case (power hold, display bus pins
+      // configured by Display.init(), a fallback board) keeps the previous behaviour.
+      switch (board_detected && gpio46_hold ? board : board_t::board_unknown)
+      {
+      case board_t::board_M5StackCoreS3:
+      case board_t::board_M5StackCoreS3SE:
+      case board_t::board_M5StackChan:
+      case board_t::board_M5AtomS3RCam:
+      case board_t::board_M5AtomS3RExt:
+      case board_t::board_M5StampS3:
+      case board_t::board_M5StampS3Bat:
+        gpio46_backup.restore();
+        break;
+      default:
+        break;
+      }
+#endif
       _setup_i2c(board);
       _setup_led(board);
       if (res && getDisplayCount() == 0) {
@@ -356,9 +415,9 @@ namespace m5
 #if defined ( __M5GFX_M5ATOMDISPLAY__ )
       if (cfg.external_display.atom_display) {
 #if defined (CONFIG_IDF_TARGET_ESP32S3)
-        if (_board == board_t::board_M5AtomS3 || _board == board_t::board_M5AtomS3Lite || _board == board_t::board_M5AtomS3R || _board == board_t::board_M5AtomS3RCam || _board == board_t::board_M5AtomS3RExt || _board == board_t::board_M5AtomEchoS3R)
+        if (_board == board_t::board_M5AtomS3 || _board == board_t::board_M5AtomS3Lite || _board == board_t::board_M5AtomS3R || _board == board_t::board_M5AtomS3RCam || _board == board_t::board_M5AtomS3RExt || _board == board_t::board_M5AtomVoiceS3R)
 #elif !defined (CONFIG_IDF_TARGET) || defined (CONFIG_IDF_TARGET_ESP32)
-        if (_board == board_t::board_M5AtomLite || _board == board_t::board_M5AtomMatrix || _board == board_t::board_M5AtomEcho || _board == board_t::board_M5AtomPsram)
+        if (_board == board_t::board_M5AtomLite || _board == board_t::board_M5AtomMatrix || _board == board_t::board_M5AtomVoice || _board == board_t::board_M5AtomPsram)
 #else
         if (false)
 #endif
@@ -374,13 +433,43 @@ namespace m5
       _begin(cfg);
 
 
+      // Unit PoEP4 has no built-in LCD; attach its LT8912B HDMI output as a board display.
+#if defined ( __M5GFX_M5UNITPOEP4HDMI__ )
+      if (cfg.external_display.unit_poep4_hdmi && _board == board_t::board_M5UnitPoEP4 && getDisplayCount() == 0)
+      {
+        // The bridge sits on the internal bus: unless the sketch chose a bus itself, share
+        // In_I2C's port and pins (lgfx::i2c underneath both). A partly filled config is
+        // completed from In_I2C too, with a warning, so nothing is mixed silently.
+        {
+          auto& h = cfg.unit_poep4_hdmi;
+          const bool none = (h.i2c_port < 0 && h.pin_sda < 0 && h.pin_scl < 0);
+          const bool all  = (h.i2c_port >= 0 && h.pin_sda >= 0 && h.pin_scl >= 0);
+#if defined (ESP_LOGW)
+          if (!none && !all) {
+            ESP_LOGW("M5Unified", "unit_poep4_hdmi: i2c_port/pin_sda/pin_scl partly set (%d/%d/%d); the rest is taken from In_I2C", h.i2c_port, h.pin_sda, h.pin_scl);
+          }
+#else
+          (void)none; (void)all;
+#endif
+          if (h.i2c_port < 0) { h.i2c_port = In_I2C.getPort(); }
+          if (h.pin_sda < 0) { h.pin_sda = In_I2C.getSDA(); }
+          if (h.pin_scl < 0) { h.pin_scl = In_I2C.getSCL(); }
+        }
+        M5UnitPoEP4HDMI dsp(cfg.unit_poep4_hdmi);
+        if (cfg.clear_display ? dsp.init() : dsp.init_without_reset(false)) {
+          addDisplay(dsp);
+        }
+      }
+#endif
+
       // Module Display / Unit OLED / Unit LCD is determined after _begin (because it must be after external power supply)
 #if defined ( __M5GFX_M5MODULEDISPLAY__ )
       if (cfg.external_display.module_display) {
 #if defined (CONFIG_IDF_TARGET_ESP32P4)
-        if (_board == board_t::board_M5Tab5)
+        if (_board == board_t::board_M5Tab5 || _board == board_t::board_M5Tab5X)
 #elif defined (CONFIG_IDF_TARGET_ESP32S3)
-        if (_board == board_t::board_M5StackCoreS3 || _board == board_t::board_M5StackCoreS3SE)
+        if (_board == board_t::board_M5StackCoreS3 || _board == board_t::board_M5StackCoreS3SE
+         || _board == board_t::board_M5StackChan)
 #elif !defined (CONFIG_IDF_TARGET) || defined (CONFIG_IDF_TARGET_ESP32)
         if (_board == board_t::board_M5Stack || _board == board_t::board_M5StackCore2 || _board == board_t::board_M5Tough)
 #else
@@ -388,15 +477,15 @@ namespace m5
 #endif
         {
           M5ModuleDisplay dsp(cfg.module_display);
-          if (dsp.init()) {
+          if (cfg.clear_display ? dsp.init() : dsp.init_without_reset(false)) {
             addDisplay(dsp);
           }
         }
       }
 #endif
 
-      // Speaker selection is performed after the Module Display has been determined.
-      _begin_spk(cfg);
+      // Audio selection is performed after the Module Display has been determined.
+      _begin_audio(cfg);
 
       update();
 
@@ -431,7 +520,7 @@ namespace m5
 #endif
           {
             M5UnitOLED dsp(cfg.unit_oled);
-            if (dsp.init()) {
+            if (cfg.clear_display ? dsp.init() : dsp.init_without_reset(false)) {
               addDisplay(dsp);
               port_a_used = true;
             }
@@ -455,7 +544,7 @@ namespace m5
 #endif
           {
             M5UnitMiniOLED dsp(cfg.unit_mini_oled);
-            if (dsp.init()) {
+            if (cfg.clear_display ? dsp.init() : dsp.init_without_reset(false)) {
               addDisplay(dsp);
               port_a_used = true;
             }
@@ -479,7 +568,7 @@ namespace m5
 #endif
           {
             M5UnitGLASS dsp(cfg.unit_glass);
-            if (dsp.init()) {
+            if (cfg.clear_display ? dsp.init() : dsp.init_without_reset(false)) {
               addDisplay(dsp);
               port_a_used = true;
             }
@@ -503,7 +592,7 @@ namespace m5
 #endif
           {
             M5UnitGLASS2 dsp(cfg.unit_glass2);
-            if (dsp.init()) {
+            if (cfg.clear_display ? dsp.init() : dsp.init_without_reset(false)) {
               addDisplay(dsp);
               port_a_used = true;
             }
@@ -530,7 +619,7 @@ namespace m5
             int retry = 8;
             do {
               m5gfx::delay(32);
-              if (dsp.init()) {
+              if (cfg.clear_display ? dsp.init() : dsp.init_without_reset(false)) {
                 addDisplay(dsp);
                 port_a_used = true;
                 break;
@@ -556,7 +645,7 @@ namespace m5
               // When ModuleRCA is used, UnitRCA is not used.
               unit_rca = false;
               M5ModuleRCA dsp(cfg.module_rca);
-              if (dsp.init()) {
+              if (cfg.clear_display ? dsp.init() : dsp.init_without_reset(false)) {
                 addDisplay(dsp);
               }
             }
@@ -573,13 +662,13 @@ namespace m5
               || (!port_a_used && ( // ATOM does not allow video output via UnitRCA when PortA is used.
                    board == board_t::board_M5AtomLite
                 || board == board_t::board_M5AtomMatrix
-                || board == board_t::board_M5AtomEcho
+                || board == board_t::board_M5AtomVoice
                 || board == board_t::board_M5AtomPsram
                 || board == board_t::board_M5AtomU
               )))
             {
               M5UnitRCA dsp(cfg.unit_rca);
-              if (dsp.init()) {
+              if (cfg.clear_display ? dsp.init() : dsp.init_without_reset(false)) {
                 addDisplay(dsp);
               }
             }
@@ -603,6 +692,18 @@ namespace m5
     IOExpander_Base& getIOExpander(size_t idx) { return *_io_expander[idx & 1]; };
 
   private:
+    /// Power_Class needs to release the interrupt path of the wakeup pin before sleeping,
+    /// which requires knowledge of how the board is wired. That knowledge lives here.
+    friend class Power_Class;
+
+    /// Release every interrupt source that drives the wakeup pin of this board.
+    /// A touch panel keeps its INT asserted until the touch data is read, and an
+    /// interrupt expander only reports changes, so both have to be consumed.
+    /// Otherwise the wakeup pin stays asserted and no further event can wake the device.
+    /// @attention For internal use. Called from Power_Class immediately before sleeping.
+    /// @return false when clearing required communication with a device and it failed.
+    bool _clearWakeupInterrupt(void);
+
     static constexpr std::size_t BTNPWR_MIN_UPDATE_MSEC = 4;
 
     Button_Class _buttons[5];
@@ -619,27 +720,48 @@ namespace m5
     bool _use_pmic_button = false;
 
     void _begin(const config_t& cfg);
-    void _begin_spk(config_t& cfg);
+    void _begin_audio(config_t& cfg);
     bool _begin_rtc_imu(const config_t& cfg);
 
     board_t _check_boardtype(board_t);
     void _setup_i2c(board_t);
     void _setup_led(board_t);
+    /// probe を始める前に一度だけ、デバイスの電源が安定するのを待つ。
+    static void _wait_i2c_device_power(void);
+
+    /// 指定ピンのバス上に、指定した 7bit アドレスのデバイスが居るかを調べる。
+    /// (M5GFX にも同名だった _probe_i2c_addr があるが、あちらは複数アドレスを
+    ///  ビット列で返す別物。取り違えを避けるため名前を分けている)
+    /// @return true = ACK が返った (デバイスが存在する)。
+    ///         false は「ACK を確認できなかった」であり、不在のほかバスが
+    ///         成立していない場合・probe 用ポートの初期化に失敗した場合を含む。
+    bool _probe_i2c_addr(uint8_t sda, uint8_t scl, uint8_t addr);
 
     static void _setup_pinmap(board_t);
     static bool _speaker_enabled_cb_core2(void* args, bool enabled);
     static bool _speaker_enabled_cb_cores3(void* args, bool enabled);
-    static bool _speaker_enabled_cb_hat_spk(void* args, bool enabled);
-    static bool _speaker_enabled_cb_atomic_echo(void* args, bool enabled);
+    static bool _speaker_enabled_cb_sticks3(void* args, bool enabled);
+    static bool _speaker_enabled_cb_papercolor(void* args, bool enabled);
+    static bool _speaker_enabled_cb_stopwatch(void* args, bool enabled);
+    static bool _speaker_enabled_cb_chain_captain(void* args, bool enabled);
     static bool _speaker_enabled_cb_tab5(void* args, bool enabled);
+    static bool _speaker_enabled_cb_corep4x(void* args, bool enabled);
     static bool _speaker_enabled_cb_cardputer_adv(void* args, bool enabled);
-    static bool _microphone_enabled_cb_stickc(void* args, bool enabled);
+    static bool _speaker_enabled_cb_atom_echos3r(void* args, bool enabled);
+    static bool _speaker_enabled_cb_atomic_echo(void* args, bool enabled);
+    static bool _speaker_enabled_cb_hat_spk(void* args, bool enabled);
     static bool _microphone_enabled_cb_cores3(void* args, bool enabled);
+    static bool _microphone_enabled_cb_stickc(void* args, bool enabled);
+    static bool _microphone_enabled_cb_sticks3(void* args, bool enabled);
+    static bool _microphone_enabled_cb_papercolor(void* args, bool enabled);
+    static bool _microphone_enabled_cb_papermono(void* args, bool enabled);
+    static bool _microphone_enabled_cb_stopwatch(void* args, bool enabled);
+    static bool _microphone_enabled_cb_chain_captain(void* args, bool enabled);
+    static bool _microphone_enabled_cb_tab5(void* args, bool enabled);
+    static bool _microphone_enabled_cb_corep4x(void* args, bool enabled);
+    static bool _microphone_enabled_cb_cardputer_adv(void* args, bool enabled);
     static bool _microphone_enabled_cb_atomic_echo(void* args, bool enabled);
     static bool _microphone_enabled_cb_atom_echos3r(void* args, bool enabled);
-    static bool _speaker_enabled_cb_atom_echos3r(void* args, bool enabled);
-    static bool _microphone_enabled_cb_tab5(void* args, bool enabled);
-    static bool _microphone_enabled_cb_cardputer_adv(void* args, bool enabled);
 
     static int8_t _get_pin_table[pin_name_max];
   };

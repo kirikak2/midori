@@ -630,6 +630,17 @@ GitHub Pages では付けられない）と ASYNCIFY / `SUPPORT_LONGJMP=emscript
   最大 2 倍・`image-rendering: pixelated` で表示。CoreS3 の USB-MIDI Device 役は、実機の host モードと同じく使われない
 - 確認（Node）: Home（AMY のタイルなし）、Knobs（6 個 + バンク A〜D）、Layout の例（パッドのタップで SAM2695 役へ）が実機の配置で出る
 
+### 12.5.1 CoreP4X（2026-12-12）
+
+- CoreS3 と同じやり方で 3 つ目の wasm。`sim/shim/board/corep4x/sdkconfig.h`（`CONFIG_USB_MIDI_BOARD_M5STACK_COREP4X`、
+  Tab5 と同じく midi_device モード = USB-A の Host + USB-C の Device）と `sim/mrblib/board_config_corep4x.rb`
+  （SAM2695 18 / 16、AMY あり）。画面は `ui_common.h` の CoreP4X の節（480x480、小さい画面のレイアウトでパッド / ノブ 3x3）。
+  `CONFIG_IDF_TARGET_ESP32P4` は Tab5 と同じく定義しないので、パネルの上下逆（`offset_rotation`）と `ui_fb` の直接コピーは関係しない
+- `sim/build.sh` の既定は `tab5 cores3 corep4x`。wasm は gzip で約 1.07 MB（Pages の 3 MB の上限は wasm ごと）
+- ページとデザイナー: `device.js` の `BOARDS` に足すと選択肢に出る。枠は最大 560 px の正方形、デザイナーのグリッドは 1:1、
+  Pads / Knobs は 3x3（`model.js` の `SCREEN_GRID`）。AMY のパートを置けるボードは `model.js` の `AMY_BOARDS`（tab5 / corep4x）
+- 確認（Node）: Home（AMY のタイルあり）、Pads（9 個）、`BOARD=corep4x` で node_attach / node_designer* / node_scripts / node_startup
+
 ### 12.6 デザイナー（最初の形、2026-11-14）
 
 [sim/web/designer.html](../sim/web/designer.html)（シミュレーターとは別のページ。§11.1）。

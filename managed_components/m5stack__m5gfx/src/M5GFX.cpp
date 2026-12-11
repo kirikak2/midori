@@ -7,9 +7,14 @@
 
 #include <cstdint>
 #include <sdkconfig.h>
+#include <soc/soc.h>
 #include <nvs.h>
 #include <esp_log.h>
-#include <driver/i2c.h>
+#if __has_include(<driver/i2c_master.h>)
+ #include <driver/i2c_master.h>
+#else
+ #include <driver/i2c.h>
+#endif
 #include <soc/efuse_reg.h>
 #include <soc/gpio_reg.h>
 
@@ -18,9 +23,11 @@
 #include "lgfx/v1/panel/Panel_ILI9342.hpp"
 #include "lgfx/v1/panel/Panel_SSD1306.hpp"
 #include "lgfx/v1/panel/Panel_SSD1677.hpp"
+#include "lgfx/v1/panel/Panel_TM1680.hpp"
 #include "lgfx/v1/panel/Panel_ST7735.hpp"
 #include "lgfx/v1/panel/Panel_ST7789.hpp"
 #include "lgfx/v1/panel/Panel_GC9A01.hpp"
+#include "lgfx/v1/panel/Panel_JD9853.hpp"
 #include "lgfx/v1/panel/Panel_GDEW0154M09.hpp"
 #include "lgfx/v1/panel/Panel_GDEW0154D67.hpp"
 #include "lgfx/v1/panel/Panel_IT8951.hpp"
@@ -33,6 +40,7 @@
 
 #include "lgfx/v1/platforms/esp32p4/Bus_DSI.hpp"
 #include "lgfx/v1/platforms/esp32p4/Panel_ILI9881C.hpp"
+#include "lgfx/v1/platforms/esp32p4/Panel_ST7102.hpp"
 #include "lgfx/v1/platforms/esp32p4/Panel_ST7121.hpp"
 #include "lgfx/v1/platforms/esp32p4/Panel_ST7123.hpp"
 #include "lgfx/v1/platforms/esp32p4/Touch_ST7123.hpp"
@@ -49,6 +57,11 @@ static constexpr int_fast16_t in_i2c_port = I2C_NUM_1;
 #include <lgfx/v1/platforms/esp32/Panel_EPD.hpp>
 
 #endif
+
+#elif defined ( CONFIG_IDF_TARGET_ESP32C61 )
+
+#include "lgfx/v1/platforms/esp32/Bus_I2C.hpp"
+
 #endif
 
 #else
@@ -81,8 +94,56 @@ namespace m5gfx
     }
   }
 
+  // ボード未確定段階の I2C プローブに使うソフトウェア I2C ポート (GPIO ビットバン)。
+  // ハードウェアのペリフェラルを一切確保・設定しないため、候補ボードの試行が
+  // ペリフェラルやピンの状態を汚さない。ボード確定後の常用バスは従来どおり
+  // ハードウェアポートを使う。
+  __attribute__ ((unused))
+  static constexpr int_fast16_t probe_i2c_port = -1;
+
+  // ボード未確定段階の探索をソフト I2C で行い、確定時に常用のハードウェアポートへ引き継ぐ。
+  // probe が変えたパッドの配線 (pinMode による GPIO 出力への付け替え) は引き継ぎ前に戻す:
+  // アプリが先に同じポートを開いていた共有バスでは init() がピンに触らないため、
+  // 戻さないと以後の HW I2C が通らない。
+  struct __attribute__ ((unused)) probe_i2c_t
+  {
+    probe_i2c_t(int sda, int scl) : _pins { sda, scl }, _sda { sda }, _scl { scl }
+    {
+      lgfx::i2c::init(probe_i2c_port, _sda, _scl);
+    }
+    // パッドが probe の前に既に触られている (プルアップ試験など) ブロックでは、
+    // その前に取ったバックアップを渡して復元先にする
+    probe_i2c_t(const gpio::pin_backup_t& sda_backup, const gpio::pin_backup_t& scl_backup)
+    : _pins { sda_backup, scl_backup }, _sda { sda_backup.getPin() }, _scl { scl_backup.getPin() }
+    {
+      lgfx::i2c::init(probe_i2c_port, _sda, _scl);
+    }
+    // ボードが確定した: probe を閉じ、パッドを戻してから常用ポートを開く。
+    // 開けなくてもボードの判定は取り消さない (表示まで失うため)。バックライトやタッチなど
+    // このポートの利用者が通信できなくなるので、原因が追えるよう警告だけ残す
+    void handover(int hw_port)
+    {
+      release();
+      if (!lgfx::i2c::init(hw_port, _sda, _scl).has_value())
+      {
+        ESP_LOGW(LIBRARY_NAME, "[Autodetect] I2C port %d could not be opened for SDA=%d SCL=%d", hw_port, _sda, _scl);
+      }
+    }
+    // ボードが一致しなかった: probe を閉じ、パッドを探索前の状態に戻す
+    void release(void)
+    {
+      lgfx::i2c::release(probe_i2c_port);
+      for (auto &pin : _pins) { pin.restore(); }
+    }
+  private:
+    gpio::pin_backup_t _pins[2];
+    int _sda, _scl;
+  };
+
   // I2Cデバイスの存在をチェックする。
   // SDA,SCLのプルアップが確認できない場合は0を返す。
+  // 内部でパッドを backup/restore するので、呼び出し側はこの後に probe_i2c_t を作れば
+  // 探索前の状態を復元先にできる (プルアップ試験を自前で行うブロックは試験前の backup を渡す)。
   // プルアップが確認できた場合は ~0u を返すが、存在しないデバイスに対応するビットは 0 となる。
   // つまり、引数のアドレスリストにある全てのデバイスが存在する場合は ~0u となる。
   __attribute__ ((unused))
@@ -133,31 +194,17 @@ namespace m5gfx
       // 全ビットを立てる
       result = ~0u;
 
-      // for (int addr7bit = 0x08; addr7bit < 0x78; ++addr7bit) {
+      // アドレスの存在確認はソフトウェア I2C ポートで行う (オープンドレイン駆動で
+      // ACK 競合が起きず、ハードウェアのペリフェラルにも触れない)
+      lgfx::i2c::init(probe_i2c_port, pin_sda, pin_scl);
       for (; addr_list[0] != 0; ++addr_list) {
-        // 7bit addr + write flag + ack check;
         uint_fast8_t addr7bit = addr_list[0];
-        // ACKチェック用ビットも含め左2bitシフトし、9bit相当にする
-        uint_fast16_t sda_bits = (addr7bit << 2u) + 1u;
-        lgfx::delayMicroseconds(5);
-        lgfx::gpio_lo(pin_sda);
-        lgfx::delayMicroseconds(5);
-        for (int i = 0; i < 9; ++i) {
-          lgfx::gpio_lo(pin_scl);
-          if (sda_bits & 0x100u) { lgfx::gpio_hi(pin_sda); }
-          else { lgfx::gpio_lo(pin_sda); }
-          sda_bits <<= 1;
-          lgfx::delayMicroseconds(3);
-          lgfx::gpio_hi(pin_scl);
-          lgfx::delayMicroseconds(6);
-        }
-        bool hit = !lgfx::gpio_in(pin_sda);
+        bool hit = lgfx::i2c::beginTransaction(probe_i2c_port, addr7bit, 100000, false).has_value()
+                && lgfx::i2c::endTransaction(probe_i2c_port).has_value();
         result = (result << 1) + hit;
         ESP_LOGV(LIBRARY_NAME, "[Autodetect] i2c addr:%02x = %s", (int)addr7bit, hit ? "hit" : "--");
-
-        // i2c stop
-        lgfx::gpio::command(cmd_i2c_stop_list);
       }
+      lgfx::i2c::release(probe_i2c_port);
     } else {
       result = 0;
     }
@@ -209,6 +256,34 @@ namespace m5gfx
     return false;
   }
 
+#if defined (CONFIG_IDF_TARGET_ESP32P4)
+  struct Light_M5CoreP4X : public lgfx::ILight
+  {
+    bool init(uint8_t brightness) override
+    {
+      static constexpr uint16_t pwm_freq = 1000;
+      const uint8_t freq_data[] = {
+        0x25, static_cast<uint8_t>(pwm_freq), static_cast<uint8_t>(pwm_freq >> 8)
+      };
+      lgfx::i2c::transactionWrite(in_i2c_port, m5ioe1_i2c_addr,
+                                  freq_data, sizeof(freq_data), m5ioe1_i2c_freq);
+      lgfx::i2c::bitOn(in_i2c_port, m5ioe1_i2c_addr, 0x06, 1u << 0, m5ioe1_i2c_freq);
+      setBrightness(brightness);
+      return true;
+    }
+
+    void setBrightness(uint8_t brightness) override
+    {
+      uint16_t duty = (brightness << 4) | (brightness >> 4);
+      const uint8_t duty_data[] = {
+        0x1B, static_cast<uint8_t>(duty), static_cast<uint8_t>(0x80 | (duty >> 8))
+      };
+      lgfx::i2c::transactionWrite(in_i2c_port, m5ioe1_i2c_addr,
+                                  duty_data, sizeof(duty_data), m5ioe1_i2c_freq);
+    }
+  };
+#endif
+
 #if !defined (CONFIG_IDF_TARGET) || defined (CONFIG_IDF_TARGET_ESP32)
   static constexpr std::int32_t axp_i2c_freq = 400000;
   static constexpr std::uint_fast8_t axp_i2c_addr = 0x34;
@@ -243,25 +318,36 @@ namespace m5gfx
     }
   };
 
-  struct Panel_M5StackCore2 : public lgfx::Panel_ILI9342
+  /// The Core2 has shipped with an ILI9342C and, later, an ILI9342E. The two need
+  /// different init lists, so the board-specific part is a template over the panel.
+  template <class Base>
+  struct Panel_M5StackCore2_T : public Base
   {
-    Panel_M5StackCore2(void)
+    Panel_M5StackCore2_T(void)
     {
-      _cfg.pin_cs = GPIO_NUM_5;
-      _cfg.invert = true;
-      _cfg.offset_rotation = 3;
+      this->_cfg.pin_cs = GPIO_NUM_5;
+      this->_cfg.invert = true;
+      this->_cfg.offset_rotation = 3;
 
-      _rotation = 1; // default rotation
+      this->_rotation = 1; // default rotation
     }
+
+    /// LCD reset line on the PMIC: AXP192 reg 0x96 bit1 (GPIO4), AXP2101 reg 0x90 bit1 (ALDO2 enable).
+    /// On the AXP2101, reg 0x96 is the BLDO1 (backlight) voltage, so it must not be used there.
+    void setResetReg(uint8_t reg) { _rst_reg = reg; }
 
     void rst_control(bool level) override
     {
       uint8_t bits = level ? 2 : 0;
       uint8_t mask = level ? ~0 : ~2;
-      // AXP192 reg 0x96 = GPIO3&4 control
-      lgfx::i2c::writeRegister8(axp_i2c_port, axp_i2c_addr, 0x96, bits, mask, axp_i2c_freq);
+      lgfx::i2c::writeRegister8(axp_i2c_port, axp_i2c_addr, _rst_reg, bits, mask, axp_i2c_freq);
     }
+
+  private:
+    uint8_t _rst_reg = 0x96;
   };
+  using Panel_M5StackCore2  = Panel_M5StackCore2_T<lgfx::Panel_ILI9342>;
+  using Panel_M5StackCore2E = Panel_M5StackCore2_T<lgfx::Panel_ILI9342E>;
 
   struct Light_M5StackCore2 : public lgfx::ILight
   {
@@ -324,10 +410,10 @@ namespace m5gfx
     {
       if (brightness)
       {
-        if (brightness > 4)
-        {
-          brightness = (brightness / 24) + 5;
-        }
+        // LDO3 = 1.8V + 0.1V * N (N = 0..15) drives the backlight directly; below 2.5V
+        // (N = 7) it does not light. Map 1..255 onto N = 7..15 so that every non-zero
+        // value is visible.
+        brightness = 7 + (brightness * 9) / 256;
         lgfx::i2c::bitOn(axp_i2c_port, axp_i2c_addr, 0x12, 0x08, axp_i2c_freq); // LDO3 enable
       }
       else
@@ -415,16 +501,20 @@ namespace m5gfx
   static constexpr int_fast16_t i2c_port = I2C_NUM_1;
   static constexpr int_fast16_t i2c_sda = GPIO_NUM_12;
   static constexpr int_fast16_t i2c_scl = GPIO_NUM_11;
+  static constexpr int_fast16_t chain_captain_i2c_sda = GPIO_NUM_3;
+  static constexpr int_fast16_t chain_captain_i2c_scl = GPIO_NUM_2;
 
-  struct Panel_M5StackCoreS3 : public lgfx::Panel_ILI9342
+  /// The CoreS3 family has shipped with an ILI9342C and, later, an ILI9342E (see Panel_M5StackCore2_T).
+  template <class Base>
+  struct Panel_M5StackCoreS3_T : public Base
   {
-    Panel_M5StackCoreS3(void)
+    Panel_M5StackCoreS3_T(void)
     {
-      _cfg.pin_cs = GPIO_NUM_3;
-      _cfg.invert = true;
-      _cfg.offset_rotation = 3;
+      this->_cfg.pin_cs = GPIO_NUM_3;
+      this->_cfg.invert = true;
+      this->_cfg.offset_rotation = 3;
 
-      _rotation = 1; // default rotation
+      this->_rotation = 1; // default rotation
     }
 
     void rst_control(bool level) override
@@ -438,7 +528,7 @@ namespace m5gfx
 
     void cs_control(bool flg) override
     {
-      lgfx::Panel_ILI9342::cs_control(flg);
+      Base::cs_control(flg);
       // CS操作時にGPIO35の役割を切り替える (MISO or D/C);
 
       // FSPIQ_IN_IDX==FSPI MISO / SIG_GPIO_OUT_IDX==GPIO OUT
@@ -452,6 +542,8 @@ namespace m5gfx
                            ) = 1u << (GPIO_NUM_35 & 31);
     }
   };
+  using Panel_M5StackCoreS3  = Panel_M5StackCoreS3_T<lgfx::Panel_ILI9342>;
+  using Panel_M5StackCoreS3E = Panel_M5StackCoreS3_T<lgfx::Panel_ILI9342E>;
 
   struct Touch_M5StackCoreS3 : public lgfx::Touch_FT5x06
   {
@@ -605,6 +697,38 @@ namespace m5gfx
     }
   };
 
+  struct Light_M5ChainCaptain : public lgfx::ILight
+  {
+    bool init(uint8_t brightness) override
+    {
+      lgfx::i2c::init(i2c_port, chain_captain_i2c_sda, chain_captain_i2c_scl);
+
+      // Disable M5IOE1 I2C idle sleep and configure IO11/PWM_CH3 for the backlight.
+      lgfx::i2c::writeRegister8(i2c_port, m5ioe1_i2c_addr, 0x23, 0x00, 0, m5ioe1_i2c_freq);
+      lgfx::i2c::bitOff(i2c_port, m5ioe1_i2c_addr, 0x14, 1u << 2, m5ioe1_i2c_freq);
+      lgfx::i2c::bitOn( i2c_port, m5ioe1_i2c_addr, 0x04, 1u << 2, m5ioe1_i2c_freq);
+
+      const uint16_t pwm_freq = 1000;
+      uint8_t freq_buf[] = { 0x25, (uint8_t)pwm_freq, (uint8_t)(pwm_freq >> 8) };
+      lgfx::i2c::transactionWrite(i2c_port, m5ioe1_i2c_addr, freq_buf, sizeof(freq_buf), m5ioe1_i2c_freq);
+
+      setBrightness(brightness);
+      return true;
+    }
+
+    void setBrightness(uint8_t brightness) override
+    {
+      const uint32_t squared = (uint32_t)brightness * brightness;
+      const uint16_t duty = (squared * 4095u + 32512u) / 65025u;
+      uint8_t duty_buf[] = {
+        0x1F, // PWM_CH3 duty low register
+        (uint8_t)duty,
+        (uint8_t)((duty >> 8) | 0x80), // normal polarity, PWM enabled
+      };
+      lgfx::i2c::transactionWrite(i2c_port, m5ioe1_i2c_addr, duty_buf, sizeof(duty_buf), m5ioe1_i2c_freq);
+    }
+  };
+
   struct Panel_StopWatch : public lgfx::Panel_CO5300
   {
     Panel_StopWatch(void)
@@ -637,30 +761,54 @@ namespace m5gfx
 #elif defined (CONFIG_IDF_TARGET_ESP32C5)
 
   static constexpr int32_t i2c_freq = 400000;
+  // 内部 I2C (G2/G3) は LP_I2C の固定パッドと一致するため LP ポートへ割り当てる。
+  // PortA も同じバスの物理分配のため、これで HP の I2C0 が丸ごと空く。
+  // (ポート番号は HP ポート数の次 = C5 では 1。Arduino ビルドでも LP は
+  //  TwoWire を介さず ESP-IDF ドライバで直接駆動される)
+  // 条件は common.cpp が LP 対応をコンパイルする条件と同一に保つこと
+  // (条件を満たさない SDK では LP ポートを開けないため HP へフォールバックする)
+#if defined ( SOC_LP_I2C_NUM ) && ( SOC_LP_I2C_NUM > 0 ) && __has_include ( <driver/i2c_master.h> ) \
+ && defined ( ESP_IDF_VERSION_VAL ) && ESP_IDF_VERSION >= ESP_IDF_VERSION_VAL(5, 4, 0)
+  static constexpr int_fast16_t i2c_port = LP_I2C_NUM_0;
+#else
   static constexpr int_fast16_t i2c_port = I2C_NUM_0;
+#endif
 
   struct Light_M5ToughC5 : public lgfx::ILight
   {
+    // LCD backlight = M5IOE1 PIN10, driven by the expander's PWM channel 4.
+    // Registers: 0x21/0x22 = PWM4 duty (12bit, H[7]=enable), 0x25/0x26 = shared PWM frequency (Hz).
     bool init(uint8_t brightness) override
     {
+      static constexpr uint8_t freq_1khz[] = { 0x25, 0xE8, 0x03 };
+      lgfx::i2c::transactionWrite(i2c_port, m5ioe1_i2c_addr, freq_1khz, sizeof(freq_1khz), m5ioe1_i2c_freq);
+      lgfx::i2c::bitOn(i2c_port, m5ioe1_i2c_addr, 0x04, 0x02, m5ioe1_i2c_freq); // PIN10 output mode
       setBrightness(brightness);
       return true;
     }
 
+    void writeDuty(uint_fast16_t duty12)
+    {
+      uint8_t buf[] = { 0x21, (uint8_t)duty12, (uint8_t)(0x80 | (duty12 >> 8)) };
+      lgfx::i2c::transactionWrite(i2c_port, m5ioe1_i2c_addr, buf, sizeof(buf), m5ioe1_i2c_freq);
+    }
+
     void setBrightness(uint8_t brightness) override
     {
-      // M5IOE1 PIN10 (bit1 in high register 0x06) controls LCD backlight
-      static constexpr uint8_t IOE1_PIN_10 = 9;
-      static constexpr uint8_t IOE1_BIT_10_H = (1u << (IOE1_PIN_10 - 8));
-      if (brightness) {
-        lgfx::i2c::bitOn(i2c_port, m5ioe1_i2c_addr, 0x06, IOE1_BIT_10_H, m5ioe1_i2c_freq);
-      } else {
-        lgfx::i2c::bitOff(i2c_port, m5ioe1_i2c_addr, 0x06, IOE1_BIT_10_H, m5ioe1_i2c_freq);
-      }
+      // gamma 2.0: perceived brightness tracks the setting instead of the raw duty
+      uint_fast16_t duty12 = ((uint32_t)brightness * brightness * 4095u + 32512u) / 65025u;
+      if (brightness && duty12 == 0) { duty12 = 1; }
+      writeDuty(duty12);
     }
   };
 
   // Touch_M5ToughC5 は lgfx::Touch_CHSC6540 に統合済み
+
+#elif defined (CONFIG_IDF_TARGET_ESP32C61)
+
+  static constexpr int32_t i2c_freq = 400000;
+  static constexpr int_fast16_t i2c_port = I2C_NUM_0;
+  static constexpr std::uint8_t tm1680_i2c_addr = 0x72; // CoreMatrix LED matrix driver
 
 #elif defined (CONFIG_IDF_TARGET_ESP32C6)
 
@@ -757,6 +905,112 @@ namespace m5gfx
     ESP_LOGD(LIBRARY_NAME, "[Autodetect] read cmd:%02x = %08x", (int)cmd, (int)res);
     return res;
   }
+
+#if !defined (CONFIG_IDF_TARGET) || defined (CONFIG_IDF_TARGET_ESP32) || defined (CONFIG_IDF_TARGET_ESP32S3)
+  /// Tell an ILI9342E from an ILI9342C. Two of the E's level-2 registers are written and read
+  /// back through D9h (Get External Register for SPI):
+  ///  - DDh (Set EXTC, W/R on the E) = 01h. On the C the command is undefined (a NOP).
+  ///  - CBh (Power Control 6 on the E) = 1Ch, the value the E init list writes anyway. On the
+  ///    C the command is undefined as well, so nothing is stored that could be read back.
+  /// The E reads both values back; the C returned constants (00h / 0Fh / 1Fh / 3Fh) on every
+  /// unit measured. Only values the probe wrote itself are compared, and D9h is cleared first,
+  /// so the answer does not depend on what a previous firmware left in the panel (the CoreS3
+  /// does not reset its LCD at boot). A try that matches neither key set is inconclusive and
+  /// is repeated (_identify_ili9342); the caller falls back to the C when it stays so.
+  /// When the E keys do not match, the C is confirmed by its own datasheet-defined identity:
+  /// with its EXTC key sent, D3h (Read ID4) gives 93h 42h. That step is skipped on an E so
+  /// that no C command reaches an E. The C datasheet does not define what a C returns for the
+  /// E keys, so the "not E" side rests on measurement; the ID4 check exists to make the C
+  /// side positive. D9h is returned to 00h afterwards: while it still holds an index the panel
+  /// misreads the parameters of the following writes.
+  /// The reads go through a panel object (not yet initialized) so that the board's CS / D-C
+  /// handling applies; as it is not initialized, each transaction is closed with a NOP, which
+  /// both panels ignore. The caller then creates the panel of the detected type.
+  /// The ILI9342E needs about 1 us after RAMRD before the first pixel is valid. At the 16 MHz
+  /// read clock used here the eight dummy clocks are not enough and it returns one stale pixel
+  /// (24 bits) first, so that pixel is skipped as well; at 8 MHz and below the eight clocks
+  /// suffice. Measured on a Core2 and a CoreS3 with the E, not on the C (which keeps 8).
+  static void _set_ili9342e_read(lgfx::Panel_ILI9342* p, std::uint32_t freq_read)
+  {
+    auto cfg = p->config();
+    cfg.dummy_read_pixel = (freq_read > 8000000) ? 32 : 8;
+    p->config(cfg);
+  }
+
+  enum class ili9342_variant_t : std::uint8_t { unknown, c, e };
+
+  /// One try of the identity keys. Silent, so that the caller can repeat it while the panel
+  /// is not answering (see _identify_ili9342). keys[] receives the raw read-backs for the log.
+  static ili9342_variant_t _probe_ili9342_variant(lgfx::Panel_LCD* p, std::uint32_t keys[4], bool try_c_key = true)
+  {
+    auto write8 = [&](std::uint8_t cmd, std::uint8_t data)
+    {
+      p->startWrite();
+      p->writeCommand(cmd, 1);
+      p->writeData(data, 1);
+      p->endWrite();
+    };
+    // One dummy bit shifts the byte left by one; normalise to the datasheet value.
+    std::uint8_t dummy_bits = p->config().dummy_read_bits;
+    auto read_param = [&](std::uint8_t cmd, std::uint8_t index) -> std::uint32_t
+    {
+      write8(0xD9, 0x10 | index);
+      std::uint32_t v = p->readCommand(cmd, 0, 1) & 0xFF;
+      return (dummy_bits == 1) ? ((v >> 1) & 0x7F) : v;
+    };
+    write8(0xD9, 0x00);   // a leftover index would make the panel misread the parameters below
+                          // (D9h needs EXTC on the E, and a firmware that left an index had it on)
+    write8(0xDD, 0x01);
+    write8(0xCB, 0x1C);
+    keys[0] = read_param(0xDD, 1);
+    keys[1] = read_param(0xCB, 1);
+    write8(0xD9, 0x00);   // the last read left an index behind
+    if (keys[0] == 0x01 && keys[1] == 0x1C) { return ili9342_variant_t::e; }
+    if (!try_c_key) { return ili9342_variant_t::unknown; }   // a known E is only waited for; no C command reaches it
+    // Not an E: confirm the C by its own Read ID4 (D3h = 00h 93h 42h), reachable once its EXTC key is sent.
+    p->startWrite();
+    p->writeCommand(0xC8, 1);
+    p->writeData(0xFF, 1);
+    p->writeData(0x93, 1);
+    p->writeData(0x42, 1);
+    p->endWrite();
+    keys[2] = read_param(0xD3, 2);
+    keys[3] = read_param(0xD3, 3);
+    write8(0xD9, 0x00);
+    // the normalisation keeps 7 bits, so 93h compares as 13h
+    return (keys[2] == (0x93 & 0x7F) && keys[3] == 0x42) ? ili9342_variant_t::c : ili9342_variant_t::unknown;
+  }
+
+  /// Identify the panel, repeating the probe every millisecond for up to poll_ms while neither
+  /// key set answers. A panel that is reloading its registers after a reset (see the Core2 path)
+  /// gives constants for a few milliseconds; a C answers at once.
+  static ili9342_variant_t _identify_ili9342(lgfx::Panel_LCD* p, std::uint32_t keys[4], std::uint32_t poll_ms, bool try_c_key = true)
+  {
+    auto v = _probe_ili9342_variant(p, keys, try_c_key);
+    for (std::uint32_t waited = 0; v == ili9342_variant_t::unknown && waited < poll_ms; ++waited)
+    {
+      lgfx::delay(1);
+      v = _probe_ili9342_variant(p, keys, try_c_key);
+    }
+    return v;
+  }
+
+  static void _log_ili9342_variant(ili9342_variant_t v, const std::uint32_t keys[4])
+  {
+    switch (v)
+    {
+    case ili9342_variant_t::e:
+      ESP_LOGI(LIBRARY_NAME, "[Autodetect] ILI9342 read-back DDh:%02x CBh:%02x -> ILI9342E", (int)keys[0], (int)keys[1]);
+      break;
+    case ili9342_variant_t::c:
+      ESP_LOGI(LIBRARY_NAME, "[Autodetect] ILI9342 read-back DDh:%02x CBh:%02x ID4:%02x%02x -> ILI9342C", (int)keys[0], (int)keys[1], (int)keys[2], (int)keys[3]);
+      break;
+    default:
+      ESP_LOGW(LIBRARY_NAME, "[Autodetect] ILI9342 read-back DDh:%02x CBh:%02x ID4:%02x%02x -> neither key answered, ILI9342C assumed", (int)keys[0], (int)keys[1], (int)keys[2], (int)keys[3]);
+      break;
+    }
+  }
+#endif
 
   void M5GFX::_set_backlight(lgfx::ILight* bl)
   {
@@ -909,7 +1163,7 @@ namespace m5gfx
 
 #if !defined (CONFIG_IDF_TARGET) || defined (CONFIG_IDF_TARGET_ESP32)
 
-    bus_cfg.spi_host = VSPI_HOST;
+    bus_cfg.spi_host = SPI3_HOST;
     bus_cfg.dma_channel = 1;
 
     std::uint32_t id;
@@ -936,7 +1190,7 @@ namespace m5gfx
           board = board_t::board_M5StickCPlus;
           ESP_LOGI(LIBRARY_NAME, "[Autodetect] M5StickCPlus");
           bus_spi->release();
-          bus_cfg.spi_host = HSPI_HOST;
+          bus_cfg.spi_host = SPI2_HOST;
           bus_cfg.freq_write = 40000000;
           bus_cfg.freq_read  = 15000000;
           bus_spi->config(bus_cfg);
@@ -951,7 +1205,7 @@ namespace m5gfx
           board = board_t::board_M5StickC;
           ESP_LOGI(LIBRARY_NAME, "[Autodetect] M5StickC");
           bus_spi->release();
-          bus_cfg.spi_host = HSPI_HOST;
+          bus_cfg.spi_host = SPI2_HOST;
           bus_cfg.freq_write = 27000000;
           bus_cfg.freq_read  = 14000000;
           bus_spi->config(bus_cfg);
@@ -1036,7 +1290,7 @@ namespace m5gfx
           board = board_t::board_M5StickCPlus2;
           ESP_LOGI(LIBRARY_NAME, "[Autodetect] M5StickCPlus2");
           bus_spi->release();
-          bus_cfg.spi_host = HSPI_HOST;
+          bus_cfg.spi_host = SPI2_HOST;
           bus_cfg.freq_write = 40000000;
           bus_cfg.freq_read  = 15000000;
           bus_spi->config(bus_cfg);
@@ -1070,11 +1324,10 @@ namespace m5gfx
       || board == board_t::board_M5StackCore2
       || board == board_t::board_M5Tough)
       {
-        gpio::pin_backup_t backup_pins[] = { axp_i2c_sda, axp_i2c_scl };
         // I2C addr 0x34 = AXP192
-        lgfx::i2c::init(axp_i2c_port, axp_i2c_sda, axp_i2c_scl);
+        probe_i2c_t probe(axp_i2c_sda, axp_i2c_scl);
 
-        auto chk_axp = lgfx::i2c::readRegister8(axp_i2c_port, axp_i2c_addr, 0x03, 400000);
+        auto chk_axp = lgfx::i2c::readRegister8(probe_i2c_port, axp_i2c_addr, 0x03, 400000);
         if (chk_axp.has_value())
         {
           uint_fast16_t axp_exists = 0;
@@ -1104,9 +1357,11 @@ namespace m5gfx
             {  //  check panel (ST7789)
               ESP_LOGI(LIBRARY_NAME, "[Autodetect] M5Station");
               board = board_t::board_M5Station;
+              // ボードが確定したので常用するハードウェアポートへ引き継ぐ (バックライトが使う)
+              probe.handover(axp_i2c_port);
 
               bus_spi->release();
-              bus_cfg.spi_host = HSPI_HOST;
+              bus_cfg.spi_host = SPI2_HOST;
               bus_cfg.freq_write = 40000000;
               bus_cfg.freq_read  = 15000000;
               bus_spi->config(bus_cfg);
@@ -1162,6 +1417,7 @@ namespace m5gfx
               // BLDO2 == Boost EN
               // DLDO1 == Vibration Motor
             static constexpr uint8_t reg_data_axp2101_first[] = {
+              0x23, 0x00, 0xE0,   // DCDC1-5 undervoltage: no PMIC power-off (brown-out resets the SoC instead)
               0x90, 0x08, 0x7B,   // ALDO4 ON / ALDO3 OFF, DLDO1 OFF
               0x80, 0x05, 0xFF,   // DCDC1 + DCDC3 ON
               0x82, 0x12, 0x00,   // DCDC1 3.3V
@@ -1181,13 +1437,24 @@ namespace m5gfx
 
             bool isAxp192 = axp_exists == 192;
 
-            i2c_write_register8_array(axp_i2c_port, axp_i2c_addr, isAxp192 ? reg_data_axp192_first : reg_data_axp2101_first, axp_i2c_freq);
-            if (use_reset) {
-              i2c_write_register8_array(axp_i2c_port, axp_i2c_addr, isAxp192 ? reg_data_axp192_reset : reg_data_axp2101_reset, axp_i2c_freq);
+            // Power the panel and release its reset line, but do not pulse the reset yet: the
+            // ILI9342C/E probe below reads registers, and a reset applied while the panel is
+            // displaying (a reboot) is followed by the panel reloading its registers from NV
+            // memory for up to 120 ms (ILI9342E datasheet 12.4, reset in Sleep Out mode; about
+            // 6 ms measured). Reads during that time return a constant and the E was taken for
+            // a C. The panel is probed as it is and reset afterwards; the probe is then repeated
+            // until the panel answers again, which also times the init sequence that follows.
+            i2c_write_register8_array(probe_i2c_port, axp_i2c_addr, isAxp192 ? reg_data_axp192_first : reg_data_axp2101_first, axp_i2c_freq);
+            i2c_write_register8_array(probe_i2c_port, axp_i2c_addr, isAxp192 ? reg_data_axp192_second : reg_data_axp2101_second, axp_i2c_freq);
+            lgfx::delay(5);   // a panel that was just powered answers after about 2 ms (measured on the E)
+            auto lcd_reset = [&](void)
+            { // LCD (and, on the Tough, touch) reset pulse. Commands are accepted 5 ms after release
+              // (datasheet); 10 ms keeps the touch controller check below no earlier than it used to be.
+              i2c_write_register8_array(probe_i2c_port, axp_i2c_addr, isAxp192 ? reg_data_axp192_reset : reg_data_axp2101_reset, axp_i2c_freq);
               lgfx::delay(1);
-            }
-            i2c_write_register8_array(axp_i2c_port, axp_i2c_addr, isAxp192 ? reg_data_axp192_second : reg_data_axp2101_second, axp_i2c_freq);
-            lgfx::delay(1);
+              i2c_write_register8_array(probe_i2c_port, axp_i2c_addr, isAxp192 ? reg_data_axp192_second : reg_data_axp2101_second, axp_i2c_freq);
+              lgfx::delay(10);
+            };
 
             {
               gpio::pin_backup_t backup_pins2[] = { GPIO_NUM_4, GPIO_NUM_5, GPIO_NUM_15, GPIO_NUM_18, GPIO_NUM_23, GPIO_NUM_38 };
@@ -1202,13 +1469,57 @@ namespace m5gfx
               _set_sd_spimode(bus_cfg.spi_host, GPIO_NUM_4);
 
               id = _read_panel_id(bus_spi, GPIO_NUM_5);
+              bool reset_done = false;
+              if ((id & 0xFF) != 0xE3 && use_reset)
+              { // A panel that does not answer as it is gets the reset first, as it always did.
+                lcd_reset();
+                reset_done = true;
+                id = _read_panel_id(bus_spi, GPIO_NUM_5);
+              }
               if ((id & 0xFF) == 0xE3)
               {   // ILI9342c
                 bus_cfg.freq_write = 40000000;
                 bus_cfg.freq_read  = 16000000;
                 bus_spi->config(bus_cfg);
 
-                auto p = new Panel_M5StackCore2();
+                lgfx::Panel_ILI9342* p;
+                {
+                  Panel_M5StackCore2 panel_probe;
+                  panel_probe.bus(bus_spi);
+                  std::uint32_t keys[4] = { 0, 0, 0, 0 };
+                  auto variant = _identify_ili9342(&panel_probe, keys, reset_done ? 120 : 1);
+                  if (use_reset && !reset_done)
+                  { // Reset the identified panel (and the Tough touch controller); the init sequence
+                    // is sent later without another reset. Keep probing until the panel answers its
+                    // keys again, so that the init sequence is not written while it reloads its
+                    // registers (up to 120 ms by the datasheet, about 6 ms measured on the E).
+                    // A panel already known to be an E is only asked for its own keys.
+                    lcd_reset();
+                    std::uint32_t keys_after[4] = { 0, 0, 0, 0 };
+                    auto after = _identify_ili9342(&panel_probe, keys_after, 120, variant != ili9342_variant_t::e);
+                    if (after != ili9342_variant_t::unknown)
+                    {
+                      variant = after;
+                      for (int i = 0; i < 4; ++i) { keys[i] = keys_after[i]; }
+                    }
+                  }
+                  _log_ili9342_variant(variant, keys);
+                  // Same LCD reset bit as lcd_reset() (reg_data_axp2101_reset on the AXP2101).
+                  const uint8_t rst_reg = isAxp192 ? 0x96 : 0x90;
+                  if (variant == ili9342_variant_t::e)
+                  {
+                    auto pe = new Panel_M5StackCore2E();
+                    pe->setResetReg(rst_reg);
+                    p = pe;
+                    _set_ili9342e_read(p, bus_cfg.freq_read);
+                  }
+                  else
+                  {
+                    auto pc = new Panel_M5StackCore2();
+                    pc->setResetReg(rst_reg);
+                    p = pc;
+                  }
+                }
                 p->bus(bus_spi);
                 _panel_last.reset(p);
 
@@ -1217,7 +1528,7 @@ namespace m5gfx
                 // ・Core2のTPがスリープしている場合は反応が得られない;
                 // ・ToughにGoPlus2を組み合わせると0x38に反応がある;
                 // 上記のことから、ここではToughのTP(0x2E)の有無によって判定する;
-                if ( ! lgfx::i2c::readRegister8(axp_i2c_port, 0x2E, 0, 400000).has_value()) // 0x2E:M5Tough TOUCH
+                if ( ! lgfx::i2c::readRegister8(probe_i2c_port, 0x2E, 0, 400000).has_value()) // 0x2E:M5Tough TOUCH
                 {
                   ESP_LOGI(LIBRARY_NAME, "[Autodetect] M5StackCore2");
                   board = board_t::board_M5StackCore2;
@@ -1274,6 +1585,8 @@ namespace m5gfx
                   p->touch(t);
                 }
 
+                // ボードが確定したので常用するハードウェアポートへ引き継ぐ (バックライトとタッチが使う)
+                probe.handover(axp_i2c_port);
                 goto init_clear;
               }
               bus_spi->release();
@@ -1281,7 +1594,7 @@ namespace m5gfx
             }
           }
         }
-        for (auto pin: backup_pins) { pin.restore(); }
+        probe.release();
       }
 
       if (board == 0 || board == board_t::board_M5Stack)
@@ -1446,8 +1759,8 @@ namespace m5gfx
         uint32_t i2c_result = _detect_i2c_device(i2c_sda, i2c_scl, i2c_addr_list);
 
         if (i2c_result == ~0u) {
-          lgfx::i2c::init(i2c_port, i2c_sda, i2c_scl);
-          auto chk_aw  = lgfx::i2c::readRegister8(i2c_port, aw9523_i2c_addr, 0x10, i2c_freq);
+          probe_i2c_t probe(i2c_sda, i2c_scl);
+          auto chk_aw  = lgfx::i2c::readRegister8(probe_i2c_port, aw9523_i2c_addr, 0x10, i2c_freq);
           if (chk_aw .has_value() && chk_aw .value() == 0x23)
           {
             auto result = lgfx::gpio::command(
@@ -1463,18 +1776,85 @@ namespace m5gfx
             );
             /// SPIバスのプルアップが効いていない場合はVBUS 5V出力を有効化する。
             /// (USBホストモジュール等、5Vが出ていないと信号線の電気を吸い込む組合せがあるため)
-            uint8_t reg0x02 = (result == 0) ? 0b00000111 : 0b00000101;
+            /// BUS_OUT_EN (P0 bit1) is set last, after a precharge (below); BOOST_EN goes on here.
+            uint8_t reg0x02 = 0b00000101;
             uint8_t reg0x03 = (result == 0) ? 0b10000011 : 0b00000011;
-            m5gfx::i2c::bitOn(i2c_port, aw9523_i2c_addr, 0x02, reg0x02); //port0 output ctrl
-            m5gfx::i2c::bitOn(i2c_port, aw9523_i2c_addr, 0x03, reg0x03); //port1 output ctrl
-            m5gfx::i2c::writeRegister8(i2c_port, aw9523_i2c_addr, 0x04, 0b00011000);  // CONFIG_P0
-            m5gfx::i2c::writeRegister8(i2c_port, aw9523_i2c_addr, 0x05, 0b00001100);  // CONFIG_P1
-            m5gfx::i2c::writeRegister8(i2c_port, aw9523_i2c_addr, 0x11, 0b00010000);  // GCR P0 port is Push-Pull mode.
-            m5gfx::i2c::writeRegister8(i2c_port, aw9523_i2c_addr, 0x12, 0b11111111);  // LEDMODE_P0
-            m5gfx::i2c::writeRegister8(i2c_port, aw9523_i2c_addr, 0x13, 0b11111111);  // LEDMODE_P1
-            m5gfx::i2c::writeRegister8(i2c_port, axp_i2c_addr, 0x90, 0xBF); // LDOS ON/OFF control 0
-            m5gfx::i2c::writeRegister8(i2c_port, axp_i2c_addr, 0x94, 33 - 5); // ALDO3 set to 3.3v // for GC0308 Camera
-            m5gfx::i2c::writeRegister8(i2c_port, axp_i2c_addr, 0x95, 33 - 5); // ALDO4 set to 3.3v // for TF card slot
+            m5gfx::i2c::bitOn(probe_i2c_port, aw9523_i2c_addr, 0x02, reg0x02); //port0 output ctrl
+            m5gfx::i2c::bitOn(probe_i2c_port, aw9523_i2c_addr, 0x03, reg0x03); //port1 output ctrl
+            m5gfx::i2c::writeRegister8(probe_i2c_port, aw9523_i2c_addr, 0x04, 0b00011000);  // CONFIG_P0
+            m5gfx::i2c::writeRegister8(probe_i2c_port, aw9523_i2c_addr, 0x05, 0b00001100);  // CONFIG_P1
+            m5gfx::i2c::writeRegister8(probe_i2c_port, aw9523_i2c_addr, 0x11, 0b00010000);  // GCR P0 port is Push-Pull mode.
+            m5gfx::i2c::writeRegister8(probe_i2c_port, aw9523_i2c_addr, 0x12, 0b11111111);  // LEDMODE_P0
+            m5gfx::i2c::writeRegister8(probe_i2c_port, aw9523_i2c_addr, 0x13, 0b11111111);  // LEDMODE_P1
+            // A DCDC dip below 85% (inrush on a weak USB supply) makes the AXP2101 power itself off,
+            // and it stays off; let the SoC brown out and restart instead. OVP (bit 5) stays enabled.
+            m5gfx::i2c::bitOff(probe_i2c_port, axp_i2c_addr, 0x23, 0x1F); // DCDC1-5 UVP power-off disable
+            if (result == 0)
+            {
+              // Enabling BUS_OUT_EN into an empty BUS_OUT can pull the AXP2101 DCDC under its
+              // threshold on a weak USB supply and power the board off. Precharge it with pulses
+              // of growing on-time first: the same sequence as M5Unified's setExtOutput(), including
+              // its 100 kHz bus, since the on-time is one register write plus i * 16 us. Failing to
+              // enable BUS_OUT_EN does not fail detection; M5Unified's setExtOutput() enables it
+              // later with the same precharge. The final on write is verified: a precharged BUS_OUT
+              // left with BUS_OUT_EN off latches to VBUS and blocks later enables.
+              const char* failed = [&]() -> const char*
+              {
+                constexpr uint8_t port0_reg = 0x02;
+                constexpr uint8_t bus_en = 0x02;
+                constexpr uint32_t freq = 100000;
+                const auto port0 = lgfx::i2c::readRegister8(probe_i2c_port, aw9523_i2c_addr, port0_reg, freq);
+                if (!port0.has_value()) { return "read failed"; }
+                if (port0.value() & bus_en) { return nullptr; }
+                const uint8_t p0_off = port0.value();
+                enum class off_state_t { unknown, off, on };
+                const auto confirm_off = [&]()
+                {
+                  bool read_ok = false;
+                  for (int retry = 0; retry < 3; ++retry)
+                  {
+                    lgfx::i2c::writeRegister8(probe_i2c_port, aw9523_i2c_addr, port0_reg, p0_off, 0, freq);
+                    const auto read = lgfx::i2c::readRegister8(probe_i2c_port, aw9523_i2c_addr, port0_reg, freq);
+                    read_ok = read.has_value();
+                    if (read_ok && !(read.value() & bus_en)) { return off_state_t::off; }
+                  }
+                  return read_ok ? off_state_t::on : off_state_t::unknown;
+                };
+                for (uint32_t i = 0; i < 8; ++i)
+                {
+                  if (!lgfx::i2c::writeRegister8(probe_i2c_port, aw9523_i2c_addr, port0_reg, p0_off | bus_en, 0, freq).has_value())
+                  {
+                    const auto state = confirm_off();
+                    if (state == off_state_t::on) { break; }
+                    return state == off_state_t::off ? "precharge write failed" : "precharge read failed";
+                  }
+                  lgfx::delayMicroseconds(i * 16);
+                  if (!lgfx::i2c::writeRegister8(probe_i2c_port, aw9523_i2c_addr, port0_reg, p0_off, 0, freq).has_value())
+                  {
+                    const auto state = confirm_off();
+                    if (state == off_state_t::unknown) { return "precharge read failed"; }
+                    if (state == off_state_t::on) { break; }
+                  }
+                  lgfx::delayMicroseconds(1000);
+                }
+                for (int retry = 0; retry < 3; ++retry)
+                {
+                  if (lgfx::i2c::writeRegister8(probe_i2c_port, aw9523_i2c_addr, port0_reg, p0_off | bus_en, 0, freq).has_value()
+                   && lgfx::i2c::readRegister8(probe_i2c_port, aw9523_i2c_addr, port0_reg, freq).value_or(0) == (p0_off | bus_en))
+                  {
+                    return nullptr;
+                  }
+                }
+                return "final write failed";
+              }();
+              if (failed != nullptr)
+              {
+                ESP_LOGW(LIBRARY_NAME, "[Autodetect] CoreS3 BUS_OUT_EN not enabled: %s", failed);
+              }
+            }
+            m5gfx::i2c::writeRegister8(probe_i2c_port, axp_i2c_addr, 0x90, 0xBF); // LDOS ON/OFF control 0
+            m5gfx::i2c::writeRegister8(probe_i2c_port, axp_i2c_addr, 0x94, 33 - 5); // ALDO3 set to 3.3v // for GC0308 Camera
+            m5gfx::i2c::writeRegister8(probe_i2c_port, axp_i2c_addr, 0x95, 33 - 5); // ALDO4 set to 3.3v // for TF card slot
 
             bus_cfg.pin_mosi = GPIO_NUM_37;
             bus_cfg.pin_miso = GPIO_NUM_35;
@@ -1491,6 +1871,8 @@ namespace m5gfx
             if ((id & 0xFF) == 0xE3)
             {  //  check panel (ILI9342)
               board = board_t::board_M5StackCoreS3;
+              // ボードが確定したので常用するハードウェアポートへ引き継ぐ (バックライトとタッチが使う)
+              probe.handover(i2c_port);
               // Camera GC0308 check (not found == M5StackCoreS3SE)
               auto chk_gc  = lgfx::i2c::readRegister8(i2c_port, gc0308_i2c_addr, 0x00, i2c_freq);
               if (chk_gc.has_value() && chk_gc.value() == 0x9b) {
@@ -1510,7 +1892,24 @@ namespace m5gfx
               bus_cfg.freq_write = 40000000;
               bus_cfg.freq_read  = 16000000;
               bus_spi->config(bus_cfg);
-              auto p = new Panel_M5StackCoreS3();
+              lgfx::Panel_ILI9342* p;
+              {
+                Panel_M5StackCoreS3 panel_probe;
+                panel_probe.bus(bus_spi);
+                std::uint32_t keys[4] = { 0, 0, 0, 0 };
+                auto variant = _identify_ili9342(&panel_probe, keys, 1);   // no LCD reset on this board: one repeat
+                _log_ili9342_variant(variant, keys);
+                if (variant == ili9342_variant_t::e)
+                {
+                  p = new Panel_M5StackCoreS3E();
+                  _set_ili9342e_read(p, bus_cfg.freq_read);
+                  // The ILI9342E supports GRAM reads with the dummy clocks set above.
+                }
+                else
+                {
+                  p = new Panel_M5StackCoreS3();
+                }
+              }
               p->bus(bus_spi);
               _panel_last.reset(p);
 
@@ -1528,8 +1927,8 @@ namespace m5gfx
             lgfx::pinMode(GPIO_NUM_4, lgfx::pin_mode_t::input); // TF card CS
             lgfx::pinMode(GPIO_NUM_3, lgfx::pin_mode_t::input); // LCD CS
           }
+          probe.release();
         }
-        lgfx::i2c::release(i2c_port);
       }
 
       if (board == 0 || board == board_t::board_M5Dial)
@@ -1619,8 +2018,10 @@ namespace m5gfx
         const bool is_papermono = (i2c_result & ~1u) == ~0b0011u; // no CST820, with NFC == PaperMono,PaperMono Pro
         if (is_stopwatch || is_papermono) {
           gpio::pin_backup_t backup_pins[] = { GPIO_NUM_47, GPIO_NUM_48 };
-          lgfx::i2c::init(i2c_port, stopwatch_i2c_sda, stopwatch_i2c_scl);
-          if (_check_m5pm1(i2c_port) && _check_m5ioe1(i2c_port)) {
+          probe_i2c_t probe(stopwatch_i2c_sda, stopwatch_i2c_scl);
+          if (_check_m5pm1(probe_i2c_port) && _check_m5ioe1(probe_i2c_port)) {
+            // ボードが確定したので常用するハードウェアポートへ引き継ぐ
+            probe.handover(i2c_port);
             // reg: 0x09(I2C_CFG) - Set to 0x00 to disable I2C idle sleep mode.
             // PMIC is always-on powered, and with battery power, shutdown doesn't reset the chip.
             // This register may have been modified elsewhere, causing PMIC communication issues.
@@ -1637,11 +2038,14 @@ namespace m5gfx
               board = board_t::board_M5StopWatch;
               ESP_LOGI(LIBRARY_NAME, "[Autodetect] board_M5StopWatch");
 
-#if !(defined(CONFIG_ESP32S3_SPIRAM_SUPPORT))
-              ESP_LOGE(LIBRARY_NAME, "M5StopWatch need OPI-PSRAM enabled");
-#elif !defined (CONFIG_SPIRAM_MODE_OCT)
-              ESP_LOGE(LIBRARY_NAME, "M5StopWatch need OPI-PSRAM enabled");
-#else
+              // Panel_CO5300 supports direct drawing; the optional PSRAM frame
+              // buffer (initPanelFb) may fail to allocate and is not required,
+              // so no PSRAM requirement applies here (unlike the EPD boards).
+#if !(defined(CONFIG_ESP32S3_SPIRAM_SUPPORT)) || !defined (CONFIG_SPIRAM_MODE_OCT)
+              // Without the frame buffer, drawing whose origin is at an odd
+              // coordinate may render incorrectly (this affects e.g. text glyphs).
+              ESP_LOGW(LIBRARY_NAME, "M5StopWatch: OPI-PSRAM is disabled; the display falls back to direct drawing, which may render incorrectly when the drawing origin is at an odd coordinate. Enable OPI-PSRAM for correct rendering.");
+#endif
 
               // GPIO39:OLED CS Pin
               lgfx::pinMode(GPIO_NUM_39, lgfx::pin_mode_t::output);
@@ -1732,7 +2136,6 @@ namespace m5gfx
               }
 
               goto init_clear;
-#endif
             }
 
             if (is_papermono) {
@@ -1741,8 +2144,14 @@ namespace m5gfx
 
 #if !(defined(CONFIG_ESP32S3_SPIRAM_SUPPORT))
               ESP_LOGE(LIBRARY_NAME, "M5PaperMono need OPI-PSRAM enabled");
+              _panel_last.reset();
+              _touch_last.reset();
+              goto init_clear; // keep the board identification; the display stays unavailable
 #elif !defined (CONFIG_SPIRAM_MODE_OCT)
               ESP_LOGE(LIBRARY_NAME, "M5PaperMono need OPI-PSRAM enabled");
+              _panel_last.reset();
+              _touch_last.reset();
+              goto init_clear; // keep the board identification; the display stays unavailable
 #else
 
               // GPIO16:EINK CS Pin
@@ -1757,9 +2166,9 @@ namespace m5gfx
               lgfx::i2c::bitOn( i2c_port, m5ioe1_i2c_addr, 0x03, 0b00110100, m5ioe1_i2c_freq);  // Set pin io5,6 mode: output
               lgfx::i2c::bitOn( i2c_port, m5ioe1_i2c_addr, 0x04, 0b00110000, m5ioe1_i2c_freq);  // Set pin io13,14 mode: output
               lgfx::i2c::bitOn( i2c_port, m5ioe1_i2c_addr, 0x05, 0b00000100, m5ioe1_i2c_freq);  // Set HIGH io3
-              lgfx::i2c::bitOn( i2c_port, m5ioe1_i2c_addr, 0x06, 0b00110000, m5ioe1_i2c_freq);  // Set HIGH io13,14
+              lgfx::i2c::bitOn( i2c_port, m5ioe1_i2c_addr, 0x06, 0b00110000, m5ioe1_i2c_freq);  // Set LOW io11, HIGH io13,14
               lgfx::i2c::bitOff(i2c_port, m5ioe1_i2c_addr, 0x13, 0b00110100, m5ioe1_i2c_freq);  // Set pin io3,5,6 drv: push-pull
-              lgfx::i2c::bitOff(i2c_port, m5ioe1_i2c_addr, 0x14, 0b00110000, m5ioe1_i2c_freq);  // Set pin io13,14 drv: push-pull
+              lgfx::i2c::bitOff(i2c_port, m5ioe1_i2c_addr, 0x14, 0b00110100, m5ioe1_i2c_freq);  // Set pin io11,13,14 drv: push-pull
 
               // reset EINK + TP
               lgfx::i2c::bitOff(i2c_port, m5ioe1_i2c_addr, 0x05, 0b00110000, m5ioe1_i2c_freq);  // Set LOW gpio5,6
@@ -1825,7 +2234,99 @@ namespace m5gfx
 #endif
             }
           }
-          lgfx::i2c::release(i2c_port);
+          probe.release();
+          bus_spi->release();
+          for (auto pin: backup_pins) { pin.restore(); }
+        }
+      }
+
+      if (board == 0 || board == board_t::board_M5ChainCaptain)
+      {
+        static constexpr uint8_t chain_captain_i2c_addr_list[] = {
+          0x32u, // RX8130
+          0x4Fu, // M5IOE1
+          0x68u, // BMI270
+          0x6Eu, // M5PM1
+          0u
+        };
+        uint32_t i2c_result = _detect_i2c_device(chain_captain_i2c_sda, chain_captain_i2c_scl, chain_captain_i2c_addr_list);
+
+        if (i2c_result == ~0u) {
+          gpio::pin_backup_t backup_pins[] = { GPIO_NUM_2, GPIO_NUM_3, GPIO_NUM_15, GPIO_NUM_16, GPIO_NUM_45, GPIO_NUM_46 };
+          probe_i2c_t probe(chain_captain_i2c_sda, chain_captain_i2c_scl);
+          if (_check_m5pm1(probe_i2c_port) && _check_m5ioe1(probe_i2c_port)) {
+            board = board_t::board_M5ChainCaptain;
+            ESP_LOGI(LIBRARY_NAME, "[Autodetect] board_M5ChainCaptain");
+            // ボードが確定したので常用するハードウェアポートへ引き継ぐ
+            probe.handover(i2c_port);
+
+#if !(defined(CONFIG_ESP32S3_SPIRAM_SUPPORT))
+            ESP_LOGE(LIBRARY_NAME, "M5ChainCaptain needs OPI-PSRAM enabled");
+            _panel_last.reset();
+            _touch_last.reset();
+            goto init_clear; // keep the board identification; the display stays unavailable
+#elif !defined (CONFIG_SPIRAM_MODE_OCT)
+            ESP_LOGE(LIBRARY_NAME, "M5ChainCaptain needs OPI-PSRAM enabled");
+            _panel_last.reset();
+            _touch_last.reset();
+            goto init_clear; // keep the board identification; the display stays unavailable
+#else
+            // M5PM1 and M5IOE1 may retain their idle-sleep settings across battery-powered shutdown.
+            lgfx::i2c::writeRegister8(i2c_port, m5pm1_i2c_addr, 0x09, 0x00, 0, m5pm1_i2c_freq);
+            lgfx::i2c::writeRegister8(i2c_port, m5pm1_i2c_addr, 0x0A, 0x00, 0, m5pm1_i2c_freq);
+            lgfx::i2c::writeRegister8(i2c_port, m5ioe1_i2c_addr, 0x23, 0x00, 0, m5ioe1_i2c_freq);
+
+            // IO12: LCD power, IO1: LCD reset.
+            lgfx::i2c::bitOff(i2c_port, m5ioe1_i2c_addr, 0x14, 1u << 3, m5ioe1_i2c_freq);
+            lgfx::i2c::bitOn( i2c_port, m5ioe1_i2c_addr, 0x04, 1u << 3, m5ioe1_i2c_freq);
+            lgfx::i2c::bitOn( i2c_port, m5ioe1_i2c_addr, 0x06, 1u << 3, m5ioe1_i2c_freq);
+            lgfx::i2c::bitOff(i2c_port, m5ioe1_i2c_addr, 0x13, 1u << 0, m5ioe1_i2c_freq);
+            lgfx::i2c::bitOn( i2c_port, m5ioe1_i2c_addr, 0x03, 1u << 0, m5ioe1_i2c_freq);
+            if (use_reset) {
+              lgfx::i2c::bitOff(i2c_port, m5ioe1_i2c_addr, 0x05, 1u << 0, m5ioe1_i2c_freq);
+              lgfx::delay(10);
+            }
+            lgfx::i2c::bitOn(i2c_port, m5ioe1_i2c_addr, 0x05, 1u << 0, m5ioe1_i2c_freq);
+            lgfx::delay(20);
+
+            bus_cfg.pin_mosi = GPIO_NUM_16;
+            bus_cfg.pin_miso = GPIO_NUM_NC;
+            bus_cfg.pin_sclk = GPIO_NUM_15;
+            bus_cfg.pin_dc   = GPIO_NUM_46;
+            bus_cfg.spi_mode = 0;
+            bus_cfg.spi_3wire = true;
+            bus_cfg.spi_host = SPI2_HOST;
+            bus_cfg.freq_write = 40000000;
+            bus_cfg.freq_read  = 16000000;
+            bus_spi->config(bus_cfg);
+            bus_spi->init();
+
+            auto p = new Panel_JD9853();
+            p->bus(bus_spi);
+            {
+              auto cfg = p->config();
+              cfg.pin_cs = GPIO_NUM_45;
+              cfg.pin_rst = GPIO_NUM_NC;
+              cfg.memory_width = 240;
+              // Chain Captain uses a 240-line window at y=80 in a 320-line GRAM.
+              cfg.memory_height = 320;
+              cfg.panel_width = 240;
+              cfg.panel_height = 240;
+              cfg.offset_x = 0;
+              cfg.offset_y = 0;
+              cfg.offset_rotation = 2;
+              cfg.readable = false;
+              cfg.rgb_order = true;
+              cfg.bus_shared = false;
+              p->config(cfg);
+              p->setRotation(0);
+            }
+            _panel_last.reset(p);
+            _set_backlight(new Light_M5ChainCaptain());
+            goto init_clear;
+#endif
+          }
+          probe.release();
           bus_spi->release();
           for (auto pin: backup_pins) { pin.restore(); }
         }
@@ -1844,15 +2345,23 @@ namespace m5gfx
 
         if (i2c_result == ~0u) {
           gpio::pin_backup_t backup_pins[] = { GPIO_NUM_2, GPIO_NUM_3, GPIO_NUM_11, GPIO_NUM_12, GPIO_NUM_13, GPIO_NUM_14, GPIO_NUM_15, GPIO_NUM_43, GPIO_NUM_44, GPIO_NUM_47 };
-          lgfx::i2c::init(i2c_port, papercolor_i2c_sda, papercolor_i2c_scl);
-          if (_check_m5pm1(i2c_port)) {
+          probe_i2c_t probe(papercolor_i2c_sda, papercolor_i2c_scl);
+          if (_check_m5pm1(probe_i2c_port)) {
             board = board_t::board_M5PaperColor;
             ESP_LOGI(LIBRARY_NAME, "[Autodetect] board_M5PaperColor");
+            // ボードが確定したので常用するハードウェアポートへ引き継ぐ
+            probe.handover(i2c_port);
 
 #if !(defined(CONFIG_ESP32S3_SPIRAM_SUPPORT))
               ESP_LOGE(LIBRARY_NAME, "M5PaperColor need OPI-PSRAM enabled");
+              _panel_last.reset();
+              _touch_last.reset();
+              goto init_clear; // keep the board identification; the display stays unavailable
 #elif !defined (CONFIG_SPIRAM_MODE_OCT)
               ESP_LOGE(LIBRARY_NAME, "M5PaperColor need OPI-PSRAM enabled");
+              _panel_last.reset();
+              _touch_last.reset();
+              goto init_clear; // keep the board identification; the display stays unavailable
 #else
             // Disable watchdog (WDT_CNT=0 disables)
             lgfx::i2c::writeRegister8(i2c_port, m5pm1_i2c_addr, 0x0A, 0x00, 0x00, m5pm1_i2c_freq);
@@ -1908,128 +2417,158 @@ namespace m5gfx
             goto init_clear;
 #endif
           }
-          lgfx::i2c::release(i2c_port);
+          probe.release();
           bus_spi->release();
           for (auto pin: backup_pins) { pin.restore(); }
         }
       }
 
-      if (board == 0 || board == board_t::board_M5PaperS3)
+      if (board == 0 || board == board_t::board_M5PaperS3 || board == board_t::board_M5PaperDIY)
       {
-        static constexpr int_fast16_t papers3_i2c_sda = GPIO_NUM_41;
-        static constexpr int_fast16_t papers3_i2c_scl = GPIO_NUM_42;
+        static constexpr int_fast16_t paper_i2c_sda = GPIO_NUM_41;
+        static constexpr int_fast16_t paper_i2c_scl = GPIO_NUM_42;
         static constexpr const uint8_t gt911_i2c_addr[] = { 0x14, 0x5D };
-        gpio::pin_backup_t backup_pins[] = { papers3_i2c_sda, papers3_i2c_scl };
+        gpio::pin_backup_t backup_pins[] = { paper_i2c_sda, paper_i2c_scl };
         auto result = lgfx::gpio::command(
           (const uint8_t[]) {
-          lgfx::gpio::command_mode_output        , papers3_i2c_scl,
-          lgfx::gpio::command_write_low          , papers3_i2c_scl,
-          lgfx::gpio::command_mode_output        , papers3_i2c_sda,
-          lgfx::gpio::command_write_low          , papers3_i2c_sda,
-          lgfx::gpio::command_write_high         , papers3_i2c_scl,
-          lgfx::gpio::command_write_high         , papers3_i2c_sda,
-          lgfx::gpio::command_mode_input_pulldown, papers3_i2c_scl,
-          lgfx::gpio::command_mode_input_pulldown, papers3_i2c_sda,
+          lgfx::gpio::command_mode_output        , paper_i2c_scl,
+          lgfx::gpio::command_write_low          , paper_i2c_scl,
+          lgfx::gpio::command_mode_output        , paper_i2c_sda,
+          lgfx::gpio::command_write_low          , paper_i2c_sda,
+          lgfx::gpio::command_write_high         , paper_i2c_scl,
+          lgfx::gpio::command_write_high         , paper_i2c_sda,
+          lgfx::gpio::command_mode_input_pulldown, paper_i2c_scl,
+          lgfx::gpio::command_mode_input_pulldown, paper_i2c_sda,
           lgfx::gpio::command_delay              , 1,
-          lgfx::gpio::command_read               , papers3_i2c_scl,
-          lgfx::gpio::command_read               , papers3_i2c_sda,
+          lgfx::gpio::command_read               , paper_i2c_scl,
+          lgfx::gpio::command_read               , paper_i2c_sda,
           lgfx::gpio::command_end
           }
         );
         // Check G41,G42 HIGH
         if (result == 0x03) {
-          lgfx::i2c::init(i2c_port, papers3_i2c_sda, papers3_i2c_scl);
-          {
-            bool gt911_found = false;
+          probe_i2c_t probe(backup_pins[0], backup_pins[1]); // SDA, SCL の復元先はプルアップ試験の前
+          bool paperdiy_found = false;
+          bool gt911_found = false;
+          if (board != board_t::board_M5PaperS3) {
+            paperdiy_found = _check_m5pm1(probe_i2c_port);
+          }
+          if (!paperdiy_found && board != board_t::board_M5PaperDIY) {
             for (auto addr: gt911_i2c_addr) {
-              if (lgfx::i2c::beginTransaction(i2c_port, addr, 400000).has_value()) {
-                gt911_found = lgfx::i2c::endTransaction(i2c_port).has_value();
+              if (lgfx::i2c::beginTransaction(probe_i2c_port, addr, 400000).has_value()) {
+                gt911_found = lgfx::i2c::endTransaction(probe_i2c_port).has_value();
                 if (gt911_found) {
                   break;
                 }
               }
             }
-            if (gt911_found) {
+          }
+          if (paperdiy_found || gt911_found) {
+            if (paperdiy_found) {
+              board = board_t::board_M5PaperDIY;
+              ESP_LOGI(LIBRARY_NAME, "[Autodetect] board_M5PaperDIY");
+
+              // M5PM1 GPIO2 drives EPD_PWR on PaperDIY.
+              lgfx::i2c::writeRegister8(probe_i2c_port, m5pm1_i2c_addr, 0x09, 0x00, 0, m5pm1_i2c_freq);
+              lgfx::i2c::writeRegister8(probe_i2c_port, m5pm1_i2c_addr, 0x0A, 0x00, 0, m5pm1_i2c_freq);
+              lgfx::i2c::bitOff(probe_i2c_port, m5pm1_i2c_addr, 0x16, 0b11 << (2 * 2), m5pm1_i2c_freq);
+              lgfx::i2c::bitOn (probe_i2c_port, m5pm1_i2c_addr, 0x10, 1 << 2, m5pm1_i2c_freq);
+              lgfx::i2c::bitOff(probe_i2c_port, m5pm1_i2c_addr, 0x13, 1 << 2, m5pm1_i2c_freq);
+              lgfx::i2c::bitOn (probe_i2c_port, m5pm1_i2c_addr, 0x11, 1 << 2, m5pm1_i2c_freq);
+              lgfx::delay(10);
+            } else {
               board = board_t::board_M5PaperS3;
               ESP_LOGI(LIBRARY_NAME, "[Autodetect] board_M5PaperS3");
               // PWROFF_PULSE_PIN
               lgfx::pinMode(GPIO_NUM_44, lgfx::pin_mode_t::output);
               lgfx::gpio_lo(GPIO_NUM_44);
+            }
+            if (gt911_found) {
+              // ボードが確定したので常用するハードウェアポートへ引き継ぐ (タッチが使う。PaperDIY には無い)
+              probe.handover(i2c_port);
+            } else {
+              probe.release();
+            }
 
 #if !(defined(CONFIG_ESP32S3_SPIRAM_SUPPORT))
-              ESP_LOGE(LIBRARY_NAME, "M5PaperS3 need OPI-PSRAM enabled");
+            ESP_LOGE(LIBRARY_NAME, "%s need OPI-PSRAM enabled", board == board_t::board_M5PaperDIY ? "M5PaperDIY" : "M5PaperS3");
+            _panel_last.reset();
+            _touch_last.reset();
+            goto init_clear; // keep the board identification; the display stays unavailable
 #elif !defined (CONFIG_SPIRAM_MODE_OCT)
-              ESP_LOGE(LIBRARY_NAME, "M5PaperS3 need OPI-PSRAM enabled");
+            ESP_LOGE(LIBRARY_NAME, "%s need OPI-PSRAM enabled", board == board_t::board_M5PaperDIY ? "M5PaperDIY" : "M5PaperS3");
+            _panel_last.reset();
+            _touch_last.reset();
+            goto init_clear; // keep the board identification; the display stays unavailable
 #else
-              auto bus_epd = new Bus_EPD();
-              _bus_last.reset(bus_epd);
-              auto p = new lgfx::Panel_EPD();
-              _panel_last.reset(p);
+            auto bus_epd = new Bus_EPD();
+            _bus_last.reset(bus_epd);
+            auto p = new lgfx::Panel_EPD();
+            _panel_last.reset(p);
 
-              {
-                auto bus_cfg = bus_epd->config();
-                bus_cfg.bus_speed = 16000000;
-                bus_cfg.pin_data[0] = GPIO_NUM_6;
-                bus_cfg.pin_data[1] = GPIO_NUM_14;
-                bus_cfg.pin_data[2] = GPIO_NUM_7;
-                bus_cfg.pin_data[3] = GPIO_NUM_12;
-                bus_cfg.pin_data[4] = GPIO_NUM_9;
-                bus_cfg.pin_data[5] = GPIO_NUM_11;
-                bus_cfg.pin_data[6] = GPIO_NUM_8;
-                bus_cfg.pin_data[7] = GPIO_NUM_10;
-                bus_cfg.pin_pwr = GPIO_NUM_46;
-                bus_cfg.pin_spv = GPIO_NUM_17;
-                bus_cfg.pin_ckv = GPIO_NUM_18;
-                bus_cfg.pin_sph = GPIO_NUM_13;
-                bus_cfg.pin_oe = GPIO_NUM_45;
-                bus_cfg.pin_le = GPIO_NUM_15;
-                bus_cfg.pin_cl = GPIO_NUM_16;
-                bus_cfg.bus_width = 8;
-                bus_epd->config(bus_cfg);
-                p->setBus(bus_epd);
-              }
-              {
-                auto cfg_detail = p->config_detail();
-                cfg_detail.line_padding = 8;
-                p->config_detail(cfg_detail);
-              }
-              {
-                auto cfg = p->config();
-                cfg.memory_width = 960;
-                cfg.panel_width = 960;
-                cfg.memory_height = 540;
-                cfg.panel_height = 540;
-                cfg.offset_rotation = 3;
-                cfg.offset_x = 0;
-                cfg.offset_y = 0;
-                cfg.bus_shared = false;
-                p->config(cfg);
-              }
-
-              {
-                auto t = new lgfx::Touch_GT911();
-                _touch_last.reset(t);
-                auto cfg = t->config();
-                cfg.pin_int = GPIO_NUM_48;
-                cfg.pin_sda = GPIO_NUM_41;
-                cfg.pin_scl = GPIO_NUM_42;
-                cfg.freq = 400000;
-                cfg.i2c_port = I2C_NUM_1;
-                cfg.x_min = 0;
-                cfg.x_max = 539;
-                cfg.y_min = 0;
-                cfg.y_max = 959;
-                cfg.offset_rotation = 1;
-                cfg.bus_shared = false;
-                t->config(cfg);
-                _panel_last->touch(t);
-                p->touch(t);
-              }
-              goto init_clear;
-#endif
+            {
+              auto bus_cfg = bus_epd->config();
+              bus_cfg.bus_speed = 16000000;
+              bus_cfg.pin_data[0] = GPIO_NUM_6;
+              bus_cfg.pin_data[1] = GPIO_NUM_14;
+              bus_cfg.pin_data[2] = GPIO_NUM_7;
+              bus_cfg.pin_data[3] = GPIO_NUM_12;
+              bus_cfg.pin_data[4] = GPIO_NUM_9;
+              bus_cfg.pin_data[5] = GPIO_NUM_11;
+              bus_cfg.pin_data[6] = GPIO_NUM_8;
+              bus_cfg.pin_data[7] = GPIO_NUM_10;
+              bus_cfg.pin_pwr = GPIO_NUM_46;
+              bus_cfg.pin_spv = GPIO_NUM_17;
+              bus_cfg.pin_ckv = GPIO_NUM_18;
+              bus_cfg.pin_sph = GPIO_NUM_13;
+              bus_cfg.pin_oe = GPIO_NUM_45;
+              bus_cfg.pin_le = GPIO_NUM_15;
+              bus_cfg.pin_cl = GPIO_NUM_16;
+              bus_cfg.bus_width = 8;
+              bus_epd->config(bus_cfg);
+              p->setBus(bus_epd);
             }
+            {
+              auto cfg_detail = p->config_detail();
+              cfg_detail.line_padding = 8;
+              p->config_detail(cfg_detail);
+            }
+            {
+              auto cfg = p->config();
+              cfg.memory_width = 960;
+              cfg.panel_width = 960;
+              cfg.memory_height = 540;
+              cfg.panel_height = 540;
+              cfg.offset_rotation = 3;
+              cfg.offset_x = 0;
+              cfg.offset_y = 0;
+              cfg.bus_shared = false;
+              p->config(cfg);
+            }
+
+            if (board == board_t::board_M5PaperS3) {
+              auto t = new lgfx::Touch_GT911();
+              _touch_last.reset(t);
+              auto cfg = t->config();
+              cfg.pin_int = GPIO_NUM_48;
+              cfg.pin_sda = GPIO_NUM_41;
+              cfg.pin_scl = GPIO_NUM_42;
+              cfg.freq = 400000;
+              cfg.i2c_port = I2C_NUM_1;
+              cfg.x_min = 0;
+              cfg.x_max = 539;
+              cfg.y_min = 0;
+              cfg.y_max = 959;
+              cfg.offset_rotation = 1;
+              cfg.bus_shared = false;
+              t->config(cfg);
+              _panel_last->touch(t);
+              p->touch(t);
+            }
+            goto init_clear;
+#endif
           }
-          lgfx::i2c::release(i2c_port);
+          probe.release();
         }
         for (auto &bup : backup_pins) { bup.restore(); }
       }
@@ -2198,10 +2737,12 @@ The usage of each pin is as follows.
           for (auto &bup : backup_pins2) { bup.restore(); }
           if ((result & 3) == 3) {
             m5gfx::i2c::i2c_temporary_switcher_t backup_i2c_setting(1, GPIO_NUM_5, GPIO_NUM_6);
-            result = (m5gfx::i2c::transactionWrite(1, 0x40, nullptr, 0).has_value()
-                    && m5gfx::i2c::transactionWrite(1, 0x41, nullptr, 0).has_value());
+            // Keep the probe result out of `result`; the CardputerADV check below
+            // still needs the G8/G9 bits of the GPIO read.
+            bool is_vameter = (m5gfx::i2c::transactionWrite(1, 0x40, nullptr, 0).has_value()
+                            && m5gfx::i2c::transactionWrite(1, 0x41, nullptr, 0).has_value());
             backup_i2c_setting.restore();
-            if (result) {
+            if (is_vameter) {
               board = board_t::board_M5VAMeter;
             }
           }
@@ -2377,6 +2918,24 @@ The usage of each pin is as follows.
         bool is_st7735 = ((id & 0xFFFF) == 0x7683 || (id & 0xFFFF) == 0x897C);
         bool is_gc9107 = (id & 0xFFFFFF) == 0x079100;
 //      ESP_LOGI(LIBRARY_NAME, "[Autodetect] panel_id: 0x%08x", id);
+        if (!is_st7735 && !is_gc9107)
+        { // Some GC9107 batches return a valid ID only at low clock rates;
+          // re-probe slowly before giving up.
+          // (ST7735 does not answer at this rate, but a healthy one has
+          //  already been caught by the first probe above.)
+          bus_spi->release();
+          bus_cfg.freq_write = 100000;
+          bus_cfg.freq_read  = 100000;
+          bus_spi->config(bus_cfg);
+          bus_spi->init();
+          id = _read_panel_id(bus_spi, GPIO_NUM_14);
+          // restore the probe speed in bus_cfg: later board probes reuse it
+          // without setting the frequency themselves.
+          bus_cfg.freq_write = 8000000;
+          bus_cfg.freq_read  = 8000000;
+          is_st7735 = ((id & 0xFFFF) == 0x7683 || (id & 0xFFFF) == 0x897C);
+          is_gc9107 = (id & 0xFFFFFF) == 0x079100;
+        }
         if (is_st7735 || is_gc9107)
         {
           board = board_t::board_M5AtomS3R;
@@ -2446,11 +3005,13 @@ The usage of each pin is as follows.
           }
         );
         if (result == 0x03) { // scl & sda pull-up
-          lgfx::i2c::init(I2C_NUM_1, GPIO_NUM_47, GPIO_NUM_48); // SDA, SCL
-          auto chk_pm1 = lgfx::i2c::readRegister8(I2C_NUM_1, m5pm1_i2c_addr, 0x00, m5pm1_i2c_freq); // Try to read M5PM1 device id
+          probe_i2c_t probe(backup_pins[5], backup_pins[6]); // SDA=G47, SCL=G48。復元先はプルアップ試験の前
+          auto chk_pm1 = lgfx::i2c::readRegister8(probe_i2c_port, m5pm1_i2c_addr, 0x00, m5pm1_i2c_freq); // Try to read M5PM1 device id
           if (chk_pm1.has_value()) {
             ESP_LOGI(LIBRARY_NAME, "[Autodetect] board_M5StickS3");
-            board = board_t::board_M5StickS3;     
+            board = board_t::board_M5StickS3;
+            // ボードが確定したので常用するハードウェアポートへ引き継ぐ
+            probe.handover(I2C_NUM_1);
 
             // PM1_G2 -- L3B Enable, LCD Power On (M5Stack PM1 G2)
             lgfx::i2c::bitOff(I2C_NUM_1, m5pm1_i2c_addr, 0x16, 1 << 2, m5pm1_i2c_freq); // Set pin gpio2 as gpio function
@@ -2501,7 +3062,7 @@ The usage of each pin is as follows.
             _set_pwm_backlight(GPIO_NUM_38, 7, 256, false, 16);
             goto init_clear;
           }
-          lgfx::i2c::release(I2C_NUM_1);
+          probe.release();
         }
         for (auto pin: backup_pins) { pin.restore(); }
       }
@@ -2520,31 +3081,147 @@ The usage of each pin is as follows.
 
     if (pkg_ver == 0) // pkg_ver == EFUSE_RD_CHIP_VER_PKG_
     {
-      if (board == 0 || board == board_t::board_M5Tab5)
+      if (board == 0 || board == board_t::board_M5CoreP4X)
+      {
+        static constexpr uint8_t corep4x_i2c_addr_list[] = {
+          0x4Fu, // M5IOE1
+          0x6Eu, // M5PM1
+          0u
+        };
+        uint32_t i2c_result = _detect_i2c_device(GPIO_NUM_11, GPIO_NUM_9, corep4x_i2c_addr_list);
+        if (i2c_result == ~0u) {
+          lgfx::i2c::init(in_i2c_port, GPIO_NUM_11, GPIO_NUM_9);
+          board = board_t::board_M5CoreP4X;
+          ESP_LOGI(LIBRARY_NAME, "[Autodetect] board_M5CoreP4X");
+
+          lgfx::i2c::writeRegister8(in_i2c_port, m5pm1_i2c_addr, 0x09, 0x00, 0, m5pm1_i2c_freq);
+          lgfx::i2c::writeRegister8(in_i2c_port, m5pm1_i2c_addr, 0x0A, 0x00, 0, m5pm1_i2c_freq);
+          lgfx::i2c::bitOn(in_i2c_port, m5pm1_i2c_addr, 0x06, 1u << 3, m5pm1_i2c_freq);
+
+          // M5IOE1 G8/G9/G10/G11 control touch reset, backlight, LCD power,
+          // and LCD reset. G12 supplies the shared 3V3 rail for MBUS, TF card, IMU,
+          // infrared and Ethernet.
+          static constexpr uint8_t touch_reset_bit = 1u << 7;
+          static constexpr uint8_t display_bits_h = 0b00000111;
+          static constexpr uint8_t shared_power_bit = 1u << 3;
+          lgfx::i2c::writeRegister8(in_i2c_port, m5ioe1_i2c_addr, 0x23, 0x00, 0, m5ioe1_i2c_freq);
+          lgfx::i2c::bitOff(in_i2c_port, m5ioe1_i2c_addr, 0x13, touch_reset_bit, m5ioe1_i2c_freq);
+          lgfx::i2c::bitOff(in_i2c_port, m5ioe1_i2c_addr, 0x14, display_bits_h, m5ioe1_i2c_freq);
+          lgfx::i2c::bitOff(in_i2c_port, m5ioe1_i2c_addr, 0x14, shared_power_bit, m5ioe1_i2c_freq);
+          lgfx::i2c::bitOn( in_i2c_port, m5ioe1_i2c_addr, 0x03, touch_reset_bit, m5ioe1_i2c_freq);
+          lgfx::i2c::bitOn( in_i2c_port, m5ioe1_i2c_addr, 0x04, display_bits_h, m5ioe1_i2c_freq);
+          lgfx::i2c::bitOn( in_i2c_port, m5ioe1_i2c_addr, 0x04, shared_power_bit, m5ioe1_i2c_freq);
+          lgfx::i2c::bitOn(in_i2c_port, m5ioe1_i2c_addr, 0x05, touch_reset_bit, m5ioe1_i2c_freq);
+          lgfx::i2c::bitOn(in_i2c_port, m5ioe1_i2c_addr, 0x06, display_bits_h, m5ioe1_i2c_freq);
+          lgfx::i2c::bitOn(in_i2c_port, m5ioe1_i2c_addr, 0x06, shared_power_bit, m5ioe1_i2c_freq);
+
+          static constexpr uint16_t pwm_freq = 1000;
+          const uint8_t freq_data[] = {
+            0x25, static_cast<uint8_t>(pwm_freq), static_cast<uint8_t>(pwm_freq >> 8)
+          };
+          const uint8_t duty_data[] = { 0x1B, 0x00, 0x80 };
+          lgfx::i2c::transactionWrite(in_i2c_port, m5ioe1_i2c_addr,
+                                      freq_data, sizeof(freq_data), m5ioe1_i2c_freq);
+          lgfx::i2c::transactionWrite(in_i2c_port, m5ioe1_i2c_addr,
+                                      duty_data, sizeof(duty_data), m5ioe1_i2c_freq);
+          lgfx::delay(150);
+
+#if !CONFIG_SPIRAM
+          ESP_LOGE(LIBRARY_NAME, "M5CoreP4X needs PSRAM enabled");
+#else
+          auto bus_dsi = new Bus_DSI();
+          _bus_last.reset(bus_dsi);
+          auto bus_cfg = bus_dsi->config();
+          bus_cfg.bus_id = 0;
+          bus_cfg.lane_num = 2;
+          bus_cfg.lane_mbps = 600;
+          bus_cfg.ldo_chan_id = 3;
+          bus_cfg.ldo_voltage_mv = 2500;
+          bus_dsi->config(bus_cfg);
+          if (bus_dsi->init()) {
+            lgfx::delay(50);
+            auto p = new Panel_ST7102();
+            _panel_last.reset(p);
+            auto det = p->config_detail();
+            det.dpi_freq_mhz = 24;
+            det.hsync_back_porch = 40;
+            det.hsync_pulse_width = 2;
+            det.hsync_front_porch = 40;
+            det.vsync_back_porch = 8;
+            det.vsync_pulse_width = 4;
+            det.vsync_front_porch = 200;
+            p->config_detail(det);
+
+            auto cfg = p->config();
+            cfg.memory_width = 480;
+            cfg.memory_height = 480;
+            cfg.panel_width = 480;
+            cfg.panel_height = 480;
+            cfg.readable = false;
+            cfg.rgb_order = true;
+            cfg.bus_shared = false;
+            cfg.offset_x = 0;
+            cfg.offset_y = 0;
+            cfg.offset_rotation = 2;
+            cfg.pin_cs = GPIO_NUM_NC;
+            cfg.pin_rst = GPIO_NUM_NC;
+            p->config(cfg);
+            p->setBus(bus_dsi);
+
+            auto t = new lgfx::Touch_CST3530();
+            _touch_last.reset(t);
+            auto tcfg = t->config();
+            tcfg.pin_rst = -1;
+            tcfg.pin_sda = GPIO_NUM_11;
+            tcfg.pin_scl = GPIO_NUM_9;
+            tcfg.pin_int = GPIO_NUM_1;
+            tcfg.freq = 400000;
+            tcfg.x_min = 0;
+            tcfg.x_max = 479;
+            tcfg.y_min = 0;
+            tcfg.y_max = 479;
+            tcfg.i2c_port = I2C_NUM_1;
+            tcfg.bus_shared = false;
+            tcfg.offset_rotation = 2;
+            t->config(tcfg);
+            _panel_last->setTouch(t);
+          }
+          _set_backlight(new Light_M5CoreP4X());
+#endif
+          goto init_clear;
+        }
+      }
+
+      if (board == 0 || board == board_t::board_M5Tab5 || board == board_t::board_M5Tab5X)
       {
         // SDA = GPIO_NUM_31
         // SCL = GPIO_NUM_32
         // TP INT = GPIO_NUM_23
         lgfx::pinMode(GPIO_NUM_23, lgfx::pin_mode_t::output); // TP INT
         lgfx::gpio_hi(GPIO_NUM_23); // select I2C Addr (high=0x14 / low=0x5D)
-        lgfx::i2c::init(in_i2c_port, GPIO_NUM_31, GPIO_NUM_32);
+        // ボード確定まではソフトウェア I2C で通信し、ハードウェアポートを温存する
+        probe_i2c_t probe(GPIO_NUM_31, GPIO_NUM_32);
 
-        id = lgfx::i2c::readRegister8(in_i2c_port, pi4io1_i2c_addr, 0x01).has_value()
-          && lgfx::i2c::readRegister8(in_i2c_port, pi4io2_i2c_addr, 0x01).has_value();
+        id = lgfx::i2c::readRegister8(probe_i2c_port, pi4io1_i2c_addr, 0x01).has_value()
+          && lgfx::i2c::readRegister8(probe_i2c_port, pi4io2_i2c_addr, 0x01).has_value();
         if (id != 0) {
-          board = board_t::board_M5Tab5;
-          ESP_LOGI(LIBRARY_NAME, "[Autodetect] board_M5Tab5");
+          if (board == 0)
+            board = board_t::board_M5Tab5;
+          ESP_LOGI(LIBRARY_NAME, "[Autodetect] %s",
+                   board == board_t::board_M5Tab5X ? "board_M5Tab5X" : "board_M5Tab5");
 
           static constexpr const uint8_t reg_data_io1_1[] = {
-            0x03, 0b01111111, 0,   // PI4IO_REG_IO_DIR
+            // Preload LOW before enabling the reset outputs on repeated initialization.
             0x05, 0b01000110, 0,   // PI4IO_REG_OUT_SET (bit4=LCD Reset,bit5=GT911 TouchReset  LOW)
+            0x03, 0b01111111, 0,   // PI4IO_REG_IO_DIR
             0x07, 0b00000000, 0,   // PI4IO_REG_OUT_H_IM
             0x0D, 0b01111111, 0,   // PI4IO_REG_PULL_SEL
             0x0B, 0b01111111, 0,   // PI4IO_REG_PULL_EN
             0xFF,0xFF,0xFF,
           };
           static constexpr const uint8_t reg_data_io1_2[] = {
-            0x05, 0b01110110, 0,   // PI4IO_REG_OUT_SET (bit4=LCD Reset,bit5=GT911 TouchReset  HIGH)
+            0x03, 0b01101111, 0,   // PI4IO_REG_IO_DIR (LCD Reset input, pull-up already enabled)
+            0x05, 0b01110110, 0,   // PI4IO_REG_OUT_SET (bit5=GT911 TouchReset HIGH; LCD Reset stays input)
             0xFF,0xFF,0xFF,
           };
 
@@ -2559,10 +3236,10 @@ The usage of each pin is as follows.
             0xFF,0xFF,0xFF,
           };
 
-          i2c_write_register8_array(in_i2c_port, pi4io1_i2c_addr, reg_data_io1_1, 100000);
-          i2c_write_register8_array(in_i2c_port, pi4io2_i2c_addr, reg_data_io2, 100000);
+          i2c_write_register8_array(probe_i2c_port, pi4io1_i2c_addr, reg_data_io1_1, 100000);
+          i2c_write_register8_array(probe_i2c_port, pi4io2_i2c_addr, reg_data_io2, 100000);
           lgfx::delay(10);
-          i2c_write_register8_array(in_i2c_port, pi4io1_i2c_addr, reg_data_io1_2, 100000);
+          i2c_write_register8_array(probe_i2c_port, pi4io1_i2c_addr, reg_data_io1_2, 100000);
           lgfx::pinMode(GPIO_NUM_23, lgfx::pin_mode_t::input); // TP INT
           lgfx::delay(100);
 
@@ -2582,12 +3259,26 @@ The usage of each pin is as follows.
             bool hit_st7121 = false;
             bool hit_st7123 = false;
             bool read_st_touch_fw = false;
-            for (int i = 0; i < 3; ++i) {
+            bool found_gt911 = false;
+            // ST71xx のタッチコントローラは、スキャン動作中にリセットされた場合、
+            // 応答可能になるまで数十 ms を要する (実測: 稼働中からのソフトリセット後
+            // およそ 50ms)。待ちを打ち切ると ST パネルの判別に失敗して表示が出ない
+            // (ST7121/ST7123 は lane 速度が異なり DSI ID では安全に区別できない) ため、
+            // ST touch の既知 FW 版数 (1/3) を認識するか GT911 (ILI9881C 個体) が
+            // ACK するまで待つ。
+            int last_logged_fw = -1;
+            for (int i = 0; i < 60; ++i) {
               uint8_t fw_version = 0;
               uint8_t fw_reg[2] = { 0, 0 };
-              if (lgfx::i2c::transactionWriteRead(in_i2c_port, Touch_ST7123::default_addr, fw_reg, sizeof(fw_reg), &fw_version, 1, 100000).has_value()) {
+              if (lgfx::i2c::transactionWriteRead(probe_i2c_port, Touch_ST7123::default_addr, fw_reg, sizeof(fw_reg), &fw_version, 1, 100000).has_value()) {
                 read_st_touch_fw = true;
-                ESP_LOGI(LIBRARY_NAME, "M5Tab5 ST touch FW version %02x", fw_version);
+                if (fw_version != last_logged_fw) {  // 未知値のリトライ継続で同じログを繰り返さない
+                  last_logged_fw = fw_version;
+                  ESP_LOGI(LIBRARY_NAME, "M5Tab5 ST touch FW version %02x", fw_version);
+                  if (fw_version != 1 && fw_version != 3) {
+                    ESP_LOGW(LIBRARY_NAME, "M5Tab5 unknown ST touch FW version %02x", fw_version);
+                  }
+                }
                 if (fw_version == 1) {
                   hit_st7121 = true;
                   break;
@@ -2596,13 +3287,24 @@ The usage of each pin is as follows.
                   hit_st7123 = true;
                   break;
                 }
-                ESP_LOGW(LIBRARY_NAME, "M5Tab5 unknown ST touch FW version %02x", fw_version);
+              } else {
+                // GT911 はアドレス ACK の確認のみ (実読すると内部ポインタを進めてしまう)
+                if (lgfx::i2c::beginTransaction(probe_i2c_port, Touch_GT911::default_addr_1, 100000, false).has_value()
+                 && lgfx::i2c::endTransaction(probe_i2c_port).has_value()) {
+                  found_gt911 = true;
+                  ESP_LOGI(LIBRARY_NAME, "M5Tab5 GT911 touch detected");
+                  break;
+                }
               }
               lgfx::delay(10);
             }
-            if (!read_st_touch_fw) {
+            if (!read_st_touch_fw && !found_gt911) {
               ESP_LOGW(LIBRARY_NAME, "M5Tab5 ST touch FW version read failed");
             }
+
+            // ボードが確定し I2C の用は済んだので、常用するハードウェアポートへ
+            // バスを引き継ぐ (タッチがこのポートを使う)
+            probe.handover(in_i2c_port);
 
             auto bus_dsi = new Bus_DSI();
             _bus_last.reset(bus_dsi);
@@ -2728,6 +3430,8 @@ The usage of each pin is as follows.
           }
           goto init_clear;
         }
+        // ボード不成立時のみここへ来る。プローブに使ったソフトウェアポートを返す
+        probe.release();
       }
     }
 
@@ -2742,10 +3446,10 @@ The usage of each pin is as follows.
     ESP_LOGD(LIBRARY_NAME, "pkg_ver : %02x", (int)pkg_ver);
 
     if (pkg_ver == 1)
-    { // ESP32C6FH4(QFN32) : NanoC6
-      if (board == 0 || board == board_t::board_M5NanoC6)
-      {
-      }
+    { // QFN32 (ESP32-C6FH4 : NanoC6 / ESP32-C6FH8 : StampC6) : no display on these boards.
+      // Board identity of display-less boards is resolved by M5Unified (eFuse-based),
+      // not here — M5GFX persists autodetect results to NVS, which is only
+      // appropriate for probed display boards. Do not add board detection here.
     } else
     if (pkg_ver == 0)
     { // ESP32C6(QFN40) : NessoN1, UnitC6L
@@ -2783,8 +3487,6 @@ The usage of each pin is as follows.
         // ESP_LOGE("debug", "\n\nN1/C6L detect %02x\n\n\n", (int)result);
         if (result == 0x07)
         { // UnitC6L ?
-          lgfx::i2c::init(i2c_port, GPIO_NUM_10, GPIO_NUM_8);
-
           _pin_reset(GPIO_NUM_6, use_reset); // LCD RST
           bus_cfg.pin_mosi = GPIO_NUM_21;
           bus_cfg.pin_miso = GPIO_NUM_22; // NC
@@ -2800,6 +3502,7 @@ The usage of each pin is as follows.
           {
             board = board_t::board_M5UnitC6L;
             ESP_LOGI(LIBRARY_NAME, "[Autodetect] board_M5UnitC6L");
+            lgfx::i2c::init(i2c_port, GPIO_NUM_10, GPIO_NUM_8);
 
             bus_spi->release();
             bus_cfg.freq_write = 40000000;
@@ -2829,7 +3532,8 @@ The usage of each pin is as follows.
         } else
         if (result == 0x03)
         { // NessoN1 ?
-          lgfx::i2c::init(i2c_port, GPIO_NUM_10, GPIO_NUM_8);
+          // パネル ID で確定するまではソフトウェア I2C で通信する
+          probe_i2c_t probe(backup_pins[1], backup_pins[0]); // SDA=G10, SCL=G8。復元先はプルアップ試験の前
         // PI4IO E0
         //  P0 BTN1
         //  P1 BTN2
@@ -2865,8 +3569,8 @@ The usage of each pin is as follows.
             0x05, 0b10000010, 0,   // PI4IO_REG_OUT_SET
             0xFF,0xFF,0xFF,
           };
-          i2c_write_register8_array(i2c_port, pi4io2_i2c_addr, reg_data_io2, 100000);
-          i2c_write_register8_array(i2c_port, pi4io1_i2c_addr, reg_data_io1, 100000);
+          i2c_write_register8_array(probe_i2c_port, pi4io2_i2c_addr, reg_data_io2, 100000);
+          i2c_write_register8_array(probe_i2c_port, pi4io1_i2c_addr, reg_data_io1, 100000);
 
           bus_cfg.pin_mosi = GPIO_NUM_21;
           bus_cfg.pin_miso = GPIO_NUM_22;
@@ -2883,6 +3587,10 @@ The usage of each pin is as follows.
           {
             board = board_t::board_ArduinoNessoN1;
             ESP_LOGI(LIBRARY_NAME, "[Autodetect] board_ArduinoNessoN1");
+
+            // ボードが確定したので、常用するハードウェアポートへバスを引き継ぐ
+            // (バックライトとタッチがこのポートを使う)
+            probe.handover(i2c_port);
 
             bus_spi->release();
             bus_cfg.freq_write = 40000000;
@@ -2937,6 +3645,8 @@ The usage of each pin is as follows.
             goto init_clear;
           }
           bus_spi->release();
+          // ボード不成立時のみここへ来る (成立時は goto で抜けている)
+          probe.release();
         }
         for (auto &bup : backup_pins) { bup.restore(); }
       }
@@ -2947,10 +3657,22 @@ The usage of each pin is as follows.
     bus_cfg.spi_host = SPI2_HOST;
     bus_cfg.dma_channel = SPI_DMA_CH_AUTO;
 
-    std::uint32_t id;
-
     if (board == 0 || board == board_t::board_M5ToughC5)
     {
+      // ESP32-C5HF4 (in-package 4MB flash, no PSRAM) boards such as the
+      // StampC5 carry no display: skip the ToughC5 (C5HR8) display probe so
+      // their GPIOs are left untouched, but keep the board unknown here.
+      // Board identity of display-less boards is resolved by M5Unified —
+      // M5GFX persists autodetect results to NVS, which is only appropriate
+      // for probed display boards. Do not add board detection here.
+      std::uint32_t mac_sys2 = REG_READ(EFUSE_RD_MAC_SYS2_REG);
+      std::uint32_t flash_cap = (mac_sys2 >> EFUSE_FLASH_CAP_S) & EFUSE_FLASH_CAP_V;
+      std::uint32_t psram_cap = (mac_sys2 >> EFUSE_PSRAM_CAP_S) & EFUSE_PSRAM_CAP_V;
+      ESP_LOGD(LIBRARY_NAME, "mac_sys2:%08x flash_cap:%02x psram_cap:%02x", (int)mac_sys2, (int)flash_cap, (int)psram_cap);
+      if (board == 0 && flash_cap == 1 && psram_cap == 0) {
+        goto init_clear;
+      }
+
       // ToughC5: I2C0 SDA=2 SCL=3
       static constexpr int_fast16_t toughc5_i2c_sda = GPIO_NUM_2;
       static constexpr int_fast16_t toughc5_i2c_scl = GPIO_NUM_3;
@@ -2965,49 +3687,30 @@ The usage of each pin is as follows.
       , GPIO_NUM_26
       };
 
-      lgfx::i2c::init(i2c_port, toughc5_i2c_sda, toughc5_i2c_scl);
+      // ボード確定まではソフトウェア I2C で通信し、ハードウェアポートを温存する
+      probe_i2c_t probe(toughc5_i2c_sda, toughc5_i2c_scl);
 
-      if (_check_m5pm1(i2c_port) && _check_m5ioe1(i2c_port)) {
-        // M5PM1 初期化
-        lgfx::i2c::writeRegister8(i2c_port, m5pm1_i2c_addr, 0x09, 0x00, 0, m5pm1_i2c_freq); // I2C sleep disable
-        lgfx::i2c::writeRegister8(i2c_port, m5pm1_i2c_addr, 0x0A, 0x00, 0, m5pm1_i2c_freq); // WDT disable
-        lgfx::i2c::bitOn( i2c_port, m5pm1_i2c_addr, 0x06, 0x17, m5pm1_i2c_freq); // PWR_CFG: LED_CTRL, LDO, DCDC, CHG enable
+      if (_check_m5pm1(probe_i2c_port) && _check_m5ioe1(probe_i2c_port)) {
+        // ボード確定 (パネル ID 確認) 前の書き込みは、ID 読みに必要な最小限
+        // (LCD 電源とリセット解除) に留め、不成立時に復元できるよう元値を控える
+        auto pm1_06  = lgfx::i2c::readRegister8(probe_i2c_port, m5pm1_i2c_addr, 0x06, m5pm1_i2c_freq);
+        auto ioe1_03 = lgfx::i2c::readRegister8(probe_i2c_port, m5ioe1_i2c_addr, 0x03, m5ioe1_i2c_freq);
+        auto ioe1_05 = lgfx::i2c::readRegister8(probe_i2c_port, m5ioe1_i2c_addr, 0x05, m5ioe1_i2c_freq);
+        auto ioe1_13 = lgfx::i2c::readRegister8(probe_i2c_port, m5ioe1_i2c_addr, 0x13, m5ioe1_i2c_freq);
+        if (pm1_06.has_value() && ioe1_03.has_value() && ioe1_05.has_value() && ioe1_13.has_value()) {
 
-        // M5IOE1 初期化
-        lgfx::i2c::writeRegister8(i2c_port, m5ioe1_i2c_addr, 0x23, 0x00, 0, m5ioe1_i2c_freq); // I2C sleep disable
-
-        // M5IOE1 PIN4(LCD_RST), PIN5(LCD_EN), PIN10(LCD_BL) を出力に設定
+        // M5IOE1 PIN4(LCD_RST), PIN5(LCD_EN) を High で出力に設定
         // PIN4=bit3, PIN5=bit4 → low register (0x03/0x05/0x13)
-        // PIN10=bit1(high) → high register (0x04/0x06/0x14)
-        static constexpr uint8_t IOE1_PIN_10 = 9;
-        static constexpr uint8_t IOE1_BIT_10_H = (1u << (IOE1_PIN_10 - 8));
+        // リセット線 (PIN4, 基板プルアップ無し) を Low のまま駆動しないよう、
+        // 出力ラッチへ High を先に書いてから push-pull / 出力化する
+        lgfx::i2c::bitOn( probe_i2c_port, m5ioe1_i2c_addr, 0x05, 0b00011000, m5ioe1_i2c_freq);  // PIN4,5 latch HIGH
+        lgfx::i2c::bitOff(probe_i2c_port, m5ioe1_i2c_addr, 0x13, 0b00011000, m5ioe1_i2c_freq);  // PIN4,5 push-pull
+        lgfx::i2c::bitOn( probe_i2c_port, m5ioe1_i2c_addr, 0x03, 0b00011000, m5ioe1_i2c_freq);  // PIN4,5 output
 
-        lgfx::i2c::bitOff(i2c_port, m5ioe1_i2c_addr, 0x13, 0b00011000, m5ioe1_i2c_freq);  // PIN4,5 push-pull
-        lgfx::i2c::bitOff(i2c_port, m5ioe1_i2c_addr, 0x14, IOE1_BIT_10_H, m5ioe1_i2c_freq);  // PIN10 push-pull
-        lgfx::i2c::bitOn( i2c_port, m5ioe1_i2c_addr, 0x03, 0b00011000, m5ioe1_i2c_freq);  // PIN4,5 output
-        lgfx::i2c::bitOn( i2c_port, m5ioe1_i2c_addr, 0x04, IOE1_BIT_10_H, m5ioe1_i2c_freq);  // PIN10 output
-
-        // LCD enable
-        lgfx::i2c::bitOn( i2c_port, m5ioe1_i2c_addr, 0x05, 1 << 4, m5ioe1_i2c_freq);  // PIN5(LCD_EN) HIGH
-
-        // LCD reset
-        if (use_reset) {
-          lgfx::i2c::bitOff(i2c_port, m5ioe1_i2c_addr, 0x05, 1 << 3, m5ioe1_i2c_freq);  // PIN4(LCD_RST) LOW
-          lgfx::delay(2);
-          lgfx::i2c::bitOn( i2c_port, m5ioe1_i2c_addr, 0x05, 1 << 3, m5ioe1_i2c_freq);  // PIN4(LCD_RST) HIGH
-          lgfx::delay(10);
-        }
-
-        // M5PM1 GPIO2(TP_RST) を出力に設定してリセット
-        lgfx::i2c::bitOff(i2c_port, m5pm1_i2c_addr, 0x16, 0b11 << (2*2), m5pm1_i2c_freq); // GPIO2 → GPIO function
-        lgfx::i2c::bitOn( i2c_port, m5pm1_i2c_addr, 0x10, 1 << 2, m5pm1_i2c_freq);  // GPIO2 output
-        lgfx::i2c::bitOff(i2c_port, m5pm1_i2c_addr, 0x13, 1 << 2, m5pm1_i2c_freq);  // GPIO2 push-pull
-        if (use_reset) {
-          lgfx::i2c::bitOff(i2c_port, m5pm1_i2c_addr, 0x11, 1 << 2, m5pm1_i2c_freq);  // GPIO2(TP_RST) LOW
-          lgfx::delay(2);
-          lgfx::i2c::bitOn( i2c_port, m5pm1_i2c_addr, 0x11, 1 << 2, m5pm1_i2c_freq);  // GPIO2(TP_RST) HIGH
-          lgfx::delay(10);
-        }
+        // LCD のロジック電源 (PM1 LDO → PYB_LCD_EN 経由)。PM1 リセット後は
+        // PWR_CFG がクリアされているため、コールドブートではここで入れる
+        lgfx::i2c::bitOn( probe_i2c_port, m5pm1_i2c_addr, 0x06, 0x04, m5pm1_i2c_freq); // PWR_CFG: LDO enable
+        lgfx::delay(10);
 
         // SPI バスを設定して LCD パネル ID を確認
         bus_cfg.pin_mosi = GPIO_NUM_7;
@@ -3019,14 +3722,60 @@ The usage of each pin is as follows.
         bus_spi->config(bus_cfg);
         bus_spi->init();
 
-        id = _read_panel_id(bus_spi, GPIO_NUM_25);
+        std::uint32_t id = _read_panel_id(bus_spi, GPIO_NUM_25);
+        if ((id & 0xFF) != 0xE3)
+        { // 一時的な読み損ないでボード不成立に落ちないよう一度だけ再試行する
+          lgfx::delay(2);
+          id = _read_panel_id(bus_spi, GPIO_NUM_25);
+        }
         if ((id & 0xFF) == 0xE3)
         {   // ILI9342c
           board = board_t::board_M5ToughC5;
           ESP_LOGI(LIBRARY_NAME, "[Autodetect] board_M5ToughC5");
 
+          // --- ボードが確定したので、確認前に行えなかった初期化をまとめて行う
+          // M5PM1 初期化
+          lgfx::i2c::writeRegister8(probe_i2c_port, m5pm1_i2c_addr, 0x09, 0x00, 0, m5pm1_i2c_freq); // I2C sleep disable
+          lgfx::i2c::writeRegister8(probe_i2c_port, m5pm1_i2c_addr, 0x0A, 0x00, 0, m5pm1_i2c_freq); // WDT disable
+          lgfx::i2c::bitOn( probe_i2c_port, m5pm1_i2c_addr, 0x06, 0x17, m5pm1_i2c_freq); // PWR_CFG: LED_CTRL, LDO, DCDC, CHG enable
+
+          // M5IOE1 初期化
+          lgfx::i2c::writeRegister8(probe_i2c_port, m5ioe1_i2c_addr, 0x23, 0x00, 0, m5ioe1_i2c_freq); // I2C sleep disable
+
+          // M5IOE1 PIN10(LCD_BL) を出力に設定
+          // PIN10=bit1(high) → high register (0x04/0x06/0x14)
+          static constexpr uint8_t IOE1_PIN_10 = 9;
+          static constexpr uint8_t IOE1_BIT_10_H = (1u << (IOE1_PIN_10 - 8));
+          lgfx::i2c::bitOff(probe_i2c_port, m5ioe1_i2c_addr, 0x14, IOE1_BIT_10_H, m5ioe1_i2c_freq);  // PIN10 push-pull
+          lgfx::i2c::bitOn( probe_i2c_port, m5ioe1_i2c_addr, 0x04, IOE1_BIT_10_H, m5ioe1_i2c_freq);  // PIN10 output
+
+          // LCD reset
+          if (use_reset) {
+            lgfx::i2c::bitOff(probe_i2c_port, m5ioe1_i2c_addr, 0x05, 1 << 3, m5ioe1_i2c_freq);  // PIN4(LCD_RST) LOW
+            lgfx::delay(2);
+            lgfx::i2c::bitOn( probe_i2c_port, m5ioe1_i2c_addr, 0x05, 1 << 3, m5ioe1_i2c_freq);  // PIN4(LCD_RST) HIGH
+            lgfx::delay(10);
+          }
+
+          // M5PM1 GPIO2(TP_RST) を出力に設定してリセット
+          // ラッチへ High (リセット解除) を先に書いてから出力化する
+          lgfx::i2c::bitOn( probe_i2c_port, m5pm1_i2c_addr, 0x11, 1 << 2, m5pm1_i2c_freq);  // GPIO2 latch HIGH
+          lgfx::i2c::bitOff(probe_i2c_port, m5pm1_i2c_addr, 0x16, 0b11 << (2*2), m5pm1_i2c_freq); // GPIO2 → GPIO function
+          lgfx::i2c::bitOn( probe_i2c_port, m5pm1_i2c_addr, 0x10, 1 << 2, m5pm1_i2c_freq);  // GPIO2 output
+          lgfx::i2c::bitOff(probe_i2c_port, m5pm1_i2c_addr, 0x13, 1 << 2, m5pm1_i2c_freq);  // GPIO2 push-pull
+          if (use_reset) {
+            lgfx::i2c::bitOff(probe_i2c_port, m5pm1_i2c_addr, 0x11, 1 << 2, m5pm1_i2c_freq);  // GPIO2(TP_RST) LOW
+            lgfx::delay(2);
+            lgfx::i2c::bitOn( probe_i2c_port, m5pm1_i2c_addr, 0x11, 1 << 2, m5pm1_i2c_freq);  // GPIO2(TP_RST) HIGH
+            lgfx::delay(10);
+          }
+
+          // ボードが確定したので、常用するハードウェアポートへバスを引き継ぐ
+          // (バックライトとタッチがこのポートを使う)
+          probe.handover(i2c_port);
+
           bus_spi->release();
-          bus_cfg.freq_write = 20000000;
+          bus_cfg.freq_write = 40000000;
           bus_cfg.freq_read  = 16000000;
           bus_spi->config(bus_cfg);
 
@@ -3056,7 +3805,7 @@ The usage of each pin is as follows.
             cfg.pin_sda  = toughc5_i2c_sda;
             cfg.pin_scl  = toughc5_i2c_scl;
             cfg.i2c_addr = 0x2E;
-            cfg.i2c_port = I2C_NUM_0;
+            cfg.i2c_port = i2c_port;
             cfg.freq = 400000;
             cfg.x_min = 0;
             cfg.x_max = 319;
@@ -3070,8 +3819,92 @@ The usage of each pin is as follows.
           goto init_clear;
         }
         bus_spi->release();
+
+        // 不成立: 確定前に書いた最小限のレジスタを元値へ復元する
+        lgfx::i2c::writeRegister8(probe_i2c_port, m5ioe1_i2c_addr, 0x03, ioe1_03.value(), 0, m5ioe1_i2c_freq);
+        lgfx::i2c::writeRegister8(probe_i2c_port, m5ioe1_i2c_addr, 0x13, ioe1_13.value(), 0, m5ioe1_i2c_freq);
+        lgfx::i2c::writeRegister8(probe_i2c_port, m5ioe1_i2c_addr, 0x05, ioe1_05.value(), 0, m5ioe1_i2c_freq);
+        lgfx::i2c::writeRegister8(probe_i2c_port, m5pm1_i2c_addr,  0x06, pm1_06.value(),  0, m5pm1_i2c_freq);
+        }
       }
-      lgfx::i2c::release(i2c_port);
+      // ここへ来るのはボード不成立の場合のみ。デバイスへ書いた分は復元済みで、
+      // ソフトウェア I2C と ESP 側のピン状態を返す
+      probe.release();
+      for (auto &bup : backup_pins) { bup.restore(); }
+    }
+
+#elif defined (CONFIG_IDF_TARGET_ESP32C61)
+
+    if (board == 0 || board == board_t::board_M5CoreMatrix)
+    {
+      // CoreMatrix: system I2C SDA=G0 / SCL=G1 (physically shared with Grove and M-Bus)
+      static constexpr int_fast16_t corematrix_i2c_sda = GPIO_NUM_0;
+      static constexpr int_fast16_t corematrix_i2c_scl = GPIO_NUM_1;
+
+      gpio::pin_backup_t backup_pins[] =
+      { GPIO_NUM_0
+      , GPIO_NUM_1
+      };
+
+      // Probe over software I2C; the hardware port is left untouched until the board is confirmed
+      probe_i2c_t probe(corematrix_i2c_sda, corematrix_i2c_scl);
+
+      if (_check_m5pm1(probe_i2c_port) && _check_m5ioe1(probe_i2c_port)) {
+        lgfx::i2c::writeRegister8(probe_i2c_port, m5pm1_i2c_addr, 0x09, 0x00, 0, m5pm1_i2c_freq); // I2C sleep disable
+        lgfx::i2c::writeRegister8(probe_i2c_port, m5pm1_i2c_addr, 0x0A, 0x00, 0, m5pm1_i2c_freq); // WDT disable
+
+        // Drive M5IOE1 PIN4 (LEDS_EN) high to power the LED matrix rail.
+        // The TM1680 sits on that rail and does not respond on I2C until powered.
+        lgfx::i2c::writeRegister8(probe_i2c_port, m5ioe1_i2c_addr, 0x23, 0x00, 0, m5ioe1_i2c_freq); // I2C sleep disable
+        lgfx::i2c::bitOff(probe_i2c_port, m5ioe1_i2c_addr, 0x13, 1 << 3, m5ioe1_i2c_freq); // PIN4 push-pull
+        lgfx::i2c::bitOn (probe_i2c_port, m5ioe1_i2c_addr, 0x03, 1 << 3, m5ioe1_i2c_freq); // PIN4 output
+        lgfx::i2c::bitOn (probe_i2c_port, m5ioe1_i2c_addr, 0x05, 1 << 3, m5ioe1_i2c_freq); // PIN4 HIGH
+        lgfx::delay(20); // wait for the rail to rise and the TM1680 to complete POR
+
+        // The TM1680 has no ID register; check for an address ACK only
+        bool hit = lgfx::i2c::beginTransaction(probe_i2c_port, tm1680_i2c_addr, 100000, false).has_value()
+                && lgfx::i2c::endTransaction(probe_i2c_port).has_value();
+        if (hit)
+        {
+          board = board_t::board_M5CoreMatrix;
+          ESP_LOGI(LIBRARY_NAME, "[Autodetect] board_M5CoreMatrix");
+
+          // Board confirmed: the Bus_I2C below opens the hardware port
+          probe.release();
+
+          auto bus_i2c = new Bus_I2C();
+          {
+            auto cfg = bus_i2c->config();
+            cfg.i2c_port = i2c_port;
+            cfg.freq_write = i2c_freq;
+            cfg.freq_read  = i2c_freq;
+            cfg.pin_sda = corematrix_i2c_sda;
+            cfg.pin_scl = corematrix_i2c_scl;
+            cfg.i2c_addr = tm1680_i2c_addr;
+            cfg.prefix_len = 0; // the TM1680 protocol has no command/data prefix byte
+            bus_i2c->config(cfg);
+          }
+          _bus_last.reset(bus_i2c);
+
+          auto p = new lgfx::Panel_TM1680();
+          {
+            auto cfg = p->config();
+            cfg.bus_shared = false;
+            // rotation 1 (the default) shows upright with the buttons at the top
+            cfg.offset_rotation = 3;
+            p->config(cfg);
+            p->setRotation(1);
+          }
+          p->bus(bus_i2c);
+          _panel_last.reset(p);
+
+          goto init_clear;
+        }
+        // Not this board: restore the LED matrix power rail
+        lgfx::i2c::bitOff(probe_i2c_port, m5ioe1_i2c_addr, 0x05, 1 << 3, m5ioe1_i2c_freq);
+      }
+      // Reached only when no board was detected; only the software port was touched
+      probe.release();
       for (auto &bup : backup_pins) { bup.restore(); }
     }
 
@@ -3134,12 +3967,17 @@ init_clear:
     case board_M5StackCoreInk: title = "M5StackCoreInk"; break;
     case board_M5Paper:        title = "M5Paper";        break;
     case board_M5PaperS3:      title = "M5PaperS3";      break;
+    case board_M5PaperDIY:     title = "M5PaperDIY";     break;
     case board_M5PaperColor:   title = "M5PaperColor";   break;
     case board_M5PaperMono:    title = "M5PaperMono";    break;
     case board_M5Tough:        title = "M5Tough";        break;
     case board_M5ToughC5:      title = "M5ToughC5";      break;
+    case board_M5StampC5:      title = "M5StampC5";      break;
+    case board_M5CoreMatrix:   title = "M5CoreMatrix";   break;
     case board_M5Station:      title = "M5Station";      break;
     case board_M5StopWatch:    title = "M5StopWatch";    break;
+    case board_M5ChainCaptain: title = "M5ChainCaptain"; break;
+    case board_M5CoreP4X:      title = "M5CoreP4X";      break;
     case board_M5AtomS3:       title = "M5AtomS3";       break;
     case board_M5AtomS3R:      title = "M5AtomS3R";      break;
     case board_M5Dial:         title = "M5Dial";         break;
@@ -3150,6 +3988,7 @@ init_clear:
     case board_M5VAMeter:      title = "M5VAMeter";      break;
     case board_M5StampPLC:     title = "M5StampPLC";     break;
     case board_M5Tab5:         title = "M5Tab5";         break;
+    case board_M5Tab5X:        title = "M5Tab5X";        break;
     case board_M5UnitPoEP4:    title = "M5UnitPoEP4";    break;
     case board_ArduinoNessoN1: title = "ArduinoNessoN1"; break;
     default:                   title = "M5GFX";          break;
@@ -3165,6 +4004,7 @@ init_clear:
 
     case board_M5Paper:
     case board_M5PaperS3:
+    case board_M5PaperDIY:
       w = 960;
       h = 540;
       pnl_cfg.offset_rotation = 3;
@@ -3230,6 +4070,7 @@ init_clear:
       break;
 
     case board_M5Dial:
+    case board_M5ChainCaptain:
       w = 240;
       h = 240;
       break;
@@ -3240,6 +4081,7 @@ init_clear:
       break;
 
     case board_M5Tab5:
+    case board_M5Tab5X:
       w = 720;
       h = 1280;
       break;

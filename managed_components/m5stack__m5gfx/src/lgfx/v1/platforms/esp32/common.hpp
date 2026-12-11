@@ -30,9 +30,13 @@ Contributors:
 #include <soc/soc.h>
 #include <soc/spi_reg.h>
 #if __has_include(<soc/i2s_reg.h>)
-#include <soc/i2s_reg.h>
-#include <soc/gpio_reg.h>
-#include <soc/gpio_periph.h>
+ #include <soc/i2s_reg.h>
+#endif
+#if __has_include(<soc/gpio_reg.h>)
+ #include <soc/gpio_reg.h>
+#endif
+#if __has_include(<soc/gpio_periph.h>)
+ #include <soc/gpio_periph.h>
 #endif
 #include <soc/gpio_struct.h>
 #include <soc/gpio_sig_map.h>
@@ -47,6 +51,17 @@ Contributors:
 #else
  __attribute((weak))
  bool esp_ptr_dma_capable(const void*) { return false; }
+#endif
+
+#if __has_include(<soc/soc_caps.h>)
+ #include <soc/soc_caps.h>
+#endif
+// PSRAM SPI DMA requires a GDMA target and a cache write-back API.
+#if defined ( SOC_PSRAM_DMA_CAPABLE ) && defined ( SOC_CACHE_WRITEBACK_SUPPORTED ) && defined ( SOC_GDMA_SUPPORTED ) && __has_include(<esp_cache.h>)
+ #include <esp_cache.h>
+ #if defined ( ESP_CACHE_MSYNC_FLAG_DIR_C2M )
+  #define LGFX_PSRAM_DMA_CAPABLE 1
+ #endif
 #endif
 
 #if defined ( ARDUINO )
@@ -146,6 +161,15 @@ namespace lgfx
   static inline void heap_free(void* buf) { heap_caps_free(buf); }
   static inline bool heap_capable_dma(const void* ptr) { return esp_ptr_dma_capable(ptr); }
 
+#if defined ( LGFX_PSRAM_DMA_CAPABLE )
+  static inline void dma_cache_sync(const void* ptr, size_t len)
+  {
+    if (esp_ptr_external_ram(ptr)) { esp_cache_msync(const_cast<void*>(ptr), len, ESP_CACHE_MSYNC_FLAG_DIR_C2M | ESP_CACHE_MSYNC_FLAG_UNALIGNED); }
+  }
+#else
+  static inline void dma_cache_sync(const void*, size_t) {}
+#endif
+
   /// 引数のポインタが組込RAMか判定する  true=内部RAM / false=外部RAMやROM等;
   static inline bool isEmbeddedMemory(const void* ptr) { return esp_ptr_in_dram(ptr); }
 /*
@@ -188,6 +212,7 @@ namespace lgfx
   static inline void gpio_lo(int_fast8_t pin) { if (pin >= 0) *get_gpio_lo_reg(pin) = 1 << (pin & 31); } // ESP_LOGI("LGFX", "gpio_lo: %d", pin); }
 
   uint32_t getApbFrequency(void);
+  uint32_t getSpiClockFrequency(int spi_host);
   uint32_t FreqToClockDiv(uint32_t fapb, uint32_t hz);
 
   /// for I2S and LCD_CAM peripheral clock
@@ -317,6 +342,7 @@ protected:
       int16_t _in_func_num = -1;
       int8_t _pin_num = -1; //GPIO_NUM_NC
       bool _gpio_enable;
+      bool _gpio_out;
     };
 
     enum command_t : uint8_t
@@ -355,6 +381,9 @@ protected:
     cpp::result<void, error_t> init(int i2c_port);
     cpp::result<int, error_t> getPinSDA(int i2c_port);
     cpp::result<int, error_t> getPinSCL(int i2c_port);
+    bool isInitialized(int i2c_port); // true once init() succeeded and release() has not been called since
+    bool busy(int i2c_port);
+    void wait(int i2c_port);
 
     struct i2c_temporary_switcher_t
     {

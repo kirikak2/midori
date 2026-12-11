@@ -375,6 +375,52 @@ elseif(CONFIG_USB_MIDI_BOARD_ELECROW_CROWPANEL)
   set(AMY_MCLK_MULTIPLE 256)
   set(USB_PRODUCT_NAME "Midori CrowPanel")
   set(USB_SERIAL_NUMBER "MIDORI-CROWPANEL-001")
+elseif(CONFIG_USB_MIDI_BOARD_M5STACK_COREP4X)
+  # M5Stack CoreP4X - ESP32-P4 (rev v3) with an SPI microSD slot
+  # (docs/COREP4X.md). Pins from M5Stack's pin map, matching M5Unified's
+  # tables for board_M5CoreP4X.
+  set(BOARD_NAME "M5Stack CoreP4X (${USB_MODE_NAME})")
+  set(SD_MODE "spi")
+  # SPI2 is free: the display is MIPI-DSI. The card's supply (3V3_L3B) is
+  # M5IOE1 G12, which M5Unified switches on in M5.begin().
+  set(SD_SCK_PIN 10)
+  set(SD_MISO_PIN 8)
+  set(SD_MOSI_PIN 7)
+  set(SD_CS_PIN 50)
+  # SDMMC pins (not used here, set to -1)
+  set(SD_CLK_PIN -1)
+  set(SD_CMD_PIN -1)
+  set(SD_D0_PIN -1)
+  # MIDI devices
+  # SAM2695 on Port A (HY2.0-4P), the same way round as on the Tab5:
+  #   Port A yellow (SDA) = GPIO 18 -> TX
+  #   Port A white  (SCL) = GPIO 16 -> RX
+  # Port A's 5V is M5IOE1 G5, switched on by main/platform/platform_m5stack.cpp.
+  # NOTE: GPIO 9 / 11 are the internal I2C (M5IOE1, M5PM1, touch, codec), do
+  # NOT use.
+  set(SAM2695_TX_PIN 18)
+  set(SAM2695_RX_PIN 16)
+  set(HAS_SAM2695 true)
+  # Port A as I2C for accessories instead -- same pins, one use per script.
+  # M5Unified keeps the internal bus on I2C1, so I2C0 is ours (as on Tab5).
+  set(HAS_PRIMARY_I2C true)
+  set(PRIMARY_I2C_SDA_PIN 18)
+  set(PRIMARY_I2C_SCL_PIN 16)
+  set(PRIMARY_I2C_UNIT "ESP32_I2C0")
+  # AMY: I2S0 -> ES8311 codec -> AW8737A speaker amplifier (M5Unified's
+  # wiring). The codec is set up for MCLK = 256 x fs (M5Unified's register
+  # sequence); the two must match. Codec power (M5IOE1 G1), the amplifier
+  # (G3) and the register sequence are in main/platform/board_audio.cpp.
+  # None of these pins is on a USB pad, so the gem's Tab5 pad handling does
+  # not come into play.
+  set(HAS_AMY true)
+  set(AMY_I2S_BCLK 6)
+  set(AMY_I2S_WS   4)
+  set(AMY_I2S_DOUT 3)
+  set(AMY_I2S_MCLK 2)
+  set(AMY_MCLK_MULTIPLE 256)
+  set(USB_PRODUCT_NAME "Midori CoreP4X")
+  set(USB_SERIAL_NUMBER "MIDORI-COREP4X-001")
 elseif(CONFIG_USB_MIDI_BOARD_M5STACK_CORES3)
   set(BOARD_NAME "M5Stack CoreS3 SE (${USB_MODE_NAME})")
   set(SD_MODE "spi")
@@ -449,10 +495,17 @@ if(CONFIG_USB_MIDI_USB_MODE_MIDI_DEVICE)
   #   CrowPanel- the connector Elecrow labels "USB 2.0" is the HS port; their
   #              own TinyUSB example runs on esp_tinyusb's P4 default, which
   #              is TINYUSB_PORT_HIGH_SPEED_0.
+  #   CoreP4X  - the "Debug" USB-C on the FS pads of PHY 1 (GPIO 26/27). The
+  #              chip ships with the USB_PHY_SEL eFuse burnt, so that is where
+  #              USB-Serial/JTAG sits by default; the gem moves OTG1.1 there
+  #              (USB_MIDI_DEVICE_P4_OTG_PHY=1, the opposite of Tab5's 0).
   if(CONFIG_USB_MIDI_BOARD_ELECROW_CROWPANEL)
     set(USB_MIDI_DEVICE_HS 1)
   else()
     set(USB_MIDI_DEVICE_HS 0)
+  endif()
+  if(CONFIG_USB_MIDI_BOARD_M5STACK_COREP4X)
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE USB_MIDI_DEVICE_P4_OTG_PHY=1)
   endif()
   target_compile_definitions(${COMPONENT_LIB} PRIVATE
     USB_MIDI_DEVICE_ENABLED=1

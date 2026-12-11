@@ -2,7 +2,7 @@
 # Builds the simulator: PicoRuby (libmruby.a) + the C/C++ half
 # (libmidori_sim.a) -> web/wasm/midori-sim-<board>.{js,wasm}
 #
-#   sim/build.sh                 # every board (tab5 cores3); loads emsdk itself if emcc is not on PATH
+#   sim/build.sh                 # every board (tab5 cores3 corep4x); loads emsdk itself if emcc is not on PATH
 #   BOARDS=cores3 sim/build.sh   # one board
 #
 # The screen's size and layout are compile-time (main/ui/ui_common.h), so each
@@ -25,7 +25,7 @@ if ! command -v emcc >/dev/null 2>&1; then
 fi
 SIM=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$SIM/.." && pwd)
-BOARDS=${BOARDS:-${BOARD:-tab5 cores3}}
+BOARDS=${BOARDS:-${BOARD:-tab5 cores3 corep4x}}
 PICORUBY=$ROOT/components/midori-runtime/picoruby
 LIBMRUBY=$PICORUBY/build/midori-sim/lib/libmruby.a
 

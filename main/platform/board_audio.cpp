@@ -10,6 +10,10 @@
  *             expander at 0x43 (M5.begin() already made it an output, low).
  *   CrowPanel I2S -> two NS4168 I2S amplifiers. No codec. GPIO 30 switches
  *             their supply through a P-MOSFET (AO3401): low = on.
+ *   CoreP4X   I2S0 -> ES8311 codec (internal I2C, 0x18) -> AW8737A speaker
+ *             amplifier. The audio supply (codec and microphones) is G1 and
+ *             the amplifier enable G3 of the M5IOE1 IO expander; M5.begin()
+ *             leaves both outputs, low.
  *
  * The callback runs on the gem's audio task, once the I2S clocks (and on
  * Tab5 MCLK) are running. See docs/AMY_SYNTH.md.
@@ -26,6 +30,7 @@
  *             task) says they are in, the speaker volume otherwise.
  *   CrowPanel Speaker only: the NS4168s have no volume, so the gem scales
  *             the samples (AMY_GEM_set_output_gain()).
+ *   CoreP4X   Speaker only: the ES8311's digital DAC volume (reg 0x32).
  */
 
 #include "board_audio.h"
@@ -40,13 +45,17 @@
 #include "freertos/task.h"
 #include "nvs.h"
 
-#if defined(CONFIG_USB_MIDI_BOARD_M5STACK_TAB5)
+#if defined(CONFIG_USB_MIDI_BOARD_M5STACK_TAB5) || defined(CONFIG_USB_MIDI_BOARD_M5STACK_COREP4X)
 #include <M5Unified.h>
+#if defined(CONFIG_USB_MIDI_BOARD_M5STACK_COREP4X)
+#include "utility/M5IOE1_Class.hpp"   // pin names; M5Unified.h only has the base class
+#endif
 #elif defined(CONFIG_USB_MIDI_BOARD_ELECROW_CROWPANEL)
 #include "driver/gpio.h"
 #endif
 
-#if defined(CONFIG_USB_MIDI_BOARD_M5STACK_TAB5) || defined(CONFIG_USB_MIDI_BOARD_ELECROW_CROWPANEL)
+#if defined(CONFIG_USB_MIDI_BOARD_M5STACK_TAB5) || defined(CONFIG_USB_MIDI_BOARD_ELECROW_CROWPANEL) || \
+    defined(CONFIG_USB_MIDI_BOARD_M5STACK_COREP4X)
 
 static const char *TAG = "board_audio";
 
@@ -284,6 +293,134 @@ void board_audio_init(void)
     s_lock = xSemaphoreCreateMutex();
     volume_load();
     apply_locked();
+    ESP_LOGI(TAG, "volume: speaker %u%%", s_volume[BOARD_AUDIO_SPEAKER]);
+    AMY_GEM_set_power_callback(power, nullptr);
+}
+
+void board_audio_update(void)
+{
+}
+
+bool board_audio_has_output(board_audio_output_t out)
+{
+    return out == BOARD_AUDIO_SPEAKER;
+}
+
+bool board_audio_headphone_inserted(void)
+{
+    return false;
+}
+
+#elif defined(CONFIG_USB_MIDI_BOARD_M5STACK_COREP4X)
+
+static constexpr uint8_t ES8311_ADDR = 0x18;
+static constexpr uint32_t I2C_FREQ = 100000;    // what M5Unified uses for it
+static constexpr uint8_t IOE_AUDIO_PWR = m5::M5IOE1_Class::gpio1;   // codec + microphones
+static constexpr uint8_t IOE_SPK_EN = m5::M5IOE1_Class::gpio3;      // AW8737A amplifier
+
+/* ES8311 as I2S slave, 16-bit standard I2S, DAC to the speaker output.
+ * M5Unified's sequence for the CoreP4X speaker (_speaker_enabled_cb_corep4x),
+ * unchanged. Its clock registers (0x02..0x05: pre-divider and multiplier 1,
+ * single speed) assume MCLK = 256 x fs and do not otherwise depend on the
+ * sample rate, so they hold at AMY's rate too: the gem is configured with
+ * AMY_GEM_MCLK_MULTIPLE = 256 to match. The last write, the DAC volume
+ * (0x32), is rewritten by apply_locked(). */
+static constexpr uint8_t es8311_enable[][2] = {
+    { 0x0D, 0xFA },
+    { 0x44, 0x08 },
+    { 0x44, 0x08 },
+    { 0x01, 0x30 },
+    { 0x02, 0x00 },
+    { 0x03, 0x10 },
+    { 0x16, 0x24 },
+    { 0x04, 0x10 },
+    { 0x05, 0x00 },
+    { 0x0B, 0x00 },
+    { 0x0C, 0x00 },
+    { 0x10, 0x1F },
+    { 0x11, 0x7F },
+    { 0x00, 0x80 },
+    { 0x01, 0x3F },
+    { 0x06, 0x03 },
+    { 0x13, 0x10 },
+    { 0x1B, 0x0A },
+    { 0x1C, 0x6A },
+    { 0x44, 0x58 },
+    { 0x09, 0x00 },
+    { 0x17, 0xBF },
+    { 0x0E, 0x02 },
+    { 0x12, 0x00 },
+    { 0x14, 0x1A },
+    { 0x0D, 0x01 },
+    { 0x15, 0x40 },
+    { 0x37, 0x08 },
+    { 0x45, 0x00 },
+    { 0x07, 0x00 },
+    { 0x08, 0xFF },
+    { 0x32, 0xBF },
+};
+
+static constexpr uint8_t REG_DAC_VOLUME = 0x32;   // 0.5 dB steps, 0xBF = 0 dB, 0x00 = -95.5 dB
+
+// Same curve as the other boards: 1 % = -48 dB .. 100 % = 0 dB, 0 = off.
+// 0 dB rather than the Tab5's +4.5: the ES8311's gain above 0xBF is digital
+// and would clip AMY's full-scale output.
+static uint8_t dac_volume(uint8_t percent)
+{
+    if (percent == 0) return 0;
+    return 0xBF - (100 - percent) * 96 / 99;
+}
+
+static void ioe_output(uint8_t pin, bool level)
+{
+    auto &ioe1 = M5.getIOExpander(0);
+    ioe1.setHighImpedance(pin, false);
+    ioe1.setDirection(pin, true);
+    ioe1.digitalWrite(pin, level);
+}
+
+static void apply_locked(void)
+{
+    if (!s_powered) return;
+    uint8_t vol = s_volume[BOARD_AUDIO_SPEAKER];
+    if (vol == 0) ioe_output(IOE_SPK_EN, false);
+    M5.In_I2C.writeRegister8(ES8311_ADDR, REG_DAC_VOLUME, dac_volume(vol), I2C_FREQ);
+    if (vol > 0) ioe_output(IOE_SPK_EN, true);
+}
+
+static void power(bool on, void *arg)
+{
+    (void)arg;
+    Lock lock;
+    if (on) {
+        // Supply first (M5Unified waits 20 ms for it), then the codec, and
+        // only then the amplifier, so it does not amplify the codec starting.
+        ioe_output(IOE_AUDIO_PWR, true);
+        vTaskDelay(pdMS_TO_TICKS(20));
+        for (const auto &rv : es8311_enable) {
+            bool ok = false;
+            for (int tries = 0; tries < 3 && !ok; tries++) {
+                ok = M5.In_I2C.writeRegister8(ES8311_ADDR, rv[0], rv[1], I2C_FREQ);
+            }
+            if (!ok) {
+                ESP_LOGE(TAG, "ES8311 reg 0x%02x write failed", rv[0]);
+                return;
+            }
+        }
+        s_powered = true;
+        apply_locked();     // volume, amplifier
+    } else {
+        s_powered = false;
+        ioe_output(IOE_SPK_EN, false);
+        M5.In_I2C.writeRegister8(ES8311_ADDR, REG_DAC_VOLUME, 0, I2C_FREQ);
+        // The supply (G1) stays on: the microphones share it (as M5Unified does)
+    }
+}
+
+void board_audio_init(void)
+{
+    s_lock = xSemaphoreCreateMutex();
+    volume_load();
     ESP_LOGI(TAG, "volume: speaker %u%%", s_volume[BOARD_AUDIO_SPEAKER]);
     AMY_GEM_set_power_callback(power, nullptr);
 }

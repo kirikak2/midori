@@ -22,6 +22,16 @@ Contributors:
 #include "../utility/lgfx_miniz.h"
 #include "../utility/lgfx_pngle.h"
 #include "../utility/lgfx_qrcode.h"
+// lgfx_qrcode.h defines generic macro names (MODE_*, ECC_*, LOCK_VERSION). Drop them here so they
+// cannot rewrite headers included later in this translation unit (OpenCV's objdetect.hpp uses the same names).
+#undef MODE_NUMERIC
+#undef MODE_ALPHANUMERIC
+#undef MODE_BYTE
+#undef ECC_LOW
+#undef ECC_MEDIUM
+#undef ECC_QUARTILE
+#undef ECC_HIGH
+#undef LOCK_VERSION
 #include "../utility/lgfx_tjpgd.h"
 #include "../utility/lgfx_qoi.h"
 #include "../utility/pgmspace.h"
@@ -104,14 +114,6 @@ namespace lgfx
     startWrite();
     _panel->display(x, y, w, h);
     endWrite();
-  }
-
-  void LGFXBase::getClipRect(int32_t *x, int32_t *y, int32_t *w, int32_t *h)
-  {
-    *x = _clip_l;
-    *w = _clip_r - *x + 1;
-    *y = _clip_t;
-    *h = _clip_b - *y + 1;
   }
 
   void LGFXBase::clearClipRect(void)
@@ -532,6 +534,7 @@ namespace lgfx
       std::swap(y0, y1);
     }
     if (x0 > xend || x1 < xstart) return;
+    if (std::max(y0, y1) < ystart || std::min(y0, y1) > yend) return;
     xend = std::min(x1, xend);
 
     int32_t dy = abs(y1 - y0);
@@ -1002,7 +1005,7 @@ namespace lgfx
 
     constexpr float PixelAlphaGain = 255.0f;
 
-    setClipRect( x0, y0, x1, y1 );
+    setClipRect( x0, y0, x1 - x0 + 1, y1 - y0 + 1 );
     startWrite();
 
     // Establish x start and y start
@@ -2129,6 +2132,7 @@ namespace lgfx
     int32_t right = 0;
     auto str = string;
     do {
+      auto char_start = string;
       uint32_t uniCode = *string;
       if (_text_style.utf8) {
         do {
@@ -2160,7 +2164,7 @@ namespace lgfx
       right = left + std::max<int>(sxadvance, ((_font_metrics.width * sx) >> 16) + ((_font_metrics.x_offset * sx) >> 16));
       //right = left + (int)(std::max<int>(_font_metrics.x_advance, _font_metrics.width + _font_metrics.x_offset) * sx);
       left += sxadvance;
-      if (width <= right) return string - str;
+      if (width <= right) return char_start - str;
     } while (*(++string));
     return string - str;
   }
