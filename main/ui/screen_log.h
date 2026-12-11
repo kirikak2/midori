@@ -39,8 +39,13 @@ private:
     static constexpr int VISIBLE_LINES = UI_CONTENT_HEIGHT / 24;
 #else
     static constexpr int MAX_LOG_LINES = 100;
-    static constexpr int MAX_LINE_LENGTH = 54;
-    static constexpr int VISIBLE_LINES = 11;     // Lines visible in content area (180px / 16px)
+    // From the screen, at the text size 1 (6x8 glyphs), 16px LOG_LINE_HEIGHT
+    // and 4px LOG_LEFT_MARGIN that screen_log.cpp uses on these boards, so a
+    // board with a bigger screen than the CoreS3's (CoreP4X 480x480) fills
+    // it: characters per line + the terminator (CoreS3 320px -> 52 chars,
+    // CoreP4X 480px -> 78), lines (CoreS3 180px -> 11, CoreP4X 394px -> 24).
+    static constexpr int MAX_LINE_LENGTH = (UI_SCREEN_WIDTH - 2 * 4) / 6 + 1;
+    static constexpr int VISIBLE_LINES = UI_CONTENT_HEIGHT / 16;
 #endif
 
     char (*m_logBuffer)[MAX_LINE_LENGTH];  // Pointer to buffer (allocated from PSRAM on Tab5)
