@@ -35,6 +35,20 @@ menu "USB MIDI Host Configuration"
                 and console), the other is wired to the ESP32-P4's USB 2.0
                 controller.
                 Screen supports the same 4x3 pad grid as the Tab5 (12 pads).
+
+        config USB_MIDI_BOARD_M5STACK_COREP4X
+            bool "M5Stack CoreP4X (ESP32-P4 rev v3)"
+            help
+                M5Stack CoreP4X: ESP32-P4NRW32X (chip revision v3.x, not
+                the v1.x of Tab5 / CrowPanel), 2.64-inch 480x480 MIPI-DSI
+                display (ST7102) with CST3530 touch, ES8311 codec.
+                USB-A is the high-speed USB host port (always a USB-MIDI
+                host). The "Debug" USB-C is USB-Serial/JTAG (flashing and
+                console), the other USB-C is a full-speed host port.
+                Display, touch, SD card, Port A, the audio (AMY on the
+                ES8311) and USB-MIDI device mode on the "Debug" USB-C are
+                supported; BLE (Stamp-AddOn C6) is not yet. See
+                docs/COREP4X.md.
     endchoice
 
     config USB_MIDI_UI_ENABLED
@@ -42,6 +56,7 @@ menu "USB MIDI Host Configuration"
         default y if USB_MIDI_BOARD_M5STACK_CORES3
         default y if USB_MIDI_BOARD_M5STACK_TAB5
         default y if USB_MIDI_BOARD_ELECROW_CROWPANEL
+        default y if USB_MIDI_BOARD_M5STACK_COREP4X
         default n
         help
             Derived (not user-visible): whether this board has a display and
@@ -105,11 +120,13 @@ menu "USB MIDI Host Configuration"
     config USB_MIDI_HOST_ENABLED
         bool
         default y if USB_MIDI_BOARD_M5STACK_TAB5
+        default y if USB_MIDI_BOARD_M5STACK_COREP4X
         default y if USB_MIDI_USB_MODE_HOST
         default n
         help
             Derived (not user-visible): whether a USB-MIDI host controller
-            is available in this build. Tab5 always has one on USB-A; the
+            is available in this build. Tab5 and CoreP4X always have one on
+            USB-A; the
             single-port ESP32-S3 boards only have one in USB host mode.
 
     config USB_MIDI_HOST_FSLS_ONLY

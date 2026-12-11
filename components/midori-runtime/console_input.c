@@ -818,6 +818,8 @@ static void console_queue_script(const char *path)
 #define CONSOLE_BOARD_ID "cores3"
 #elif CONFIG_USB_MIDI_BOARD_ELECROW_CROWPANEL
 #define CONSOLE_BOARD_ID "crowpanel"
+#elif CONFIG_USB_MIDI_BOARD_M5STACK_COREP4X
+#define CONSOLE_BOARD_ID "corep4x"
 #else
 #define CONSOLE_BOARD_ID "freenove"
 #endif

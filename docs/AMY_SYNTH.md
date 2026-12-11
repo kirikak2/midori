@@ -4,7 +4,8 @@ M5Stack Tab5 / Elecrow CrowPanel Advanced 7inch の内蔵スピーカーから�
 ソフトウェアシンセ機能。音源エンジンには [AMY](https://github.com/shorepine/amy)
 （MIT, Brian Whitman / Dan Ellis）を使う。
 
-- 対象ボード: M5Stack Tab5 / CrowPanel（どちらも ESP32-P4NRW32）
+- 対象ボード: M5Stack Tab5 / CrowPanel（どちらも ESP32-P4NRW32）。M5Stack CoreP4X（ESP32-P4NRW32X）も対応中
+  （ES8311 コーデック。2026-12-12 に実機で確認。docs/COREP4X.md）
 - 対象外: M5Stack CoreS3 / Freenove（ESP32-S3）。CoreS3 も I2S アンプ（AW88298）を
   持つが、S3 の CPU / 内部 RAM で FM が何ボイス出るか分からないため当面サポートしない
 - 状態: **Phase 0〜4 と Phase 6（`AMY::Synth`）を実装済み**。**Tab5 では内蔵スピーカーから正しく鳴ることを確認済み
@@ -206,6 +207,12 @@ AMY 本体は ESP-IDF コンポーネントとしての `CMakeLists.txt` を持�
 | アンプ電源 | PI4IOE5V6408（I2C 0x43）レジスタ 0x05 の bit1 を ON | **GPIO 30 を LOW** で ON（P-ch MOSFET AO3401 のゲート。active-low） |
 | I2S 形式 | ES8388 側で選ぶ（M5Unified は reg23=0x18 で I2S 16bit に設定） | **Philips**（標準 I2S。サンプルも `bit_shift = true`） |
 | 根拠 | `managed_components/m5stack__m5unified/src/M5Unified.cpp` の `_speaker_enabled_cb_tab5` とボード設定 | Elecrow リポジトリ `example/V1.2/idf-code/Lesson11-*/peripheral/bsp_audio/` |
+
+CoreP4X（2026-12-12 追加、実機で確認）: I2S0、MCLK 2 / BCLK 6 / WS 4 / DOUT 3（どれも USB のパッドではない）。
+受け手は **ES8311 コーデック**（内部 I2C 0x18、SDA 11 / SCL 9）、MCLK = 256 × fs。アンプは AW8737A で、
+コーデックとマイクの電源が M5IOE1 の G1、アンプの有効が G3。レジスタの手順は M5Unified の
+`_speaker_enabled_cb_corep4x` をそのまま使い（クロックのレジスタは MCLK / fs = 256 だけを前提にしている）、
+マスターボリュームは ES8311 の DAC デジタル音量（reg 0x32、100 % = 0 dB）。
 
 Midori で既に使っているピンとの衝突は無い（Tab5: SAM2695 は 53/54、SD は SPI。
 CrowPanel: バックライト 31、タッチ 45/46、SD 39/43/44、SAM2695 47/48）。

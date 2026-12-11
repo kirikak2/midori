@@ -23,6 +23,7 @@ int g_panelW = 0;       // PANEL coordinates, not the rotated view
 int g_panelH = 0;
 bool g_tried = false;    // Setup runs once; a failure is not retried per frame
 bool g_ready = false;
+int g_offsetRot = 0;     // Panel's offset_rotation (0-3), folded into rotation
 
 // Columns copied per pass. Under rotation 1/3 each sprite column becomes a
 // framebuffer line, so a tile keeps this many lines' worth of cache in play
@@ -48,7 +49,10 @@ bool setup()
 #if defined(CONFIG_USB_MIDI_BOARD_ELECROW_CROWPANEL)
     auto panel = crowpanel::dsi_panel();
 #else
-    if (M5.Lcd.getBoard() != lgfx::board_t::board_M5Tab5) {
+    // Tab5 (ILI9881C / ST7121 / ST7123) and CoreP4X (ST7102) are all DSI
+    // panels M5GFX builds on Panel_DSI.
+    const auto board = M5.Lcd.getBoard();
+    if (board != lgfx::board_t::board_M5Tab5 && board != lgfx::board_t::board_M5CoreP4X) {
         ESP_LOGI(TAG, "Not a DSI panel, using pushSprite");
         return false;
     }
@@ -73,13 +77,16 @@ bool setup()
     }
 
     // The strides in blit() reproduce LovyanGFX's rotation, which folds
-    // offset_rotation into _internal_rotation. With a non-zero offset_rotation
-    // getRotation() would no longer describe the mapping.
-    if (pcfg.offset_rotation != 0) {
+    // offset_rotation into _internal_rotation:
+    //     ((r + offset_rotation) & 3) | ((r & 4) ^ (offset_rotation & 4))
+    // so blit() adds the offset to getRotation() (CoreP4X's panel is mounted
+    // upside down: offset_rotation 2). A mirroring offset (4-7) is not handled.
+    if (pcfg.offset_rotation > 3) {
         ESP_LOGI(TAG, "offset_rotation %d is not handled, using pushSprite",
                  (int)pcfg.offset_rotation);
         return false;
     }
+    g_offsetRot = pcfg.offset_rotation;
 
     ESP_LOGI(TAG, "Framebuffer blit ready: fb %p panel %dx%d", g_fb, g_panelW, g_panelH);
     g_ready = true;
@@ -108,6 +115,7 @@ bool blit(LGFX_Sprite* sprite, int x, int y)
 
     int r = (int)M5.Lcd.getRotation();
     if (r > 3) return false;   // Mirrored rotations (4-7) are not handled
+    r = (r + g_offsetRot) & 3; // LovyanGFX's _internal_rotation (see setup())
     int wl = (r & 1) ? g_panelH : g_panelW;   // logical (rotated) dimensions
     int hl = (r & 1) ? g_panelW : g_panelH;
     if (x < 0 || y < 0 || x + w > wl || y + h > hl) return false;

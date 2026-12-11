@@ -121,6 +121,61 @@ extern "C" {
 
 #define UI_LAYOUT_GAP      16
 
+#elif defined(CONFIG_USB_MIDI_BOARD_M5STACK_COREP4X)
+// M5Stack CoreP4X: 2.64-inch 480x480 display (square, ~257 ppi).
+// Uses the compact layout (no UI_LAYOUT_LARGE): the large one's fixed sizes
+// assume a screen 1024px or more across and would run off this one. Only the
+// geometry below is sized for 480x480; screens that place things relative to
+// UI_SCREEN_* / UI_CONTENT_* grow with it, the compact constants inside the
+// screens keep their CoreS3 size (docs/COREP4X.md).
+#define UI_SCREEN_WIDTH         480
+#define UI_SCREEN_HEIGHT        480
+
+// Layout constants (about 1.5x the CoreS3's bars: same physical size at the
+// higher pixel density)
+#define UI_STATUS_BAR_HEIGHT     30
+#define UI_NAV_BAR_HEIGHT        56
+#define UI_CONTENT_HEIGHT       (UI_SCREEN_HEIGHT - UI_STATUS_BAR_HEIGHT - UI_NAV_BAR_HEIGHT)  // 394px
+#define UI_CONTENT_Y            UI_STATUS_BAR_HEIGHT
+
+// Navigation bar touch zones (3 equal sections)
+#define UI_NAV_ZONE_WIDTH       (UI_SCREEN_WIDTH / 3)
+#define UI_NAV_ZONE_LEFT_END    160
+#define UI_NAV_ZONE_RIGHT_START 320
+
+// Pad configuration (3x3 grid = 9 pads, for the square screen).
+// The compact pad screen starts at x = 10, y = content + 8 with 5px gaps:
+// 10 + 3*150 + 2*5 = 470 of 480 across, 8 + 3*122 + 2*5 = 384 of 394 down.
+#define UI_PAD_COUNT       9
+#define UI_PAD_COLS        3
+#define UI_PAD_ROWS        3
+#define UI_PAD_WIDTH      150
+#define UI_PAD_HEIGHT     122
+#define UI_PAD_MARGIN      8
+
+// Knob configuration (3x3 grid = 9 knobs), bank strip at the right edge:
+// 6 + 3*136 + 2*6 = 426, strip at 432..474.
+#define UI_KNOB_COUNT       9
+#define UI_KNOB_COLS        3
+#define UI_KNOB_ROWS        3
+#define UI_KNOB_CELL_W    136
+#define UI_KNOB_CELL_H    124
+#define UI_KNOB_GAP_X       6
+#define UI_KNOB_GAP_Y       6
+#define UI_KNOB_GRID_X      6
+#define UI_KNOB_GRID_Y     34     // 3*124 + 2*6 = 384 -> ends at 418 of 424
+#define UI_KNOB_R_OUT      44     // Ring outer radius
+#define UI_KNOB_R_IN       34     // Ring inner radius
+#define UI_KNOB_RING_CY    52     // Ring centre, from the cell's top edge
+#define UI_KNOB_LABEL_Y   110     // Label baseline, from the cell's top edge
+#define UI_KNOB_TEXT_SIZE   2
+#define UI_KNOB_BANK_X    432     // Bank strip: 4*92 + 3*8 = 392 of 394px
+#define UI_KNOB_BANK_W     42
+#define UI_KNOB_BANK_H     92
+#define UI_KNOB_BANK_GAP    8
+
+#define UI_LAYOUT_GAP       8
+
 #else
 // M5Stack CoreS3 SE: 320x240 display (default)
 #define UI_SCREEN_WIDTH         320

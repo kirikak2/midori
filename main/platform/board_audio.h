@@ -19,7 +19,8 @@ typedef enum {
  * @brief Hand the board's codec / amplifier power-up to the AMY synth gem
  *
  * Registers the power callback picoruby-amy calls when it starts its I2S
- * output (Tab5: ES8388 + SPK_EN, CrowPanel: amplifier supply on GPIO 30)
+ * output (Tab5: ES8388 + SPK_EN, CrowPanel: amplifier supply on GPIO 30,
+ * CoreP4X: ES8311 + the amplifier on the M5IOE1 expander)
  * and loads the master volumes saved in NVS.
  * Call once from app_main after platform_init(), before any script can
  * start AMY. A no-op on boards without AMY.
