@@ -390,8 +390,10 @@ details p, details li { color: var(--muted); }
 .hero h1:lang(ja) { font-size: clamp(1.7rem, 3.4vw, 2.5rem); }
 
 /* boards table: features down the side, boards across */
-#boards table { table-layout: fixed; min-width: 520px; }
-#boards thead th:first-child, #boards tbody th { width: 26%; }
+/* three boards: below this width the table scrolls sideways (.table-wrap)
+   rather than squeezing each board's notes into a narrow column */
+#boards table { table-layout: fixed; min-width: 680px; }
+#boards thead th:first-child, #boards tbody th { width: 22%; }
 #boards thead th { color: var(--text); font-size: .95rem; }
 #boards tbody th { font-weight: 700; color: var(--text); background: var(--bg-alt); font-size: .92rem; }
 #boards td .yes { font-size: 1.05rem; margin-right: 8px; }
@@ -399,9 +401,9 @@ details p, details li { color: var(--muted); }
 .table-note { color: var(--muted); font-size: .9rem; margin: 12px 0 0; }
 #boards thead th .no { color: var(--muted); font-weight: 500; font-size: .85rem; }
 @media (max-width: 600px) {
-  #boards table { min-width: 0; }
+  #boards table { min-width: 560px; }
   #boards th, #boards td { padding: 10px 8px; }
-  #boards thead th:first-child, #boards tbody th { width: 24%; }
+  #boards thead th:first-child, #boards tbody th { width: 20%; }
   #boards td small { font-size: .82rem; }
 }
 
