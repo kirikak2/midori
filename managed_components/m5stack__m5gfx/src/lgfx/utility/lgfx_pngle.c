@@ -170,7 +170,7 @@ pngle_ihdr_t *lgfx_pngle_get_ihdr(pngle_t *pngle)
   return &pngle->hdr;
 }
 
-static void make_pixels(pngle_t *pngle, const uint8_t* buf, uint32_t* rgbbuf, size_t len)
+static void make_pixels(pngle_t *pngle, const uint8_t* buf, uint32_t* rgbbuf, size_t len, size_t bit_offset)
 {
   size_t depth = pngle->hdr.depth;
   uint32_t* argb32 = rgbbuf - 1;
@@ -223,7 +223,7 @@ static void make_pixels(pngle_t *pngle, const uint8_t* buf, uint32_t* rgbbuf, si
   else
   {
     size_t mask = ((1 << depth) - 1);
-    size_t shift = 8;
+    size_t shift = 8 - bit_offset;
     size_t b = buf[0];
     do
     {
@@ -368,7 +368,8 @@ static int pngle_on_data(pngle_t *pngle, uint8_t *lzbuf, size_t len, size_t outb
     do
     {
       if (out_len > scanline_pixels - out_pos) { out_len = scanline_pixels - out_pos; }
-      make_pixels(pngle, &scanline[(out_pos * pngle->channels * pngle->hdr.depth) >> 3], pngle->out_buf, out_len);
+      size_t bit_pos = out_pos * pngle->channels * pngle->hdr.depth;
+      make_pixels(pngle, &scanline[bit_pos >> 3], pngle->out_buf, out_len, bit_pos & 7);
       pngle->draw_callback(pngle->user_data, draw_x + out_pos * div_x, pngle->drawing_y, div_x, out_len, (const uint8_t*)pngle->out_buf);
 
       out_pos += out_len;
@@ -424,6 +425,9 @@ int lgfx_pngle_prepare(pngle_t *pngle, lgfx_pngle_read_callback_t read_cb, void*
 
   if (pngle->hdr.compression != 0) return PNGLE_ERROR("Unsupported compression type in IHDR");
   if (pngle->hdr.filter      != 0) return PNGLE_ERROR("Unsupported filter type in IHDR");
+  // A zero width or height is invalid, and would send set_interlace_pass() looking for a pass
+  // that has pixels past the end of its tables.
+  if (pngle->hdr.width == 0 || pngle->hdr.height == 0) return PNGLE_ERROR("Invalid image size in IHDR");
 
   /*
           Color    Allowed    Interpretation                            channels
@@ -462,6 +466,10 @@ int lgfx_pngle_prepare(pngle_t *pngle, lgfx_pngle_read_callback_t read_cb, void*
     int depth = pngle->hdr.depth;
     if (pngle->hdr.color_type > 7 || pngle->channels == 0
      || depth == 0 || (depth & ch_mask) || (depth != (depth & (-depth)))) return PNGLE_ERROR("Incorrect IHDR info");
+    // The bit width of a row is worked out in 32 bits below (memlen, and scanline_stride in
+    // set_interlace_pass): refuse a width for which that wraps, or the row buffer ends up
+    // far smaller than the rows make_pixels() then reads from it.
+    if (pngle->hdr.width > (UINT32_MAX - 7) / (pngle->channels * depth)) return PNGLE_ERROR("Image too wide");
 
     pngle->magni = 0x01010100
                  * ( (depth == 1) ? 0xFF

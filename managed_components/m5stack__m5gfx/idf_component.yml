@@ -2,7 +2,7 @@ description: Graphics library for M5Stack series
 issues: https://github.com/m5stack/M5GFX/issues
 repository: git://github.com/m5stack/M5GFX.git
 repository_info:
-  commit_sha: c64a65e37df099e734c4ab47a991c73ac83a8fbe
+  commit_sha: 7cb26b44ab31bb41a0a597196dd2c6d868869a21
   path: .
 url: https://github.com/m5stack/M5GFX.git
-version: 0.2.24
+version: 0.2.36

@@ -94,23 +94,23 @@ dependencies:
       type: idf
     version: 5.5.5
   m5stack/m5gfx:
-    component_hash: 8e19e000cfb2724e55040392cc2a461a2aa4ad217978b7d4b7465bca4149d12f
+    component_hash: e97781f48f14c6c65b90ba7cfe27deb3ff7eae8ec61a60040ab3615d166c82f4
     dependencies: []
     source:
       registry_url: https://components.espressif.com/
       type: service
-    version: 0.2.24
+    version: 0.2.36
   m5stack/m5unified:
-    component_hash: 1c75bb80654da6c7fcdd11ef7a1cb9b7d6db2e98f96612a4babf12b5e9bc7196
+    component_hash: 4fd004b68526b3af3df4f3a4f20ae8698517d3a70951fc9b1903c95473d1608d
     dependencies:
     - name: m5stack/m5gfx
       registry_url: https://components.espressif.com
       require: private
-      version: ^0.2.17
+      version: '>=0.2.35'
     source:
       registry_url: https://components.espressif.com/
       type: service
-    version: 0.2.11
+    version: 0.2.29
 direct_dependencies:
 - espressif/esp_hosted
 - espressif/esp_tinyusb
@@ -118,6 +118,6 @@ direct_dependencies:
 - espressif/tinyusb
 - m5stack/m5gfx
 - m5stack/m5unified
-manifest_hash: 0bc39b44fd06849565499c0d4219d0a67b8e1c0509a7cbbf9c143f933f2dee23
+manifest_hash: f97322821adc203a81f32d6526af43918d16dae707ff726e7a49e66888c890c4
 target: esp32p4
 version: 2.0.0

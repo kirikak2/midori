@@ -25,10 +25,13 @@ for f in algorithms amy envelope examples parse filters oscillators pcm interp_p
 INC+=(-I$AMY_DIR -Imrbgems/picoruby-amy/include -DAMY_NO_MINIAUDIO
       -DAMY_GEM_ENABLED=1 -DAMY_GEM_POLLED=1 -DAMY_GEM_OVERLOAD_THRESHOLD=0.9f)
 SRCS=(
-  $GFX/lgfx/v1/LGFXBase.cpp $GFX/lgfx/v1/LGFX_Sprite.cpp $GFX/lgfx/v1/LGFX_Button.cpp
-  $GFX/lgfx/v1/lgfx_fonts.cpp
-  $GFX/lgfx/v1/panel/Panel_Device.cpp $GFX/lgfx/v1/panel/Panel_FrameBufferBase.cpp
-  $GFX/lgfx/v1/misc/*.cpp $GFX/lgfx/v1/platforms/sdl/common.cpp $GFX/lgfx/utility/*.c
+  # M5GFX 0.2.30+ builds LovyanGFX as a few hub translation units over .inl
+  # files: lgfx_v1.cpp = Sprite / Button / misc, lgfx_v1_panel.cpp = the panels
+  # (Panel_Device among them). Its platform hub would also build Panel_sdl,
+  # which needs the real SDL2, so sim/port/lgfx_platform_sim.cpp takes the
+  # platform pieces instead (Panel_FrameBufferBase, sdl/common)
+  $GFX/lgfx/v1/LGFXBase.cpp $GFX/lgfx/v1/lgfx_v1.cpp $GFX/lgfx/v1/lgfx_fonts.cpp
+  $GFX/lgfx/v1/lgfx_v1_panel.cpp $GFX/lgfx/utility/*.c
   main/ui/*.cpp main/ui/*.c
   mrbgems/picoruby-midi/ports/esp32/midi.c mrbgems/picoruby-midi/ports/esp32/midi_timed_ring.c
   mrbgems/picoruby-ui/ports/esp32/ui.c

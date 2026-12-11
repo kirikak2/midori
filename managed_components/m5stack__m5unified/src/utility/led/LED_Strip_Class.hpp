@@ -12,8 +12,11 @@
 #if __has_include (<sdkconfig.h>)
  #include <sdkconfig.h>
  #include <esp_idf_version.h>
+ #include <soc/soc_caps.h>
 // RMT
- #if ESP_IDF_VERSION >= ESP_IDF_VERSION_VAL(5, 0, 0)
+#if defined(CONFIG_IDF_TARGET_ESP32C61) || (defined(SOC_RMT_SUPPORTED) && !SOC_RMT_SUPPORTED)
+  #define M5UNIFIED_RMT_VERSION 0
+ #elif ESP_IDF_VERSION >= ESP_IDF_VERSION_VAL(5, 0, 0)
   #define M5UNIFIED_RMT_VERSION 2
  #else
   #define M5UNIFIED_RMT_VERSION 1
@@ -99,6 +102,9 @@ namespace m5
       uint16_t t1l_ns = 300;
       uint16_t reset_us = 280;
       int8_t pin_data = -1;
+      /// GPIO that switches the LED power supply on (active high); -1 if the LEDs are always powered.
+      /// It is driven at init(), i.e. when the LEDs are first used, so an unused LED stays unpowered.
+      int8_t pin_power = -1;
     };
     const config_t& config(void) const { return _config; }
     const config_t& getConfig(void) const { return _config; }
