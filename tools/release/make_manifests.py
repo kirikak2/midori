@@ -17,6 +17,7 @@ import sys
 BOARDS = {
     "m5stack":      {"chip": "ESP32-S3", "name": "M5Stack CoreS3 / CoreS3 SE"},
     "m5stack_tab5": {"chip": "ESP32-P4", "name": "M5Stack Tab5"},
+    "m5stack_corep4x": {"chip": "ESP32-P4", "name": "M5Stack CoreP4X"},
     "crowpanel":    {"chip": "ESP32-P4", "name": "Elecrow CrowPanel Advanced 7\""},
     "freenove":     {"chip": "ESP32-S3", "name": "Freenove ESP32-S3 (no screen)"},
 }

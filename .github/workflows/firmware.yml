@@ -33,6 +33,7 @@ jobs:
           - { board: m5stack,      mode: host }
           - { board: m5stack,      mode: midi_device }
           - { board: m5stack_tab5, mode: midi_device }
+          - { board: m5stack_corep4x, mode: midi_device }
           - { board: crowpanel,    mode: host }
           - { board: crowpanel,    mode: midi_device }
     steps:

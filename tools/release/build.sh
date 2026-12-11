@@ -26,8 +26,8 @@ OUT="$(mkdir -p "${3:-$ROOT/dist}" && cd "${3:-$ROOT/dist}" && pwd)"
 cd "$ROOT"
 
 case "$BOARD" in
-    m5stack_tab5|crowpanel) TARGET=esp32p4 ;;
-    *)                      TARGET=esp32s3 ;;
+    m5stack_tab5|m5stack_corep4x|crowpanel) TARGET=esp32p4 ;;
+    *)                                      TARGET=esp32s3 ;;
 esac
 
 if [ -n "${MIDORI_VERSION:-}" ]; then

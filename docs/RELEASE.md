@@ -23,6 +23,7 @@
 | freenove | host / midi_device |
 | m5stack | host / midi_device |
 | m5stack_tab5 | midi_device |
+| m5stack_corep4x | midi_device |
 | crowpanel | host / midi_device |
 
 serial モードは開発用なので配らない。
@@ -136,6 +137,7 @@ Web インストーラで書いたもの（= Release のイメージそのもの
 | CoreS3 | host | | | | | SAM2695 |
 | CoreS3 | midi_device | | | | | |
 | Tab5 | midi_device | | | USB-A / USB-C | | AMY |
+| CoreP4X | midi_device | | | USB-A / USB-C | — | AMY |
 | CrowPanel | host | | | | — | AMY |
 | CrowPanel | midi_device | | | | — | AMY |
 | Freenove | host | | シリアル | | | |
