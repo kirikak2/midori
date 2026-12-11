@@ -1,6 +1,6 @@
 // Runs a Ruby script in the Web simulator under Node, as the page does, and
 // takes screenshots at the given moments (the site's screen shots, run.sh).
-//   node tools/site_shots/shoot.mjs <tab5|cores3> script.rb actions.json
+//   node tools/site_shots/shoot.mjs <tab5|cores3|corep4x> script.rb actions.json
 // actions: ["wait",ms]  ["touch",[[id,x,y],...]] (the fingers down now; [] = none)
 //          ["midi",slot,status,d1,d2] (into fake Web MIDI port `slot`)
 //          ["role",role,status,d1,d2] (into a page MIDI role, see CONNECT)  ["shot","out.png"]

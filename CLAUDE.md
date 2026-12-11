@@ -1425,7 +1425,7 @@ MIDI.bpm_loop(120, sync_from: kb) { |c| ... }
   シミュレーターも確かめる**（`sim/build.sh` → `node sim/test/*.mjs`）
 - ビルド: `sim/build.sh`（emsdk 6.0.12、M5GFX は managed_components）。gem の mrblib を変えると build.sh が古い gem のビルドを
   消して作り直す（実機の `rm -rf .../esp32-picoruby` に当たる）。mruby の標準ライブラリは実機と共通の `build_config/mruby_stdlib.rb`
-- ボードごとに別の wasm（tab5 / cores3）。MIDI は Web MIDI（`picoruby-web_midi` gem は wasm 専用）、AMY は AudioWorklet
+- ボードごとに別の wasm（tab5 / cores3 / corep4x）。MIDI は Web MIDI（`picoruby-web_midi` gem は wasm 専用）、AMY は AudioWorklet
 - **実機との接続**: ページの `midori_link.js`（Web Serial + PicoModem）がコンソールの `info` / `ls` / `rm` / `mv` / `rescan` を使う。
   答えの形（`#<` / `#>`、対象を名乗る）と `proto` は `console_input.c` / main_task_base.rb の `console_command` と組
   （変えたら両方と `PROTO`）。シミュレーターの Scripts は実機につないでいる間だけ（仮想 /sd は無い）

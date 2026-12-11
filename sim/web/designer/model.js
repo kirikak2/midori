@@ -5,7 +5,7 @@
 //   project = {
 //     v: 1, name, board,
 //     devices: [{ id, kind, port? }],          // kind: sam2695 | amy | usb_midi_host | usb_midi_device | web_midi
-//     parts: [{ id, type, channel, voices, patch }],   // AMY parts (Tab5): type fm | synth
+//     parts: [{ id, type, channel, voices, patch }],   // AMY parts (Tab5 / CoreP4X): type fm | synth
 //     start: 0 | 'pads' | 'knobs',             // shown first: a layout's index or a screen
 //     layouts: [{ title, cols, rows, widgets: [widget] }],
 //     pads:  [slot],                           // the Pads screen (UI.pad)
@@ -167,8 +167,11 @@ export const ACTIONS = {
 export const SCREEN_GRID = {
   tab5:   { cols: 4, rows: 3 },
   cores3: { cols: 3, rows: 2 },
+  corep4x: { cols: 3, rows: 3 },
 };
 export const KNOB_BANKS = 4;
+// Boards with AMY (BoardConfig::HAS_AMY: the ESP32-P4 boards)
+export const AMY_BOARDS = new Set(['tab5', 'corep4x']);
 export const screenGrid = board => SCREEN_GRID[board] || SCREEN_GRID.tab5;
 export const slotCount = board => screenGrid(board).cols * screenGrid(board).rows;
 
@@ -289,8 +292,8 @@ export function problems(project) {
     else if (part.type === 'synth' && /^op/.test(w.props.stage)) out.push({ layout: li, widget: w.id, message: 'Envelope: a Synth part has amp / filter, not operators' });
     else if (part.type === 'fm' && !/^op/.test(w.props.stage)) out.push({ layout: li, widget: w.id, message: 'Envelope: an FM part has operator envelopes (op1-op6)' });
   }));
-  if ((project.parts || []).length && project.board !== 'tab5') {
-    out.push({ layout: 0, widget: null, message: 'AMY parts play on the Tab5 only (this board has no AMY)' });
+  if ((project.parts || []).length && !AMY_BOARDS.has(project.board)) {
+    out.push({ layout: 0, widget: null, message: 'AMY parts play on the Tab5 / CoreP4X only (this board has no AMY)' });
   }
   // The Pads / Knobs screens
   const count = slotCount(project.board);

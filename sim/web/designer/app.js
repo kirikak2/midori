@@ -822,12 +822,12 @@ export async function startDesigner(build) {
       box.append(l);
     }
   }
-  // ---- AMY parts (Tab5)
+  // ---- AMY parts (Tab5 / CoreP4X)
 
   function renderParts() {
     const box = $('parts');
     box.textContent = '';
-    $('parts-card').hidden = project.board !== 'tab5' && project.parts.length === 0;
+    $('parts-card').hidden = !model.AMY_BOARDS.has(project.board) && project.parts.length === 0;
     project.parts.forEach((p, i) => {
       const row = document.createElement('div');
       row.className = 'row';

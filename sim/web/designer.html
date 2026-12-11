@@ -46,6 +46,7 @@
   .palette input:checked + span { color: var(--accent); font-weight: 700; }
   #grid { display: grid; gap: 4px; user-select: none; touch-action: none; margin-top: 8px; aspect-ratio: 16 / 9; }
   #grid[data-board="cores3"] { aspect-ratio: 4 / 3; }
+  #grid[data-board="corep4x"] { aspect-ratio: 1 / 1; }
   .cell { background: var(--cell); border-radius: 4px; min-height: 18px; }
   .cell.pending { outline: 2px dashed var(--sel); }
   .widget { border-radius: 6px; border: 2px solid transparent; display: flex; align-items: center; justify-content: center;
@@ -60,6 +61,8 @@
   .device { background: #000; border-radius: 14px; padding: 12px; box-shadow: 0 2px 10px rgba(0,0,0,.25); margin: 0 auto; }
   .device[data-board="cores3"] { max-width: 664px; border-radius: 22px; padding: 20px; }
   .device[data-board="cores3"] canvas { image-rendering: pixelated; }
+  /* CoreP4X: a 2.64" square panel */
+  .device[data-board="corep4x"] { max-width: 560px; border-radius: 22px; padding: 20px; }
   canvas { display: block; width: 100%; height: auto; touch-action: none; border-radius: 4px; background: #000; }
   #log { height: 120px; overflow: auto; margin: 10px 0 0; padding: 6px 8px; background: var(--code-bg); border: 1px solid var(--line); border-radius: 8px; font: 12px/1.4 ui-monospace, monospace; white-space: pre-wrap; }
   #log .err { color: var(--err); }
