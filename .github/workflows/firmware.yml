@@ -1,6 +1,6 @@
 # Builds the firmware for every release target. Called by release.yml (with
 # the tag as the version) and run on its own for pushes and pull requests, so
-# a broken board is noticed before the tag is cut.
+# a broken board is noticed before the release is published.
 name: Firmware
 
 on:
@@ -42,8 +42,13 @@ jobs:
           apt-get update
           apt-get install -y --no-install-recommends ruby rake
 
+      # A release builds its own tag (release.yml passes it as the version):
+      # the same commit as the release event's, and the tag's code when
+      # release.yml is run by hand on a branch for an existing release.
+      # Empty on pushes and pull requests: the commit of the event.
       - uses: actions/checkout@v4
         with:
+          ref: ${{ inputs.version }}
           submodules: false
           fetch-depth: 0
 
