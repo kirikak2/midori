@@ -1,6 +1,6 @@
 # リリースの作り方
 
-タグを push すると GitHub Actions がボードごとのファームウェアをビルドし、GitHub Release に
+GitHub で Release を公開すると、GitHub Actions がボードごとのファームウェアをビルドしてその Release に
 載せ、GitHub Pages の Web インストーラを最新版に更新する。
 
 ## 構成
@@ -8,7 +8,7 @@
 | ファイル | 役割 |
 |---------|------|
 | [.github/workflows/firmware.yml](../.github/workflows/firmware.yml) | 配布する全ターゲットのビルド。main への push / PR でも走る（壊れたボードをタグの前に見つけるため） |
-| [.github/workflows/release.yml](../.github/workflows/release.yml) | `v*` タグで firmware.yml を呼び、Release を作って pages.yml を呼ぶ |
+| [.github/workflows/release.yml](../.github/workflows/release.yml) | Release の公開（`release: published`）で firmware.yml を呼び、イメージをその Release に添付して pages.yml を呼ぶ。Release は作らない |
 | [.github/workflows/pages.yml](../.github/workflows/pages.yml) | `site/` と最新リリースの `.bin`、シミュレーターを Pages へ。release.yml から呼ばれるか、`v*` タグの上で手動で走らせたときだけ（main への push では公開しない） |
 | [tools/release/build.sh](../tools/release/build.sh) | 1 ターゲットのビルドと梱包（CI とローカル共用） |
 | [tools/release/sd_card.sh](../tools/release/sd_card.sh) | microSD カード用 zip（examples と plugins/bundle.mrb） |
@@ -47,7 +47,7 @@ serial モードは開発用なので配らない。
    pages.yml は deploy で「not allowed to deploy」になる）
 3. （任意）リポジトリの About の Website に `https://kirikak2.github.io/midori/` を入れる
 
-## タグを打つ前に
+## Release を公開する前に
 
 - [ ] サブモジュールの参照しているコミットがすべて push 済み（CI はクリーンなクローンから取る）
   - `components/midori-runtime/picoruby` は upstream の `picoruby/picoruby` の `master`（2026-12-08 から）。
@@ -68,23 +68,36 @@ serial モードは開発用なので配らない。
   picoruby サブモジュールを更新したら `rm -rf components/midori-runtime/picoruby/build/midori-sim` してから
   `sim/build.sh`（実機の `esp32-picoruby` と同じく、rake はサブモジュールの変更に気付かない）
 - [ ] 実機での確認（下の「実機チェック」）
-- [ ] 必要なら `docs/releases/<tag>.md` にリリースノートを書く（あれば自動生成の前に入る）
 
-## タグを打つ
+## Release を公開する
 
-```bash
-git tag -a v1.0.0 -m "MIDoRI 1.0.0"
-git push origin v1.0.0
-```
+GitHub の **Releases → Draft a new release** で:
 
+1. **Choose a tag** に `v1.1.0` などを入れて「Create new tag on publish」（main の先頭に打たれる）。
+   先に push したタグを選んでもよい
+2. リリースノートを書く（「Generate release notes」で PR から作れる）
+3. pre-release なら「Set as a pre-release」、安定版なら「Set as the latest release」
+4. **Publish release**
+
+公開すると release.yml が走り、全ターゲットをそのタグからビルドして、`.bin` / `.zip` / SD カードの zip /
+`SHA256SUMS.txt` をその Release に添付し、Pages を更新する（数十分）。Release・ノート・pre-release かどうかは
+GitHub で決めたままで、ワークフローはファイルを足すだけ。
+
+- **タグを push しただけでは何も起きない**（2026-12-12 から。それまでは `v*` タグの push で走り、Release も
+  ワークフローが作っていた。GitHub で Release を作ると先に Release ができるので、`gh release create` が
+  「a release with the same tag name already exists」で失敗し、v1.0.1 はイメージなしで公開された）
+- 下書き（draft）で保存しただけでは走らない。公開したときに走る
+- ワークフローが失敗した、あとからイメージを作り直したいときは **Actions → Release → Run workflow** で、
+  `tag` に既存の Release のタグを入れる。そのタグからビルドして `--clobber` で添付し直す。
+  main の上で走らせたときは Pages はデプロイできない（github-pages 環境は `v*` タグだけ）ので、続けて
+  Actions → Pages → Run workflow を **Use workflow from にそのタグを選んで**走らせる
 - バージョンは SemVer。`v1.1.0-rc.1` のように `-` を含むタグは **pre-release** になり、
   Pages（Web インストーラ）は最新の安定版を配る。安定版がまだ 1 つも無い間だけ、
   最新の pre-release を配る（1.0.0 の前に RC を Web インストーラで試せるように）
 - 特定のリリースを配り直すときは Actions → Pages → Run workflow で、**Use workflow from に `v*` タグを選び**、`tag` を指定する
   （ブランチを選ぶと deploy が拒否される。サイトとシミュレーターは選んだタグの中身で作られる）
 - サイトやシミュレーターだけを直したときも、公開は次のタグで（main への push では公開されない）
-- 失敗したら Release とタグを消して打ち直す:
-  `gh release delete v1.0.0 --cleanup-tag`
+- Release ごとやり直すなら消して作り直す: `gh release delete v1.0.0 --cleanup-tag`
 
 ## ローカルでビルドする
 

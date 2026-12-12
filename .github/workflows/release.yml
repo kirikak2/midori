@@ -1,14 +1,30 @@
-# Push a tag like v1.0.0 (or v1.1.0-rc.1 for a pre-release) to build every
-# target, publish a GitHub Release with the images, and update the web
-# installer on GitHub Pages.
+# Publishing a GitHub Release builds every target, attaches the images to
+# that release, and updates the web installer on GitHub Pages.
 #
-#   git tag -a v1.0.0 -m "MIDoRI 1.0.0"
-#   git push origin v1.0.0
+#   Releases -> Draft a new release -> "Choose a tag": type v1.1.0 and
+#   "Create new tag on publish" (or pick a tag pushed beforehand) ->
+#   write or generate the notes -> Publish release
+#
+# The release, its notes and whether it is a pre-release / the latest are
+# what was chosen on GitHub; this workflow only adds the files. Creating the
+# release here as well (as it did when it ran on the tag push) collided with
+# the one GitHub had just made: "a release with the same tag name already
+# exists", and the release was left without images.
+#
+# To (re)build the images of a release that already exists -- one whose run
+# failed, say -- run this workflow by hand with its tag: the firmware is
+# built from that tag and attached with --clobber.
 name: Release
 
 on:
-  push:
-    tags: ['v*']
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Tag of an existing release to build and attach the images to (e.g. v1.0.1)
+        type: string
+        required: true
 
 permissions:
   contents: write
@@ -19,13 +35,17 @@ jobs:
   firmware:
     uses: ./.github/workflows/firmware.yml
     with:
-      version: ${{ github.ref_name }}
+      version: ${{ github.event.release.tag_name || inputs.tag }}
 
   release:
     needs: firmware
     runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
     steps:
-      - uses: actions/checkout@v4
+      - name: Check the release
+        run: gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json tagName,isDraft,isPrerelease
 
       - uses: actions/download-artifact@v4
         with:
@@ -36,23 +56,13 @@ jobs:
       - name: Checksums
         run: cd dist && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
 
-      - name: Publish the release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.ref_name }}
-        run: |
-          flags=(--title "MIDoRI ${TAG#v}" --generate-notes --verify-tag)
-          # A hand-written changelog for this version wins over the notes
-          # generated from pull requests.
-          if [ -f "docs/releases/${TAG}.md" ]; then
-            flags+=(--notes-file "docs/releases/${TAG}.md")
-          fi
-          case "$TAG" in *-*) flags+=(--prerelease) ;; *) flags+=(--latest) ;; esac
-          gh release create "$TAG" dist/* "${flags[@]}"
+      - name: Attach the images to the release
+        run: gh release upload "$TAG" dist/* --clobber --repo "$GITHUB_REPOSITORY"
 
-  # A release published with GITHUB_TOKEN does not trigger other workflows,
-  # so the site is rebuilt from here. A pre-release only reaches the site
-  # while there is no stable release (pages.yml picks the release).
+  # pages.yml deploys only from a v* tag (the github-pages environment's
+  # rule). A release event runs on its tag; a manual run started on a branch
+  # cannot deploy, so it leaves the site to a Pages run on the tag.
   pages:
     needs: release
+    if: github.ref_type == 'tag'
     uses: ./.github/workflows/pages.yml

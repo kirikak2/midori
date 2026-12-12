@@ -5,8 +5,8 @@
 # under simulator/. A failed simulator build or smoke test fails the job, so
 # nothing is deployed and the site as it was stays up.
 #
-# Deployed only from a release tag: release.yml calls it after publishing
-# the release, and a manual run (to serve another release, or to redeploy the
+# Deployed only from a release tag: release.yml calls it after attaching the
+# images to a published release, and a manual run (to serve another release, or to redeploy the
 # site) must be started on a v* tag. The github-pages environment allows
 # v* tags only, so a run on a branch is refused at the deploy step.
 #
