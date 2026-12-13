@@ -188,6 +188,7 @@ MIDI 系および midori 固有の mrbgem は、picoruby サブモジュール�
 | gem | 内容 |
 |-----|------|
 | `mrbgems/picoruby-midi` | MIDI プロトコル層（パーサ / スケジューラ / クロック） |
+| `mrbgems/picoruby-midi_transport` | トランスポート登録表・フラグ・イベント、パケット詰め、BLE-MIDI コーデック（C だけ。picoruby-midi とトランスポート gem が共有する。2026-12-14） |
 | `mrbgems/picoruby-midi-mml` | MML パーサ + プレイヤ |
 | `mrbgems/picoruby-usb_midi_host` | USB-MIDI Host トランスポート |
 | `mrbgems/picoruby-usb_midi_device` | USB-MIDI Device トランスポート（TinyUSB） |
@@ -1245,6 +1246,12 @@ USB Device 0x04 は互換のため固定ビット（`ports/esp32/midi.c` のコ�
 新しいトランスポート gem は `MIDI_transport_register()` で 0x08 以降のビットを得て、
 それを Ruby の `transport_id` として返す。picoruby-midi 側の改修は不要。
 
+- 登録表は 2026-12-14 から **picoruby-midi_transport**（`mrbgems/picoruby-midi_transport`）にある（トランスポート gem が
+  picoruby-midi なしでビルドできるように。docs/PICORUBY_MIDI_STANDARDIZATION.md）。登録時のフラグ（`MIDI_TRANSPORT_F_PACKET_SOURCE` /
+  `_TRACK_CLOCK`）と、トランスポートが知らせるイベント（`MIDI_transport_notify(bit, MIDI_TRANSPORT_EV_CONNECTED / _DISCONNECTED /
+  _DATA_READY)`）を持ち、picoruby-midi の ESP32 port の `transport_listener` が聞いて入力タスクを動かす。
+  トランスポート gem は `MIDI_Input_*` を直接呼ばずにこちらを使う。ホストテスト `make -C mrbgems/picoruby-midi_transport/host_test`
+
 - 登録表は **16 ビット**（2026-11-01、それまで 8）。マスクの型は `midi_tmask_t`（`midi_transport.h`、`uint16_t`）で、
   全部は `MIDI_TMASK_ALL`（midi.h の `MIDI_TRANSPORT_ALL` = 0x03 はレガシーの別物）。**ビットやマスクを `uint8_t` で
   受けない**（0x100 以降の機器が黙って落ちる）。`MIDI_ROUTE_DST_RUBY` は登録表のすぐ上の 0x10000 なので、
@@ -1391,8 +1398,8 @@ MIDI.bpm_loop(120, sync_from: kb) { |c| ... }
   CrowPanel の C6 は未対応。docs/BLE_MIDI.md §10.1
 - **MIDI は Ruby を通さない**: NimBLE のコールバックで BLE-MIDI を復号して USB-MIDI パケットのリングへ、送信は
   gem のタスクが 1 ms まとめて notify / write。どちらも picoruby-midi の登録表の動的ビット + パケットソース
-  （`MIDI.route` / filter / クリーンアップがそのまま効く）。コーデックは picoruby-midi の `ble_midi_codec.c`
-  （ホストテスト `make -C mrbgems/picoruby-midi/host_test`）
+  （`MIDI.route` / filter / クリーンアップがそのまま効く）。コーデックは picoruby-midi_transport の `ble_midi_codec.c`
+  （ホストテスト `make -C mrbgems/picoruby-midi_transport/host_test`。2026-12-14 まで picoruby-midi）
 - NimBLE は picoruby-ble の ESP32 ポートの `nimble_owner` を**共有オーナー**にして使う（`picoruby_nimble_acquire` /
   `release`、クライアントごとの `setup` / `configure` / `on_sync` / `on_reset`）。Ruby の `BLE` クラスも共有のクライアントで
   **優先度が上**（段階 4。それまでは排他）。1 つずつしか動かない広告（`PROC_ADV`）とスキャン / 接続の開始（`PROC_CENTRAL`）は

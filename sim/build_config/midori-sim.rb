@@ -46,6 +46,7 @@ MRuby::CrossBuild.new("midori-sim") do |conf|
   conf.gem core: 'picoruby-wasm'
 
   midori_gems = "#{MIDORI_ROOT}/mrbgems"
+  conf.gem "#{midori_gems}/picoruby-midi_transport"
   conf.gem "#{midori_gems}/picoruby-usb_midi_host"
   conf.gem "#{midori_gems}/picoruby-usb_midi_device"
   conf.gem "#{midori_gems}/picoruby-uart_midi"

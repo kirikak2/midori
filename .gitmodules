@@ -38,3 +38,6 @@
 [submodule "mrbgems/picoruby-web_midi"]
 	path = mrbgems/picoruby-web_midi
 	url = https://github.com/kirikak2/picoruby-web_midi.git
+[submodule "mrbgems/picoruby-midi_transport"]
+	path = mrbgems/picoruby-midi_transport
+	url = https://github.com/kirikak2/picoruby-midi_transport.git

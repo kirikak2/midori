@@ -9,7 +9,7 @@ OUT=sim/out/$BOARD
 GFX=managed_components/m5stack__m5gfx/src
 mkdir -p "$OUT/obj"
 INC=(-Isim/shim/board/$BOARD -Isim/shim -Isim/port -I$GFX -Imain/ui -Imain/platform
-     -Imrbgems/picoruby-midi/include -Imrbgems/picoruby-ui/include -Imrbgems/picoruby-usb_midi_host/include
+     -Imrbgems/picoruby-midi/include -Imrbgems/picoruby-midi_transport/include -Imrbgems/picoruby-ui/include -Imrbgems/picoruby-usb_midi_host/include
      -Imrbgems/picoruby-usb_midi_device/include -Imrbgems/picoruby-ble_midi_device/include
      -Imrbgems/picoruby-ble_midi_host/include -Imrbgems/picoruby-uart_midi/include
      -Imrbgems/picoruby-amy/include -Icomponents/midori-runtime

@@ -118,6 +118,7 @@ idf_component_register(
     ${COMPONENT_DIR}/picoruby/mrbgems/picoruby-ble/ports/esp32
     ${CMAKE_SOURCE_DIR}/mrbgems/picoruby-uart_midi/include
     ${CMAKE_SOURCE_DIR}/mrbgems/picoruby-midi/include
+    ${CMAKE_SOURCE_DIR}/mrbgems/picoruby-midi_transport/include
     ${CMAKE_SOURCE_DIR}/mrbgems/picoruby-ui/include
     ${CMAKE_SOURCE_DIR}/mrbgems/picoruby-amy/include
     ${CMAKE_SOURCE_DIR}/mrbgems/picoruby-filesystem-fat/ports/esp32
