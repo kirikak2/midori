@@ -53,7 +53,12 @@ MRuby::CrossBuild.new("midori-sim") do |conf|
   conf.gem "#{midori_gems}/picoruby-sam2695"
   conf.gem "#{midori_gems}/picoruby-midi"
   conf.gem "#{midori_gems}/picoruby-midi-mml"
-  conf.gem "#{midori_gems}/picoruby-amy"        # its engine and port: build_c.sh (AMY_GEM_POLLED)
+  conf.gem "#{midori_gems}/picoruby-amy" do |spec|   # its engine and port: build_c.sh (AMY_GEM_POLLED)
+    # picoruby-wasm brings picoruby-midibase: AMY also takes MIDIBASE events
+    # here (its mrblib_midibase/, sim/test/node_amy_midibase.mjs)
+    spec.add_dependency 'picoruby-midibase'
+    spec.rbfiles << "#{spec.dir}/mrblib_midibase/amy_midibase.rb"
+  end
   conf.gem "#{midori_gems}/picoruby-ui"
   conf.gem "#{midori_gems}/picoruby-web_midi"   # MIDIDevices.web_midi (wasm only)
 end

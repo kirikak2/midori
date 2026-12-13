@@ -117,14 +117,14 @@ flowchart LR
 | picoruby-usb_midi_host | ✕ ※2 | ✕ | ○ | △ | ○ | ✕ ※3 | ✕ ※3 |
 | picoruby-ble_midi_device | ✕ ※2 | ✕ | ○ | △ | ○ | — | ✕（Pico 2 W） ※4 |
 | picoruby-ble_midi_host | ✕ ※2 | ✕ | ○ | △ | ○ | — | ✕（Pico 2 W） ※4 |
-| （参考）picoruby-amy | ✕ ※2 | ✕ | ○ | △ | ○（P4 のみ） | — | ✕（AMY 本体は Pico に対応） |
+| （参考）picoruby-amy | ○（2026-12-14） | ○（sink。2026-12-14） | ○ | △ | ○（P4 のみ） | — | ✕（AMY 本体は Pico に対応） |
 
 - ※1 mruby/c 版のバインディングには `_read_byte` / `_write_message` が無い（midibase が mruby 専用なので今は困らない）
 - ※2 ESP32 の port が picoruby-midi の C 関数を直接呼ぶので、picoruby-midi が無いとリンクできない（課題 2）
   - usb_midi_host: `MIDI_transport_register` / `MIDI_Input_add_packet_source` / `MIDI_Input_start` / `_stop` / `_is_running` / `_was_started`
   - ble_midi_device / _host: 上に加えて `MIDI_Input_track_clock`、picoruby-midi にある BLE-MIDI コーデック（`ble_midi_encode` /
     `ble_midi_decode` / `ble_midi_sync_*`）と時刻つきリング（`midi_timed_ring_*`）
-  - amy: `MIDI_transport_register`
+  - amy: `MIDI_transport_register`（2026-12-14 に picoruby-midi_transport へ替えて解消）
 - ※3 RP2040 / RP2350 のネイティブ USB は 1 ポートで、R2P2 は CDC コンソールのために Device 側で使っている。Host には PIO-USB などが要る
 - ※4 自前の BLE-MIDI gem は picoruby-ble の ESP32 port の NimBLE 共有オーナー（`picoruby_nimble_acquire` など）が前提。
   picoruby-ble の rp2040 port は BTstack
@@ -447,8 +447,10 @@ MIDoRI の `UI::Tempo` が独自のタイマでクロックを送るようにな
    - [x] picoruby-midi を共通層に依存させ、ESP32 port に聞き手（`transport_listener`）を置く。この段階ではドライバはまだ
      `MIDI_Input_*` を直接呼ぶので、動作は変わらない
    - [x] MIDoRI のビルド（`picoruby_gems.rb` / `CMakeLists.txt`）と Web シミュレーター（`sim/build_config` / `sim/build_c.sh`）に足す
-2. **amy**: 共通層の登録表に載せ替える（picoruby-midi への依存を外す）。sink アダプタ（`handle_midi`）を足す。
-   シミュレーター（`AMY_GEM_POLLED`）で確かめられる
+2. **amy**（2026-12-14 完了）: port が picoruby-midi から使っていたのは登録表だけだったので、依存を picoruby-midi_transport に
+   替えただけで picoruby-midi なしでビルドできる。sink アダプタ（`mrblib_midibase/amy_midibase.rb`、`handle` / `handle_midi` /
+   `putevent`）と、それが使う `AMY._write_message`（mruby だけ）を足した。シミュレーターのビルドに入れ（picoruby-wasm が
+   picoruby-midibase を持つ）、`sim/test/node_amy_midibase.mjs` で確かめた
 3. **usb_midi_host**: スロット 1〜3 の登録をフラグ付きの `MIDI_transport_register_with` に、接続・切断を `MIDI_transport_notify` に。
    picoruby-midi なしでビルドできることを確かめる。MIDIBASE アダプタ（スロットごと）。実機で確認が要る
 4. **ble_midi_device / ble_midi_host**: 登録・接続を共通層に。時刻つきリングは共通層の `ports/esp32` へ移し、`MIDI_Input_kick` の代わりに
