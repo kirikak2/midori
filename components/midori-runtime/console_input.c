@@ -183,6 +183,9 @@ static void console_help(void)
     printf("  rescan           - Read the SD card again (the Scripts screen's list)\n");
     printf("  info             - Board, mode and running script, in one line\n");
     printf("  heap             - Show free heap memory\n");
+#if defined(CONFIG_USB_MIDI_UI_ENABLED)
+    printf("  strip [...]      - UI strip: rows / place (next start), stats on|off\n");
+#endif
     printf("  restart          - Restart ESP32\n");
     fflush(stdout);
 }
@@ -990,6 +993,14 @@ static void console_execute(const char *line)
         fflush(stdout);
         return;
     }
+
+#if defined(CONFIG_USB_MIDI_UI_ENABLED)
+    if (strcmp(line, "strip") == 0 || strncmp(line, "strip ", 6) == 0) {
+        extern void ui_strip_command(const char *args);
+        ui_strip_command(line + 5);
+        return;
+    }
+#endif
 
     if (strcmp(line, "heap") == 0) {
         printf("Free heap: %u bytes\n", (unsigned)esp_get_free_heap_size());

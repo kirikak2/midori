@@ -455,7 +455,7 @@ M5Stack以外のボード（Freenove等）では、USB-MIDIを使用するため
   MIDI TX タスクと同様に **tud_task と同じ Core 1 に固定**する
 
 コマンド: `load <path>`（キュー経由で Ruby に渡す）/ `irb` / `stop` / `heap` /
-`restart` / `help`、2026-11-14 から `info` / `ls` / `rm` / `rescan`（「起動時のスクリプト」の節）。
+`restart` / `help`、2026-11-14 から `info` / `ls` / `rm` / `rescan`（「起動時のスクリプト」の節）、2026-12-14 から `strip`（UI のストリップ）。
 `load` の実ロードは PicoRuby VFS が必要なため Ruby 側で行う（C の `fopen` は不可）。
 `stop` と `irb` だけは C 側で完結させる（`supervisor_stop_script()` /
 `supervisor_request_irb()` を直接呼ぶ）。スクリプト
@@ -759,6 +759,11 @@ XYPad / Tombola / Main 上部 / Log は、画面ごとのスプライトでは�
   `UIManager::init()` の先頭（= app_main の最初の `platform_init()` の中、ヒープが断片化する前）で
   内部 RAM に確保する。入らなければ 48 → 32 行、最後に PSRAM。起動ログ `UI_STRIP` に
   内部 RAM の空きと最大ブロック、確保結果が出る
+- 行数と置き場所は設定できる（2026-12-14）: menuconfig の `USB_MIDI_UI_STRIP_LINES`（既定 64）/ `USB_MIDI_UI_STRIP_PSRAM`、
+  またはコンソールの `strip <rows> [internal|psram]`（NVS `ui_strip`、次の起動から。`strip default` で戻す、`strip` で現状と内部 RAM の空き）。
+  `strip stats on`（または `USB_MIDI_UI_STRIP_STATS`）で 5 秒ごとに UI タスクの 1 フレームの時間とストリップの描画時間・帯の数をログに出す。
+  内部 RAM を USB Host や ESP-Hosted（BLE）に残すために縮める検討中（docs/PICORUBY_MIDI_STANDARDIZATION.md）。
+  行数を変えても絵は変わらない（シミュレーターで 64 行と 16 行の画面が画素単位で一致）
 - `ui_strip::paint(x, y, w, h, bg, draw)` が矩形を帯に分け、帯ごとに `draw(g, ox, oy)` を呼んで
   転送する（Tab5 / CrowPanel は `ui_fb` の CPU 直接コピー、それ以外は `pushSprite`）。幅が狭い矩形ほど 1 帯の行数が
   増える（Tombola の 620px 幅は 132 行ずつ）

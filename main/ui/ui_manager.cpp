@@ -179,6 +179,7 @@ static float ble_external_bpm()
 void UIManager::update()
 {
     if (!m_initialized) return;
+    ui_strip::FrameScope frame;   // "strip stats": this frame's drawing time
 
     // Update external BPM from C side (every 100ms)
     static uint32_t lastBpmUpdate = 0;
