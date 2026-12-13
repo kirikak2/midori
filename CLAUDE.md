@@ -755,14 +755,17 @@ XYPad / Tombola / Main 上部 / Log は、画面ごとのスプライトでは�
 以前は Tab5 で計 3.2MB（XYPad 1280x620 = 1.5MB など）のスプライトを持っていたが、
 どれも内部 RAM に入らず PSRAM に落ちて描画が遅かった。
 
-- サイズは `UI_SCREEN_WIDTH × 64 行 × 16bpp`（Tab5 160KB / CrowPanel 128KB / CoreS3 40KB）。
+- サイズは `UI_SCREEN_WIDTH × 行数 × 16bpp`（Tab5 32 行 80KB / CrowPanel 32 行 64KB / CoreS3 64 行 40KB。下記）。
   `UIManager::init()` の先頭（= app_main の最初の `platform_init()` の中、ヒープが断片化する前）で
-  内部 RAM に確保する。入らなければ 48 → 32 行、最後に PSRAM。起動ログ `UI_STRIP` に
+  内部 RAM に確保する。入らなければ行数の 3/4 → 1/2、最後に PSRAM。起動ログ `UI_STRIP` に
   内部 RAM の空きと最大ブロック、確保結果が出る
-- 行数と置き場所は設定できる（2026-12-14）: menuconfig の `USB_MIDI_UI_STRIP_LINES`（既定 64）/ `USB_MIDI_UI_STRIP_PSRAM`、
+- 行数と置き場所は設定できる（2026-12-14）: menuconfig の `USB_MIDI_UI_STRIP_LINES` / `USB_MIDI_UI_STRIP_PSRAM`、
   またはコンソールの `strip <rows> [internal|psram]`（NVS `ui_strip`、次の起動から。`strip default` で戻す、`strip` で現状と内部 RAM の空き）。
   `strip stats on`（または `USB_MIDI_UI_STRIP_STATS`）で 5 秒ごとに UI タスクの 1 フレームの時間とストリップの描画時間・帯の数をログに出す。
-  内部 RAM を USB Host や ESP-Hosted（BLE）に残すために縮める検討中（docs/PICORUBY_MIDI_STANDARDIZATION.md）。
+  **Tab5 / CrowPanel の既定は 32 行**（80 KB / 64 KB。2026-12-14）、ほかは 64 行。Tab5 で 64 行（160 KB）だと内部 DMA 領域の空きが
+  20 KB（最大ブロック 11 KB）しかなく、USB Host の 2 台目のパイプや ESP-Hosted（BLE）の SDIO バッファが NO_MEM になった。
+  32 行で空きは 91 KB、描画は Log +10%・Tombola +4%・XYPad +14%（帯の数より画素の量で時間が決まる）。32 行を PSRAM に置くと
+  空きは 171 KB だが Log が約 +25%
   行数を変えても絵は変わらない（シミュレーターで 64 行と 16 行の画面が画素単位で一致）
 - `ui_strip::paint(x, y, w, h, bg, draw)` が矩形を帯に分け、帯ごとに `draw(g, ox, oy)` を呼んで
   転送する（Tab5 / CrowPanel は `ui_fb` の CPU 直接コピー、それ以外は `pushSprite`）。幅が狭い矩形ほど 1 帯の行数が

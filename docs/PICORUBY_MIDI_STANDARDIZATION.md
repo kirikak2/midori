@@ -476,7 +476,7 @@ MIDoRI の `UI::Tempo` が独自のタイマでクロックを送るようにな
      接続後に流れること、MIDIBASE アダプタ（picoruby-midi なしのビルドが要る）
    - 実機確認の途中で一度、ESP-Hosted の `sdio_write` タスクが `assert failed: sdio_write_task sdio_drv.c:394 (sendbuf)` で
      落ちた（コアダンプで確認）。C6 へ送るバッファ（約 1.6 KB、送受信の待ち行列が各 20）を内部 RAM の DMA 領域から取れなかった。
-     再現しないこともある。内部 RAM を空けるため、UI のストリップ（Tab5 では内部 RAM に 160 KB）を縮める検討をしている
+     再現しないこともある。内部 RAM を空けるため、UI のストリップを Tab5 / CrowPanel で 32 行に縮めた（Tab5 で内部 DMA 領域の空きが 20 KB → 91 KB。2026-12-14、CLAUDE.md）
 5. **固定ビットの登録を各ドライバへ移す**（課題 3）: usb_midi_device / uart_midi / usb_midi_host（スロット 0）が `register_at` する。
    UART は登録のほかに入力タスクの起動（`UART_MIDI_Input_start` など）でも midi.c とつながっているので、その分の op も要る。
    シミュレーターでは `sim/port/sim_devices.c` が 3 つを登録する。実機で確認が要る

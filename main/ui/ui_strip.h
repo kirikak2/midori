@@ -32,10 +32,11 @@
 // own (no incremental erase against the previous frame).
 namespace ui_strip {
 
-// Rows of the full-width strip: CONFIG_USB_MIDI_UI_STRIP_LINES (64 by
-// default: UI_SCREEN_WIDTH x 64 x 2 bytes = 160KB on Tab5, 128KB on
-// CrowPanel, 40KB on CoreS3), or what the console's "strip <rows>" saved in
-// NVS. Fewer rows leave internal RAM to the USB host and ESP-Hosted's BLE
+// Rows of the full-width strip: CONFIG_USB_MIDI_UI_STRIP_LINES (32 on Tab5
+// and CrowPanel: UI_SCREEN_WIDTH x 32 x 2 bytes = 80KB / 64KB; 64 on the
+// small screens: 40KB on CoreS3, 61KB on CoreP4X), or what the console's
+// "strip <rows>" saved in NVS. On the Tab5, 64 rows (160KB) left 20KB of
+// internal DMA RAM; 32 rows leave 91KB and draw 4-14% slower. Fewer rows leave internal RAM to the USB host and ESP-Hosted's BLE
 // buffers but mean more bands, and with them more re-renders, per frame;
 // "strip stats on" logs what that costs.
 //

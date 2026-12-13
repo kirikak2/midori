@@ -289,13 +289,17 @@ menu "USB MIDI Host Configuration"
         int "UI: rows of the off-screen strip"
         depends on USB_MIDI_UI_ENABLED
         range 8 128
+        default 32 if USB_MIDI_BOARD_M5STACK_TAB5 || USB_MIDI_BOARD_ELECROW_CROWPANEL
         default 64
         help
             The UI draws through one strip buffer, the screen's width times
-            this many rows at 16 bits (main/ui/ui_strip.h): 160 KB at 64 rows
-            on the Tab5 (1280 wide). Fewer rows leave internal RAM to the
-            rest (USB host, ESP-Hosted's BLE buffers) but split each repaint
-            into more bands. The console's "strip" command overrides this
+            this many rows at 16 bits (main/ui/ui_strip.h): 80 KB at 32 rows
+            on the Tab5 (1280 wide), 64 KB on the CrowPanel (1024). Fewer
+            rows leave internal RAM to the rest (USB host, ESP-Hosted's BLE
+            buffers) but split each repaint into more bands. On the Tab5, 64
+            rows (160 KB) left 20 KB of internal DMA RAM; 32 rows leave 91 KB
+            and drew 4-14% slower (Log, Tombola, XYPad; 2026-12-14). The small
+            screens keep 64 (CoreS3 40 KB, CoreP4X 61 KB). The console's "strip" command overrides this
             (NVS, from the next start), and with "strip stats on" logs how
             long the UI takes to draw.
 
