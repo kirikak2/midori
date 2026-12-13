@@ -195,7 +195,7 @@ module UI
     # Layouts are known to the C side by an id (there is no fixed number of
     # them): handed out in definition order, so the Home tiles keep that order
     MAX_ID = 0x7FFF
-    MAX_WIDGETS = 32
+    MAX_WIDGETS = 64
     KEY_STRIDE = 64
 
     # Kinds as the C side numbers them (ui_widget_kind_t)

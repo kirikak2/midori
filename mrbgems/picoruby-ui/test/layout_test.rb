@@ -155,9 +155,12 @@ check "a wide keyboard does not warn", [], warnings
 _, warnings = UI::Layout.resolve(CORES3, cols: 4, gap: 0) { keys col: 0 }
 check "a narrow keyboard warns", true, warnings[0].include?("keys 0 is 80x180px")
 
+check "64 widgets fit", 64, UI::Layout.resolve(TAB5, cols: 8, rows: 8, gap: 0) {
+  64.times { |i| pad col: i % 8, row: i / 8 }
+}[0].size
 check_raises("widget limit", "too many widgets") do
-  UI::Layout.resolve(TAB5, cols: 33, gap: 0) do
-    33.times { |i| pad col: i }
+  UI::Layout.resolve(TAB5, cols: 65, gap: 0) do
+    65.times { |i| pad col: i }
   end
 end
 

@@ -904,7 +904,7 @@ void ui_seq_set_status(const char* message);        // Shown in the header for a
 // Home tile, all shown through UI_SCREEN_LAYOUT. A layout is known by its id,
 // 0..UI_LAYOUT_MAX_ID, which Ruby picks. Implemented in ui_layout.cpp.
 #define UI_LAYOUT_MAX_ID    0x7FFF
-#define UI_LAYOUT_MAX_WIDGETS 32
+#define UI_LAYOUT_MAX_WIDGETS 64   // LayoutDef::dirty has a bit per widget
 #define UI_LAYOUT_TITLE_LEN   24
 
 typedef enum {

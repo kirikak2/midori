@@ -15,7 +15,7 @@ struct LayoutDef {
     char title[UI_LAYOUT_TITLE_LEN];
     uint32_t gen;        // Script generation it belongs to (see ui_layout_cleanup)
     uint32_t version;    // Unique per commit: a changed version is a new layout
-    uint32_t dirty;      // Widgets Ruby changed (label, colour, value); bit = id
+    uint64_t dirty;      // Widgets Ruby changed (label, colour, value); bit = id
     uint8_t count;
     ui_widget_t widgets[UI_LAYOUT_MAX_WIDGETS];
 };
@@ -33,7 +33,7 @@ void unlock(void);
 LayoutDef* get(int slot);
 
 // Bits of def->dirty, cleared. Lock held.
-uint32_t take_dirty(LayoutDef* def);
+uint64_t take_dirty(LayoutDef* def);
 
 void set_last_shown(int slot);
 
