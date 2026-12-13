@@ -81,6 +81,17 @@ done
 # The page fetches every file with ?v=<this id> (web/device.js)
 printf '{"id":"%s"}\n' "$(date +%Y%m%d%H%M%S)-$$" > "$OUT/build.json"
 
+# The repository's plugins (examples/plugins, with lib/), loaded at every
+# start as from the device's /sd/plugins unless the page starts with a
+# connected MIDoRI's files (web/device.js). plugins.json lists the paths.
+PL="$OUT/plugins"
+rm -rf "$PL" && mkdir -p "$PL"
+(cd "$SIM/../examples/plugins" && find . -name '*.rb' ! -name '_*' | sed 's|^\./||' | sort) > "$PL/list.txt"
+while read -r f; do mkdir -p "$PL/$(dirname "$f")"; cp "$SIM/../examples/plugins/$f" "$PL/$f"; done < "$PL/list.txt"
+ruby -rjson -e 'puts JSON.generate(File.readlines(ARGV[0], chomp: true))' "$PL/list.txt" > "$OUT/plugins.json"
+rm "$PL/list.txt"
+echo "plugins: $(ruby -rjson -e 'puts JSON.parse(File.read(ARGV[0])).size' "$OUT/plugins.json") -> $PL"
+
 # The repository's examples for the page's Examples menu (web/examples/,
 # index.json: file and title, the first comment line)
 EX="$SIM/web/examples"

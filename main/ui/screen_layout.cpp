@@ -35,15 +35,13 @@ ScreenLayout::ScreenLayout()
     , m_slot(-1)
     , m_version(0)
     , m_hasTombola(false)
+    , m_keyViews(nullptr)
+    , m_xyViews(nullptr)
     , m_hasTempo(false)
     , m_hasSequencer(false)
     , m_hasTimer(false)
 {
     m_title[0] = '\0';
-    for (int i = 0; i < UI_LAYOUT_MAX_WIDGETS; i++) {
-        m_keyViews[i] = nullptr;
-        m_xyViews[i] = nullptr;
-    }
     for (int i = 0; i < MAX_TOUCH_POINTS; i++) {
         m_touchOwner[i] = -1;
         m_ownerKind[i] = 0;
@@ -66,10 +64,12 @@ void ScreenLayout::attachViews(LayoutDef* def)
     m_hasSequencer = false;
     m_hasTimer = false;
     if (!def) return;
+    if (!m_keyViews) m_keyViews = (KeysView**)calloc(UI_LAYOUT_MAX_WIDGETS, sizeof(KeysView*));
+    if (!m_xyViews) m_xyViews = (XYPadView**)calloc(UI_LAYOUT_MAX_WIDGETS, sizeof(XYPadView*));
 
     for (int i = 0; i < def->count; i++) {
         const ui_widget_t& wd = def->widgets[i];
-        if (wd.kind == UI_WIDGET_XYPAD && i < UI_LAYOUT_MAX_WIDGETS) {
+        if (wd.kind == UI_WIDGET_XYPAD && m_xyViews && i < UI_LAYOUT_MAX_WIDGETS) {
             XYPadView* v = new (std::nothrow) XYPadView();
             if (!v) continue;
             v->setPad(wd.xypad.id);
@@ -80,7 +80,7 @@ void ScreenLayout::attachViews(LayoutDef* def)
             getScreenTombola().setArea(wd.x, wd.y, wd.w, wd.h);
             getScreenTombola().enter();
             m_hasTombola = true;
-        } else if (wd.kind == UI_WIDGET_KEYS && i < UI_LAYOUT_MAX_WIDGETS) {
+        } else if (wd.kind == UI_WIDGET_KEYS && m_keyViews && i < UI_LAYOUT_MAX_WIDGETS) {
             KeysView* v = new (std::nothrow) KeysView();
             if (!v) continue;
             v->setId(wd.keys.id);
@@ -107,7 +107,7 @@ void ScreenLayout::attachViews(LayoutDef* def)
 // find them as they left them.
 void ScreenLayout::detachViews()
 {
-    for (int i = 0; i < UI_LAYOUT_MAX_WIDGETS; i++) {
+    for (int i = 0; m_xyViews && i < UI_LAYOUT_MAX_WIDGETS; i++) {
         if (!m_xyViews[i]) continue;
         m_xyViews[i]->leave();
         delete m_xyViews[i];
@@ -118,7 +118,7 @@ void ScreenLayout::detachViews()
         getScreenTombola().resetArea();
         m_hasTombola = false;
     }
-    for (int i = 0; i < UI_LAYOUT_MAX_WIDGETS; i++) {
+    for (int i = 0; m_keyViews && i < UI_LAYOUT_MAX_WIDGETS; i++) {
         if (!m_keyViews[i]) continue;
         m_keyViews[i]->leave();
         delete m_keyViews[i];
@@ -143,12 +143,12 @@ void ScreenLayout::detachViews()
 
 XYPadView* ScreenLayout::xyView(int id) const
 {
-    return (id >= 0 && id < UI_LAYOUT_MAX_WIDGETS) ? m_xyViews[id] : nullptr;
+    return (m_xyViews && id >= 0 && id < UI_LAYOUT_MAX_WIDGETS) ? m_xyViews[id] : nullptr;
 }
 
 KeysView* ScreenLayout::keyView(int id) const
 {
-    return (id >= 0 && id < UI_LAYOUT_MAX_WIDGETS) ? m_keyViews[id] : nullptr;
+    return (m_keyViews && id >= 0 && id < UI_LAYOUT_MAX_WIDGETS) ? m_keyViews[id] : nullptr;
 }
 
 // --- Geometry & drawing -----------------------------------------------------
@@ -320,18 +320,18 @@ void ScreenLayout::update()
     }
 
     // Labels, colours and values changed from Ruby
-    uint32_t dirty = ui_layout::take_dirty(def);
+    uint64_t dirty = ui_layout::take_dirty(def);
     for (int i = 0; dirty && i < def->count; i++) {
-        if (dirty & (1u << i)) paintWidget(def, i);
+        if (dirty & ((uint64_t)1 << i)) paintWidget(def, i);
     }
     ui_layout::unlock();
 
     // The views animate on their own schedule, inside their cells
-    for (int i = 0; i < UI_LAYOUT_MAX_WIDGETS; i++) {
+    for (int i = 0; m_xyViews && i < UI_LAYOUT_MAX_WIDGETS; i++) {
         if (m_xyViews[i]) m_xyViews[i]->update();
     }
     if (m_hasTombola) getScreenTombola().update();
-    for (int i = 0; i < UI_LAYOUT_MAX_WIDGETS; i++) {
+    for (int i = 0; m_keyViews && i < UI_LAYOUT_MAX_WIDGETS; i++) {
         if (m_keyViews[i]) m_keyViews[i]->update();
     }
     if (m_hasTempo) getScreenMain().update();
@@ -350,11 +350,11 @@ void ScreenLayout::draw()
     }
     ui_layout::unlock();
 
-    for (int i = 0; i < UI_LAYOUT_MAX_WIDGETS; i++) {
+    for (int i = 0; m_xyViews && i < UI_LAYOUT_MAX_WIDGETS; i++) {
         if (m_xyViews[i]) m_xyViews[i]->draw();
     }
     if (m_hasTombola) getScreenTombola().draw();
-    for (int i = 0; i < UI_LAYOUT_MAX_WIDGETS; i++) {
+    for (int i = 0; m_keyViews && i < UI_LAYOUT_MAX_WIDGETS; i++) {
         if (m_keyViews[i]) m_keyViews[i]->draw();
     }
     if (m_hasTempo) getScreenMain().draw();

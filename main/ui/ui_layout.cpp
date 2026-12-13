@@ -61,9 +61,9 @@ LayoutDef* get(int slot)
     return def;
 }
 
-uint32_t take_dirty(LayoutDef* def)
+uint64_t take_dirty(LayoutDef* def)
 {
-    uint32_t d = def->dirty;
+    uint64_t d = def->dirty;
     def->dirty = 0;
     return d;
 }
@@ -381,13 +381,13 @@ void ui_layout_set_label(int slot, int id, const char* label)
     ui_widget_t* wd = widget_at(slot, id, -1, &def);
     if (wd && wd->kind == UI_WIDGET_PAD) {
         snprintf(wd->pad.label, sizeof(wd->pad.label), "%s", label ? label : "");
-        def->dirty |= (1u << id);
+        def->dirty |= ((uint64_t)1 << id);
     } else if (wd && wd->kind == UI_WIDGET_KNOB) {
         snprintf(wd->knob.label, sizeof(wd->knob.label), "%s", label ? label : "");
-        def->dirty |= (1u << id);
+        def->dirty |= ((uint64_t)1 << id);
     } else if (wd && wd->kind == UI_WIDGET_ENVELOPE) {
         snprintf(wd->env.label, sizeof(wd->env.label), "%s", label ? label : "");
-        def->dirty |= (1u << id);
+        def->dirty |= ((uint64_t)1 << id);
     }
     unlock();
 }
@@ -400,13 +400,13 @@ void ui_layout_set_color(int slot, int id, uint16_t color)
     ui_widget_t* wd = widget_at(slot, id, -1, &def);
     if (wd && wd->kind == UI_WIDGET_PAD) {
         wd->pad.color = (pad_color_t)color;
-        def->dirty |= (1u << id);
+        def->dirty |= ((uint64_t)1 << id);
     } else if (wd && wd->kind == UI_WIDGET_KNOB) {
         wd->knob.color = color;
-        def->dirty |= (1u << id);
+        def->dirty |= ((uint64_t)1 << id);
     } else if (wd && wd->kind == UI_WIDGET_ENVELOPE) {
         wd->env.color = color;
-        def->dirty |= (1u << id);
+        def->dirty |= ((uint64_t)1 << id);
     }
     unlock();
 }
@@ -432,7 +432,7 @@ bool ui_layout_knob_set_value(int slot, int id, float value)
         float q = ui_knob_quantize(&wd->knob, value);
         if (q != wd->knob.value) {
             wd->knob.value = q;
-            def->dirty |= (1u << id);
+            def->dirty |= ((uint64_t)1 << id);
             changed = true;
         }
     }
@@ -479,7 +479,7 @@ bool ui_layout_envelope_set(int slot, int id, float attack, float decay,
                 changed = true;
             }
         }
-        if (changed) def->dirty |= (1u << id);
+        if (changed) def->dirty |= ((uint64_t)1 << id);
     }
     unlock();
     return changed;

@@ -42,11 +42,13 @@ private:
 
     // Which views are borrowed into this screen, so leave() can return them
     bool m_hasTombola;
-    // One view per keys widget, by widget id (nullptr for the others)
-    KeysView* m_keyViews[UI_LAYOUT_MAX_WIDGETS];
+    // One view per keys widget, by widget id (nullptr for the others), and
+    // likewise one per xypad widget. The tables (UI_LAYOUT_MAX_WIDGETS each)
+    // are on the heap, made on the first attach: this screen is a static
+    // object (docs/MEMORY_ALLOCATION.md). nullptr until then.
+    KeysView** m_keyViews;
     KeysView* keyView(int id) const;
-    // Likewise one view per xypad widget
-    XYPadView* m_xyViews[UI_LAYOUT_MAX_WIDGETS];
+    XYPadView** m_xyViews;
     XYPadView* xyView(int id) const;
     bool m_hasTempo;
     bool m_hasSequencer;

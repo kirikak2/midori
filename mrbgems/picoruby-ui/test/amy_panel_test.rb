@@ -161,11 +161,11 @@ check "fm algo knob range", [1, 32],
 eight = []
 8.times { |i| eight << FakePart.new(:synth, i) }
 full_page = page(TestPanel.new(eight, eight[0]))
-check "full: at most 32 widgets", true, full_page.size <= UI::Layout::MAX_WIDGETS
+check "full: within the widget limit", true, full_page.size <= UI::Layout::MAX_WIDGETS
 check "full: + becomes Full", true, full_page.any? { |x| x[:params][:label] == "Full" }
 fm_eight = eight.dup
 fm_eight[0] = FakePart.new(:fm, 0, 128)
-check "full fm: at most 32 widgets", true,
+check "full fm: within the widget limit", true,
       page(TestPanel.new(fm_eight, fm_eight[0])).size <= UI::Layout::MAX_WIDGETS
 
 puts "#{$passed} passed, #{$failed} failed"

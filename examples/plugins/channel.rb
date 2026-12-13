@@ -4,33 +4,71 @@
 # Filters タブで「Ch Map」を選ぶと、受けたチャンネルメッセージのチャンネルを
 # 書き換えて送る（例: ch5 → ch1）。
 #
-# 規則は 3 本（In → Out）。In が "-" の規則は使わない。Out が "-" の規則は、
-# In のチャンネルを捨てる。同じ In に規則を 2 本書くと両方のチャンネルへ送る
-# （レイヤー）。どの規則にも当たらないチャンネルは Other で決める
-# （thru = そのまま / drop = 捨てる。drop にすると規則に書いたチャンネルだけを通す）。
+# 入力チャンネル 1〜16 のそれぞれに「送り先のチャンネルの集合」を持つ（パラメータ
+# In1〜In16、種類は :channels）。初期値は素通し（In1 → 1、In2 → 2 …）。集合が空なら
+# そのチャンネルは捨てる。2 つ以上なら全部へ送る（レイヤー）。
 #
-# 設定は選んだ Ch Map をもう一度長押しして出るパラメータ画面のほか、Home に出る
-# パネル（規則ごとに In / Out の - / + と、Other の切り替え、Clear）でも変えられる。
+# 設定は Home に出るパネルで変える。左の 4x4 で入力チャンネルを選び、右の 4x4 で
+# その送り先をトグルする。左のパッドには行き先が出る（"5"＝素通し、"5>1"、
+# "5>-"＝捨てる、"5>1+"＝複数）。下の段は Reset（全部素通し）/ Clear（全部捨てる。
+# 必要なチャンネルだけ足していく）と、選んでいる入力の Thru / Drop。
+# 選んだ Ch Map をもう一度長押しして出るパラメータ画面でも、In ごとに 16 個の
+# トグルで変えられる。
 #
 # NoteMap で note off を note on と同じチャンネルへ送るので、押さえている間に
-# 規則を変えても、離したときは押したときのチャンネルの音が止まる。
+# 行き先を変えても、離したときは押したときのチャンネルの音が止まる。
 
 class ChannelMap < MIDI::Filter
   label "Ch Map"
   # types は宣言しない（全チャンネルメッセージ。クロックなどは C から直接）
 
-  RULES = 3
-  FROM = [:from1, :from2, :from3]
-  TO   = [:to1, :to2, :to3]
-
-  RULES.times do |i|
-    param FROM[i], :channel, default: nil, label: "In#{i + 1}"
-    param TO[i],   :channel, default: nil, label: "Out#{i + 1}"
+  INS = []
+  16.times do |ch|
+    INS << :"in#{ch + 1}"
+    param INS[ch], :channels, default: [ch], label: "In#{ch + 1}"
   end
-  param :other, :enum, choices: [:thru, :drop], default: :thru, label: "Other"
+
+  # 3 本の規則だった頃のパラメータ（from1..3 / to1..3 / other）を読み替える
+  def instantiate(params = nil)
+    return super unless params && params.key?(:from1)
+    f = super(ChannelMap.migrate(params))
+    f.migrated!
+    f
+  end
+
+  # { from1:, to1:, ..., other: } -> { in1: mask, ... }（値は画面と NVS の整数）
+  def self.migrate(old)
+    drop = old[:other].to_i == 1
+    sets = []
+    16.times { |ch| sets << (drop ? [] : [ch]) }
+    touched = []
+    3.times do |i|
+      from = old[:"from#{i + 1}"]
+      next if from.nil? || from < 0 || from > 15
+      unless touched.include?(from)
+        sets[from] = []
+        touched << from
+      end
+      to = old[:"to#{i + 1}"]
+      sets[from] << to if to && to >= 0 && to <= 15 && !sets[from].include?(to)
+    end
+    out = {}
+    16.times { |ch| out[INS[ch]] = sets[ch] }
+    out
+  end
+
+  def migrated!
+    @migrated = true
+  end
 
   def setup
     @map = MIDI::NoteMap.new
+    @sel = 0
+    # 読み替えた値を画面と保存にも反映する
+    if @migrated && @chain
+      @chain._param_set(self, INS[0])
+      @migrated = false
+    end
   end
 
   def call(m)
@@ -41,82 +79,129 @@ class ChannelMap < MIDI::Filter
     end
   end
 
-  # m を規則どおりのチャンネルへ。Message / Array / nil（捨てる）
+  # m を行き先のチャンネルへ。Message / Array / nil（捨てる）
   def remap(m)
-    outs = []
-    hit = false
-    RULES.times do |i|
-      from = params[FROM[i]]
-      next if from.nil? || from != m.channel
-      hit = true
-      to = params[TO[i]]
-      outs << to unless to.nil? || outs.include?(to)
-    end
-    return(params[:other] == :thru ? m : nil) unless hit
+    outs = params[INS[m.channel]]
     return nil if outs.empty?
-    return m.with(channel: outs[0]) if outs.size == 1
+    if outs.size == 1
+      return m if outs[0] == m.channel
+      return m.with(channel: outs[0])
+    end
     outs.map { |ch| m.with(channel: ch) }
   end
 
-  # name（:channel のパラメータ）を d だけ動かす。"-"（-1）〜 16（15）で止める
-  def step(name, d)
-    spec = self.class.param_spec(name)
-    code = self.class._code(spec, params[name]) + d
-    code = -1 if code < -1
-    code = 15 if code > 15
-    set_param(name, code)
+  # --- パネルから ---
+
+  def choose(ch)
+    old = @sel
+    @sel = ch
+    paint_in(old)
+    paint_in(ch)
+    paint_outs
   end
 
-  def clear
-    RULES.times do |i|
-      set_param(FROM[i], nil)
-      set_param(TO[i], nil)
+  def toggle(out)
+    list = params[INS[@sel]].dup
+    if list.include?(out)
+      list.delete(out)
+    else
+      list << out
     end
+    set_param(INS[@sel], list)
   end
 
-  # パネル: 規則 1 行に [-][In][+][-][Out][+]、最後の行に Other と Clear。
-  # 値のパッドの id を param_<name> にしておくと、パラメータ画面で変えたときも
-  # ラベルが追従する（UI::MIDIFilters._param_shown）
+  def thru_selected
+    set_param(INS[@sel], [@sel])
+  end
+
+  def drop_selected
+    set_param(INS[@sel], [])
+  end
+
+  def reset_all
+    16.times { |ch| set_param(INS[ch], [ch]) }
+  end
+
+  def clear_all
+    16.times { |ch| set_param(INS[ch], []) }
+  end
+
+  # パネル: 左 4x4 = 入力チャンネル（タップで選ぶ）、右 4x4 = 選んだ入力の送り先
+  # （タップでトグル）、下の段に Reset / Clear と選んだ入力の Thru / Drop
   def layout(ui)
     f = self
-    @panel = ui.layout(cols: 6, rows: RULES + 1) do
-      RULES.times do |i|
-        [[FROM[i], 0], [TO[i], 3]].each do |name, col|
-          pad(col: col, row: i, label: "-") { f.step(name, -1) }
-          pad(col: col + 1, row: i, id: "param_#{name}".to_sym,
-              label: f.value_label(name), color: f.value_color(name))
-          pad(col: col + 2, row: i, label: "+") { f.step(name, 1) }
-        end
+    @panel = ui.layout(cols: [2, 2, 2, 2, 1, 2, 2, 2, 2], rows: 5) do
+      16.times do |ch|
+        pad(col: ch % 4, row: ch / 4, id: :"i#{ch}",
+            label: f.in_label(ch), color: f.in_color(ch)) { f.choose(ch) }
+        pad(col: 5 + ch % 4, row: ch / 4, id: :"o#{ch}",
+            label: (ch + 1).to_s, color: f.out_color(ch)) { f.toggle(ch) }
       end
-      param_pad :other, col: 0..2, row: RULES, color: :orange
-      pad(col: 3..5, row: RULES, label: "Clear") { f.clear }
+      pad(col: 0..1, row: 4, label: "Reset") { f.reset_all }
+      pad(col: 2..3, row: 4, label: "Clear") { f.clear_all }
+      pad(col: 5..6, row: 4, id: :thru, label: f.thru_label, color: :cyan) { f.thru_selected }
+      pad(col: 7..8, row: 4, id: :drop, label: f.drop_label, color: :red) { f.drop_selected }
     end
   end
 
-  # UI::MIDIFilters._param_label と同じ書式（"In1 5" / "Out1 -"）
-  def value_label(name)
-    spec = self.class.param_spec(name)
-    v = params[name]
-    "#{spec[:label]} #{v.nil? ? '-' : v + 1}"
+  # "5"（素通し）/ "5>1" / "5>-"（捨てる）/ "5>1+"（複数）
+  def in_label(ch)
+    outs = params[INS[ch]]
+    n = (ch + 1).to_s
+    return "#{n}>-" if outs.empty?
+    return n if outs.size == 1 && outs[0] == ch
+    return "#{n}>#{outs[0] + 1}" if outs.size == 1
+    "#{n}>#{outs[0] + 1}+"
   end
 
-  # 使っている規則の In は水色、Out は緑（"-" = 捨てるなら赤）。使っていない規則は灰色
-  def value_color(name)
-    i = FROM.index(name) || TO.index(name)
-    return :gray if params[FROM[i]].nil?
-    return :cyan if name == FROM[i]
-    params[name].nil? ? :red : :green
+  # 選んでいる入力はオレンジ。ほかは素通し = 灰、変換 = 水色、捨てる = 赤
+  def in_color(ch)
+    return :orange if ch == @sel
+    outs = params[INS[ch]]
+    return :red if outs.empty?
+    return :gray if outs.size == 1 && outs[0] == ch
+    :cyan
   end
 
-  # 規則の In が変わると Out の色も変わるので、その行を塗り直す
+  def out_color(ch)
+    params[INS[@sel]].include?(ch) ? :green : :gray
+  end
+
+  def thru_label
+    "Thru #{@sel + 1}"
+  end
+
+  def drop_label
+    "Drop #{@sel + 1}"
+  end
+
   def param_changed(name, value)
+    ch = INS.index(name)
+    return unless ch
+    paint_in(ch)
+    paint_outs if ch == @sel
+  end
+
+  private
+
+  def paint_in(ch)
     return unless @panel
-    i = FROM.index(name) || TO.index(name)
-    return unless i
-    [FROM[i], TO[i]].each do |n|
-      pad = @panel["param_#{n}".to_sym]
-      pad.color = value_color(n) if pad
+    pad = @panel[:"i#{ch}"]
+    return unless pad
+    pad.label = in_label(ch)
+    pad.color = in_color(ch)
+  end
+
+  def paint_outs
+    return unless @panel
+    16.times do |ch|
+      pad = @panel[:"o#{ch}"]
+      pad.color = out_color(ch) if pad
     end
+    t = @panel[:thru]
+    t.label = thru_label if t
+    d = @panel[:drop]
+    d.label = drop_label if d
   end
 end
 

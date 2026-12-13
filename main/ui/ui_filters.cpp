@@ -120,7 +120,7 @@ int ui_filter_chain_format(const ui_filter_chain_t* chain, char* buf, int len)
         if (n < 0 || pos + n >= len) break;
         pos += n;
         for (int v = 0; v < st.nvalues; v++) {
-            n = snprintf(buf + pos, len - pos, "%s%s:%d", v ? "," : "(", st.pnames[v], st.values[v]);
+            n = snprintf(buf + pos, len - pos, "%s%s:%ld", v ? "," : "(", st.pnames[v], (long)st.values[v]);
             if (n < 0 || pos + n >= len) return pos;
             pos += n;
         }
@@ -156,11 +156,11 @@ bool ui_filter_chain_parse(const char* text, ui_filter_chain_t* out)
                     p++;
                 }
                 pname[k] = '\0';
-                int value = 0;
-                if (*p == ':') value = (int)strtol(p + 1, (char**)&p, 10);
+                long value = 0;
+                if (*p == ':') value = strtol(p + 1, (char**)&p, 10);
                 if (k > 0 && st.nvalues < UI_FILTER_PARAM_MAX) {
                     copy_str(st.pnames[st.nvalues], pname, UI_FILTER_LABEL_LEN);
-                    st.values[st.nvalues++] = (int16_t)value;
+                    st.values[st.nvalues++] = (int32_t)value;
                 }
                 while (*p && *p != ',' && *p != ')') p++;
                 if (*p == ',') p++;
@@ -363,10 +363,10 @@ static void parse_params(const char* text, ui_filter_def_t& def)
             copy_str(p.name, fields[0], sizeof(p.name));
             copy_str(p.label, fields[1], sizeof(p.label));
             p.kind = (uint8_t)atoi(fields[2]);
-            p.min = (int16_t)atoi(fields[3]);
-            p.max = (int16_t)atoi(fields[4]);
-            p.def = (int16_t)atoi(fields[5]);
-            p.step = (int16_t)atoi(fields[6]);
+            p.min = (int32_t)strtol(fields[3], nullptr, 10);
+            p.max = (int32_t)strtol(fields[4], nullptr, 10);
+            p.def = (int32_t)strtol(fields[5], nullptr, 10);
+            p.step = (int32_t)strtol(fields[6], nullptr, 10);
             if (p.step <= 0) p.step = 1;
             if (nf >= 8) {
                 char* save = nullptr;
@@ -526,7 +526,7 @@ uint32_t ui_filter_chain_set(midi_tmask_t src, midi_tmask_t dst, const ui_filter
 }
 
 // (The UI task calls these two: its stack is small, so they work in place.)
-void ui_filter_set_value(midi_tmask_t src, midi_tmask_t dst, int stage, const char* pname, int16_t value)
+void ui_filter_set_value(midi_tmask_t src, midi_tmask_t dst, int stage, const char* pname, int32_t value)
 {
     if (!s_t || !pname) return;
     char from[UI_MIDIDEV_KEY_LEN], to[UI_MIDIDEV_KEY_LEN];
@@ -679,22 +679,25 @@ bool ui_filter_live_get(int index, midi_tmask_t* src, midi_tmask_t* dst, uint32_
 
 // --- Saved chains ---------------------------------------------------------------------
 
+// (A Saved / a chain is about 1 KB: on the heap, as the UI task may call these.)
 void ui_filter_restore(const char* only_key)
 {
     if (!tables()) return;
+    Saved* sv = (Saved*)malloc(sizeof(Saved));
+    if (!sv) return;
     for (int i = 0; i < UI_FILTER_CHAINS; i++) {
-        Saved sv;
         portENTER_CRITICAL(&s_mux);
-        sv = s_t->saved[i];
+        *sv = s_t->saved[i];
         portEXIT_CRITICAL(&s_mux);
-        if (!sv.from[0]) continue;
-        if (only_key && strcmp(sv.from, only_key) != 0 && strcmp(sv.to, only_key) != 0) continue;
-        midi_tmask_t src = ui_mididev_bit_of_key(sv.from);
-        midi_tmask_t dst = ui_mididev_bit_of_key(sv.to);
+        if (!sv->from[0]) continue;
+        if (only_key && strcmp(sv->from, only_key) != 0 && strcmp(sv->to, only_key) != 0) continue;
+        midi_tmask_t src = ui_mididev_bit_of_key(sv->from);
+        midi_tmask_t dst = ui_mididev_bit_of_key(sv->to);
         // An end still on standby (or not on this board): later, or never
         if (!src || !dst || !route_exists(src, dst)) continue;
-        ui_filter_chain_set(src, dst, &sv.chain, UI_FILTER_SAVE_NONE);
+        ui_filter_chain_set(src, dst, &sv->chain, UI_FILTER_SAVE_NONE);
     }
+    free(sv);
 }
 
 void ui_filter_save_live(void)
@@ -705,22 +708,22 @@ void ui_filter_save_live(void)
     int n = 0;
     // Saved chains with an end on standby are not live: keep them
     for (int i = 0; i < UI_FILTER_CHAINS; i++) {
-        Saved sv;
+        Saved& sv = next[n];
         portENTER_CRITICAL(&s_mux);
         sv = s_t->saved[i];
         portEXIT_CRITICAL(&s_mux);
         if (!sv.from[0]) continue;
-        if (!ui_mididev_bit_of_key(sv.from) || !ui_mididev_bit_of_key(sv.to)) next[n++] = sv;
+        if (!ui_mididev_bit_of_key(sv.from) || !ui_mididev_bit_of_key(sv.to)) n++;
     }
     for (int i = 0; i < UI_FILTER_CHAINS && n < UI_FILTER_CHAINS; i++) {
         midi_tmask_t src, dst;
-        ui_filter_chain_t chain;
-        if (!ui_filter_live_get(i, &src, &dst, nullptr, &chain)) continue;
         Saved& sv = next[n];
+        if (!ui_filter_live_get(i, &src, &dst, nullptr, &sv.chain)) continue;
         if (!builtin_pair(src, dst, sv.from, sv.to)) continue;
-        sv.chain = chain;
         n++;
     }
+    // (The slots past n may hold a half-filled entry: clear them)
+    for (int i = n; i < UI_FILTER_CHAINS; i++) memset(&next[i], 0, sizeof(Saved));
     portENTER_CRITICAL(&s_mux);
     memcpy(s_t->saved, next, sizeof(Saved) * UI_FILTER_CHAINS);
     portEXIT_CRITICAL(&s_mux);

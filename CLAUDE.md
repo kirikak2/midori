@@ -1311,7 +1311,7 @@ MIDI.bpm_loop(120, sync_from: kb) { |c| ... }
   （`unregister_filter`）。登録したインスタンスはプロトタイプで、ルートに付けるときは
   **ルートごとに `instantiate` した別のインスタンス**（状態・パラメータはパッチごと）
 - 宣言は `label` / `types`（`types []` で何も Ruby に回さない）/ `channel` / `param name, kind, ...`
-  （`:int` `:enum` `:bool` `:note` `:channel`、8 個まで）/ `clock :internal`（`MIDI::Clock` の F8 で `on_clock`）。
+  （`:int` `:enum` `:bool` `:note` `:channel` `:channels`、16 個まで。`:channels` はチャンネルの集合で、C ではビットマスク）/ `clock :internal`（`MIDI::Clock` の F8 で `on_clock`）。
   インスタンスでは `setup` / `call(m)` / `teardown` / `param_changed` / `layout(ui)` / `emit` / `every(ms)` / `output`
 - チェーン: `MIDI.route(a, b).chain(:chord, [:arp, { rate: :"1/8" }])` / `MIDI.chain(a, b, ...)`。選んだ順に通る。
   C の filter 表は 1 件（チェーン全体の types の和集合）。チェーンは出口で鳴らしたノートを覚え、外すときに止める
@@ -1329,7 +1329,7 @@ MIDI.bpm_loop(120, sync_from: kb) { |c| ... }
 - filter の `layout(ui)` は**チェーンで使われている間だけ**のレイアウト（Home のタイル）。外れたら消す
   （表示中なら MIDI Devices 画面へ戻ってから）。UI モードのループは `UI.process` + `MIDI.sleep_ms(100)` に変えた
   （以前の素の `sleep_ms` では filter もパネルも動かない）
-- サンプル: [examples/plugins/](examples/plugins/)（chord / arp / channel（チャンネル変換、`:chmap`）/ lumi / seaboard（ROLI Seaboard BLOCK の Single Channel を MPE 非対応の音源向けに、`:seaboard`）。`/sd/plugins/` にコピー）
+- サンプル: [examples/plugins/](examples/plugins/)（chord / arp / channel（チャンネル変換、`:chmap`。入力チャンネルごとに送り先の集合）/ lumi / seaboard（ROLI Seaboard BLOCK の Single Channel を MPE 非対応の音源向けに、`:seaboard`）。`/sd/plugins/` にコピー）
 
 ## プラグイン（/plugins・/sd/plugins）とロード画面（2026-10-30）
 

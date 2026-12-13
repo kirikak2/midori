@@ -22,7 +22,7 @@ $ui_layout_filter = nil   # The filter whose panel is being defined
 
 module UI
   module MIDIFilters
-    KIND_CODES = { int: 0, enum: 1, bool: 2, note: 3, channel: 4 }
+    KIND_CODES = { int: 0, enum: 1, bool: 2, note: 3, channel: 4, channels: 5 }
     TITLE_MAX = 23   # UI_LAYOUT_TITLE_LEN - 1
 
     # What MIDI::Filter#layout gets: ui.layout(cols:, rows:) { ... } builds
@@ -258,8 +258,29 @@ module UI
         case spec[:kind]
         when :bool then "#{spec[:label]} #{value ? 'on' : 'off'}"
         when :channel then "#{spec[:label]} #{value.nil? ? '-' : value + 1}"
+        when :channels then "#{spec[:label]} #{_channels_text(value)}"
         else "#{spec[:label]} #{value}"
         end
+      end
+
+      # A set of channels (0-based) as the screen writes it: "1-4,10" (1-based,
+      # runs of three or more as ranges), "none", "all"
+      def _channels_text(list)
+        return "none" if list.nil? || list.empty?
+        return "all" if list.size == 16
+        parts = []
+        i = 0
+        while i < list.size
+          j = i
+          j += 1 while j + 1 < list.size && list[j + 1] == list[j] + 1
+          if j - i >= 2
+            parts << "#{list[i] + 1}-#{list[j] + 1}"
+          else
+            (i..j).each { |k| parts << (list[k] + 1).to_s }
+          end
+          i = j + 1
+        end
+        parts.join(",")
       end
 
       def _panel_title(filter, chain)
@@ -289,6 +310,9 @@ module UI
       def param_knob(name, col: nil, row: nil, area: nil, label: nil, color: :gray,
                      sensitivity: 1.0)
         f, spec = _param_of(name, "param_knob")
+        if spec[:kind] == :channels
+          raise ArgumentError, "param_knob: #{spec[:name]} is a :channels parameter"
+        end
         value = f.class._code(spec, f.params[spec[:name]])
         pname = spec[:name]
         knob(col: col, row: row, area: area, id: "param_#{pname}".to_sym,

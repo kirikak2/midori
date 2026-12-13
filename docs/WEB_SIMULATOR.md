@@ -727,7 +727,11 @@ GitHub Pages では付けられない）と ASYNCIFY / `SUPPORT_LONGJMP=emscript
 - シミュレーターのファイルは、つないだ実機の `/plugins/*`・`/sd/plugins/*`・`/app.rb` を、ページが VM を起動する前に
   Emscripten の FS へ写したもの（「シミュレーターの起動にも実機のプラグインと /app.rb を使う」）。写した直後の起動が
   電源投入と同じ扱いで、`$sim_boot_autorun` を立てた UI モードが `/app.rb` を要求し、ページがその内容でスクリプトモードを始める。
-  実機をつないでいない、またはこのチェックを外しているときはファイルがなく、従来の UI モードのまま
+  実機をつないでいない、またはこのチェックを外しているときは、**リポジトリの `examples/plugins`（`lib/` を含む）を
+  `/sd/plugins` に置いて起動する**（2026-12-13 から。それまではファイルなし）。`sim/build.sh` が `web/wasm/plugins/` と
+  一覧 `web/wasm/plugins.json` にコピーし、`MidoriDevice.start` が `files` を渡されなかった（null）ときに読む
+  （`files: []` ならファイルなし）。実機のファイルを使うときは置き換え（実機の SD に同じプラグインがあっても二重に読まない）。
+  デザイナーのプレビューも同じ。試験: `node sim/test/node_plugins.mjs`（全部エラーなく読まれ、filter とレイアウトが定義されること）
 - 試験: `node sim/test/node_startup.mjs`（起動時のスクリプト・読み込み順・`_`・壊れたプラグイン）
 
 ### 13.2 コンソールに足したコマンド（console_input.c）

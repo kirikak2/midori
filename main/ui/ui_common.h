@@ -904,7 +904,7 @@ void ui_seq_set_status(const char* message);        // Shown in the header for a
 // Home tile, all shown through UI_SCREEN_LAYOUT. A layout is known by its id,
 // 0..UI_LAYOUT_MAX_ID, which Ruby picks. Implemented in ui_layout.cpp.
 #define UI_LAYOUT_MAX_ID    0x7FFF
-#define UI_LAYOUT_MAX_WIDGETS 32
+#define UI_LAYOUT_MAX_WIDGETS 64   // LayoutDef::dirty has a bit per widget
 #define UI_LAYOUT_TITLE_LEN   24
 
 typedef enum {
@@ -1103,7 +1103,7 @@ midi_tmask_t ui_mididev_bit_of_key(const char* key);
 #define UI_FILTER_MAX          16
 #define UI_FILTER_NAME_LEN     16
 #define UI_FILTER_LABEL_LEN    12
-#define UI_FILTER_PARAM_MAX     8
+#define UI_FILTER_PARAM_MAX    16
 #define UI_FILTER_CHOICE_MAX    8
 #define UI_FILTER_CHOICE_LEN    8
 #define UI_FILTER_CHAIN_MAX     4
@@ -1117,6 +1117,7 @@ typedef enum {
     UI_FILTER_BOOL,
     UI_FILTER_NOTE,
     UI_FILTER_CHANNEL,
+    UI_FILTER_CHANNELS,                  // A set of channels: bit n = channel n (0..0xFFFF)
 } ui_filter_kind_t;
 
 typedef struct {
@@ -1124,7 +1125,7 @@ typedef struct {
     char    label[UI_FILTER_LABEL_LEN];
     uint8_t kind;                        // ui_filter_kind_t
     uint8_t nchoices;
-    int16_t min, max, def, step;         // Values as integers (an enum's index)
+    int32_t min, max, def, step;         // Values as integers (an enum's index)
     char    choices[UI_FILTER_CHOICE_MAX][UI_FILTER_CHOICE_LEN];
 } ui_filter_param_t;
 
@@ -1141,7 +1142,7 @@ typedef struct {
     char    name[UI_FILTER_NAME_LEN];
     uint8_t nvalues;
     char    pnames[UI_FILTER_PARAM_MAX][UI_FILTER_LABEL_LEN];
-    int16_t values[UI_FILTER_PARAM_MAX];
+    int32_t values[UI_FILTER_PARAM_MAX];
 } ui_filter_stage_t;
 
 typedef struct {
@@ -1174,7 +1175,7 @@ uint32_t ui_filter_chain_set(midi_tmask_t src, midi_tmask_t dst, const ui_filter
                              ui_filter_save_t save);
 // Change one value (the screen's parameter page)
 void     ui_filter_set_value(midi_tmask_t src, midi_tmask_t dst, int stage, const char* pname,
-                             int16_t value);
+                             int32_t value);
 // The patch went away (the screen took it off): its chain goes, and its saved
 // chain when save
 void     ui_filter_drop(midi_tmask_t src, midi_tmask_t dst, bool save);

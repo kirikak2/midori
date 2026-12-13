@@ -284,5 +284,19 @@ MIDI.chain(HOST, AMY, :oct)
 first = $ui_layouts.keys
 check "one panel", ["Octave J-6>AMY"], first
 
+# :channels parameters (a set of channels; a bit mask on the C side)
+class Spread < MIDI::Filter
+  label "Spread"
+  param :to, :channels, default: [0, 1, 2, 3, 9], label: "To"
+end
+MIDI.register_filter(:spread, Spread.new)
+check "channels defined as kind 5, mask default", "to|To|5|0|65535|527|1|", $fdefs["spread"][1]
+ts = Spread.param_spec(:to)
+check "channels label with ranges", "To 1-4,10", F._param_label(ts, [0, 1, 2, 3, 9])
+check "channels label none", "To none", F._param_label(ts, [])
+check "channels label all", "To all", F._param_label(ts, (0..15).to_a)
+check "channels label pairs", "To 1,2,5,6", F._param_label(ts, [0, 1, 4, 5])
+check "parse a mask", [[:spread, { to: 33280 }]], F.parse("spread(to:33280)")
+
 puts "#{$passed} passed, #{$failed} failed"
 exit(1) if $failed > 0

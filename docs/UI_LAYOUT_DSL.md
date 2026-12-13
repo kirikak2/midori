@@ -439,7 +439,7 @@ class ScreenLayout : public Screen {
 - レイアウトの部品は `g_pads` / `g_knob_bank*` とは**別の実体**を持つ（5.4）
 - ウィジェット表と部品の状態は `_layout_commit` 時に**ヒープに確保**し、`delete` / 再定義 /
   スクリプト停止で解放する。static な大きい配列は置かない（[MEMORY_ALLOCATION.md](MEMORY_ALLOCATION.md)）
-- 上限 `UI_LAYOUT_MAX_WIDGETS` は 32（仮）。knob 1 個 ≈ 64B、pad ≈ 32B 程度なので数 KB に収まる
+- 上限 `UI_LAYOUT_MAX_WIDGETS` は 64（2026-12-13 に 32 から。Ch Map のパネルが 36 個使うため）。変更の印 `LayoutDef::dirty` は部品ごとに 1 ビットの uint64_t。ScreenLayout の鍵盤 / XYPad のビュー表（部品 id ごと）は静的オブジェクトに置かず、最初の attach でヒープに作る
 - スクリプト停止時（`picoruby_esp32_midi_cleanup()` の経路）にレイアウトを破棄し、
   レイアウト画面を表示中なら Home に戻す
 
@@ -551,7 +551,7 @@ seq.pattern(1, "x...x...x...x...")
   モデルも描画コードも 1 つのまま。Tombola のプレイエリアはセルに収まる最大の正方形
 - **`ui_strip::paint()` のクリップ**: 全画面合成中（`compose()`）の `paint()` は、帯に加えて
   自分の矩形にもクリップするようにした。XYPad の波紋などが隣の部品へはみ出さないため
-- **レイアウトの保持**: 1 レイアウト（最大 32 部品）は約 2.5KB で、commit 時にヒープへ確保する。
+- **レイアウトの保持**: 1 レイアウト（最大 64 部品）は約 5KB で、commit 時にヒープへ確保する。
   再帰ミューテックスで守り、UI タスクの描画・タッチ処理と Ruby の setter が排他になる
 - **スクリプト終了**: `picoruby_esp32_midi_cleanup()` → `picoruby_ui_cleanup()` は世代番号を
   進めるだけ（MIDI クロックの esp_timer タスクからも呼ばれるため、待たない）。古い世代の

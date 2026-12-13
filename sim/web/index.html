@@ -334,8 +334,9 @@ $('board').onchange = () => {
 // script ends or is stopped) or 'script' (Run), each in a fresh VM
 // The connected MIDoRI's plugins and /app.rb (device_panel.js): the
 // simulator starts with them as the device does. bootAutorun: the next UI
-// mode is a "power-up" and runs /app.rb.
-let deviceFiles = [];
+// mode is a "power-up" and runs /app.rb. null: none (the simulator starts
+// with the repository's plugins instead, web/device.js).
+let deviceFiles = null;
 let bootAutorun = false;
 // The connected MIDoRI's /sd/*.rb: the simulator's Scripts screen lists them
 // and runs the one picked (the page reads it from the device)
@@ -375,7 +376,7 @@ const run = () => boot('script');
 // A script the simulated device asks for, as the Supervisor runs it: from the
 // start-up files (/app.rb) or read from the connected MIDoRI
 async function runDeviceScript(path) {
-  const f = deviceFiles.find(x => x.path === path);
+  const f = (deviceFiles || []).find(x => x.path === path);
   try {
     let text;
     if (f) text = dec.decode(f.data);
@@ -456,10 +457,10 @@ const panel = mountDevicePanel($('midori-panel-body'), {
   getCode: () => code.value,
   setCode: text => { code.value = text; },
   onDeviceFiles: files => {
-    deviceFiles = files || [];
+    deviceFiles = files || null;
     // As after power-up: the plugins load and /app.rb runs once
     bootAutorun = true;
-    print(files ? t('[sim] 実機のファイルで起動し直します（電源を入れたときと同じ）', '[sim] Starting again with the device\'s files (as at power-up)') : t('[sim] 実機のファイルなしで起動し直します', '[sim] Starting again without the device\'s files'), 'sys');
+    print(files ? t('[sim] 実機のファイルで起動し直します（電源を入れたときと同じ）', '[sim] Starting again with the device\'s files (as at power-up)') : t('[sim] 実機のファイルなし（リポジトリの examples/plugins）で起動し直します', '[sim] Starting again without the device\'s files (with the repository\'s examples/plugins)'), 'sys');
     boot('ui');
   },
   onScriptList: names => {
