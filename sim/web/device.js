@@ -65,6 +65,22 @@ function loadRuby(board, id) {
   return rubyPromises[board];
 }
 
+// The repository's plugins (examples/plugins, copied by sim/build.sh) as
+// start-up files at /sd/plugins/..., as on a device with them on its SD card
+let pluginsPromise = null;
+function loadPlugins(id) {
+  if (!pluginsPromise) {
+    pluginsPromise = fetch(wasmUrl('plugins.json', id))
+      .then(r => (r.ok ? r.json() : []))
+      .then(list => Promise.all(list.map(rel => fetch(wasmUrl(`plugins/${rel}`, id))
+        .then(r => (r.ok ? r.arrayBuffer() : null))
+        .then(b => (b ? { path: `/sd/plugins/${rel}`, data: new Uint8Array(b) } : null)))))
+      .then(files => files.filter(Boolean))
+      .catch(() => []);
+  }
+  return pluginsPromise;
+}
+
 // What the VM runs, as the device's main_task.rb: UI mode, or script mode
 // with the user's script, wrapped so an error is reported and the device
 // goes back to UI mode, as the Supervisor does on the device.
@@ -85,6 +101,8 @@ export class MidoriDevice {
     const board = BOARDS[opts.board] ? opts.board : DEFAULT_BOARD;
     const id = await loadBuild();
     const [factory, ruby] = await Promise.all([loadFactory(board, id), loadRuby(board, id)]);
+    // No files given: the repository's plugins (a connected MIDoRI's files replace them)
+    if (opts.files == null) opts = { ...opts, files: await loadPlugins(id) };
     const dev = new MidoriDevice(opts);
     dev.board = board;
     dev.buildId = id;
@@ -95,7 +113,8 @@ export class MidoriDevice {
 
   // files: [{ path, data }] put in the device's FS before Ruby starts (the
   // connected MIDoRI's /plugins, /sd/plugins and /app.rb: the start-up reads
-  // them as on the device); bootAutorun: UI mode runs /app.rb (the first
+  // them as on the device). start() given none (null): examples/plugins at
+  // /sd/plugins; [] for no files at all. bootAutorun: UI mode runs /app.rb (the first
   // start, as after power-up), through onRequestScript(path)
   // scripts: the names the Scripts screen lists (the connected MIDoRI's
   // /sd/*.rb), or null for none; scriptPath: the running script's path (its
