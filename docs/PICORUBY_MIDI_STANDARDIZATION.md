@@ -114,13 +114,14 @@ flowchart LR
 | picoruby-usb_midi_device | ○ | ○（`mrblib_midibase/`） | ○ | △ ※1 | ○ | ○（R2P2） | ○（R2P2） |
 | picoruby-uart_midi | ○ | ✕（upstream の `UART::MIDI` と重複） | ○ | △ | ○ | ✕ | ✕ |
 | picoruby-sam2695 | ○（uart_midi に依存） | ✕ | ○ | △ | ○ | ✕ | ✕ |
-| picoruby-usb_midi_host | ✕ ※2 | ✕ | ○ | △ | ○ | ✕ ※3 | ✕ ※3 |
-| picoruby-ble_midi_device | ✕ ※2 | ✕ | ○ | △ | ○ | — | ✕（Pico 2 W） ※4 |
-| picoruby-ble_midi_host | ✕ ※2 | ✕ | ○ | △ | ○ | — | ✕（Pico 2 W） ※4 |
+| picoruby-usb_midi_host | ○（2026-12-14） | ○（2026-12-14） | ○ | △ | ○ | ✕ ※3 | ✕ ※3 |
+| picoruby-ble_midi_device | ○（2026-12-14） | △（実装済み、実機で未確認） | ○ | △ | ○ | — | ✕（Pico 2 W） ※4 |
+| picoruby-ble_midi_host | ○（2026-12-14） | △（実装済み、実機で未確認） | ○ | △ | ○ | — | ✕（Pico 2 W） ※4 |
 | （参考）picoruby-amy | ○（2026-12-14） | ○（sink。2026-12-14） | ○ | △ | ○（P4 のみ） | — | ✕（AMY 本体は Pico に対応） |
 
 - ※1 mruby/c 版のバインディングには `_read_byte` / `_write_message` が無い（midibase が mruby 専用なので今は困らない）
-- ※2 ESP32 の port が picoruby-midi の C 関数を直接呼ぶので、picoruby-midi が無いとリンクできない（課題 2）
+- ※2 ESP32 の port が picoruby-midi の C 関数を直接呼ぶので、picoruby-midi が無いとリンクできない（課題 2。2026-12-12 時点。
+  2026-12-14 から picoruby-midi_transport に移している。タスクの 2〜4）
   - usb_midi_host: `MIDI_transport_register` / `MIDI_Input_add_packet_source` / `MIDI_Input_start` / `_stop` / `_is_running` / `_was_started`
   - ble_midi_device / _host: 上に加えて `MIDI_Input_track_clock`、picoruby-midi にある BLE-MIDI コーデック（`ble_midi_encode` /
     `ble_midi_decode` / `ble_midi_sync_*`）と時刻つきリング（`midi_timed_ring_*`）
@@ -451,10 +452,31 @@ MIDoRI の `UI::Tempo` が独自のタイマでクロックを送るようにな
    替えただけで picoruby-midi なしでビルドできる。sink アダプタ（`mrblib_midibase/amy_midibase.rb`、`handle` / `handle_midi` /
    `putevent`）と、それが使う `AMY._write_message`（mruby だけ）を足した。シミュレーターのビルドに入れ（picoruby-wasm が
    picoruby-midibase を持つ）、`sim/test/node_amy_midibase.mjs` で確かめた
-3. **usb_midi_host**: スロット 1〜3 の登録をフラグ付きの `MIDI_transport_register_with` に、接続・切断を `MIDI_transport_notify` に。
-   picoruby-midi なしでビルドできることを確かめる。MIDIBASE アダプタ（スロットごと）。実機で確認が要る
-4. **ble_midi_device / ble_midi_host**: 登録・接続を共通層に。時刻つきリングは共通層の `ports/esp32` へ移し、`MIDI_Input_kick` の代わりに
-   起こす関数を受け取る形に（BLE gem は `DATA_READY` を通知する）。時刻つきの MIDIBASE アダプタ（遅延を足さない時刻も持つ）。実機で確認が要る
+3. **usb_midi_host**:
+   - [x] MIDIBASE アダプタ（`mrblib_midibase/usb_midi_host_midibase.rb`、スロットごと）と `_read_byte` / `_write_message`。
+     シミュレーターのスロット 0 で確かめた（`sim/test/node_usb_host_midibase.mjs`）
+   - [x] port: スロット 1〜3 の登録をフラグ付きの `MIDI_transport_register_with` に、接続・切断（送信中の切断も）を
+     `MIDI_transport_notify` に。picoruby-midi の聞き手が同じことをする。port のオブジェクトが参照する外部の MIDI シンボルは
+     picoruby-midi_transport のものだけ。Tab5 の実機でハブ越しの 2 台目が認識されることを確認（2026-12-14）。
+     抜き差し後の `MIDI::Input` の再開・停止は未確認
+   - 実機確認の途中で、2 台目のパイプ（記述子リスト。内部 RAM の DMA 領域から 512 バイト境界で取る）が `ESP_ERR_NO_MEM` で
+     取れなかった。時刻つきリングのバッファを PSRAM へ移し、P4 のボードで `CONFIG_USB_HOST_DWC_DMA_CAP_MEMORY_IN_PSRAM` を
+     有効にして解消（USB の DMA 用メモリも PSRAM へ）。2026-11-07 に Tab5 へ BLE（ESP-Hosted）が入ってから内部 RAM の
+     余裕が無かったと見ている
+4. **ble_midi_device / ble_midi_host**（実装済み。Tab5 の実機で Host / Device とも接続を確認、2026-12-14）:
+   - 登録はフラグ付き（`PACKET_SOURCE | TRACK_CLOCK`）、接続（subscribe / 接続完了）・切断を `MIDI_transport_notify` に
+   - 時刻つきリングを picoruby-midi_transport の `ports/esp32` へ移した。時刻が来たら作るときに受け取った関数を呼ぶ
+     （BLE gem は `DATA_READY` を通知し、picoruby-midi が入力タスクを起こす）。パケットごとに送られた時刻も持ち、
+     `midi_timed_ring_pop_now` で時刻を待たずに取り出せる
+   - コーデックの同期に `ble_midi_sync_sent_us`（送り手が送った時刻をローカルの時計で。遅延を足さない）を足した（ホストテストあり）
+   - MIDIBASE アダプタ（`mrblib_midibase/`）: `getevent` は届いたものをすぐに返し、`midi_read_timestamp_us` は送られた時刻
+     （`MIDIBASE::Clock` の BPM 計測に BLE のタイムスタンプが効く）
+   - picoruby-midi への依存を外した。ビルドは通り、port のオブジェクトが参照する外部の MIDI シンボルは picoruby-midi_transport のものだけ
+   - 未確認: BLE-MIDI Device / Host の受信が送り手の間隔で流れること（rx_latency）、Tempo の BLE 同期、接続前に張ったルートが
+     接続後に流れること、MIDIBASE アダプタ（picoruby-midi なしのビルドが要る）
+   - 実機確認の途中で一度、ESP-Hosted の `sdio_write` タスクが `assert failed: sdio_write_task sdio_drv.c:394 (sendbuf)` で
+     落ちた（コアダンプで確認）。C6 へ送るバッファ（約 1.6 KB、送受信の待ち行列が各 20）を内部 RAM の DMA 領域から取れなかった。
+     再現しないこともある。内部 RAM を空けるため、UI のストリップ（Tab5 では内部 RAM に 160 KB）を縮める検討をしている
 5. **固定ビットの登録を各ドライバへ移す**（課題 3）: usb_midi_device / uart_midi / usb_midi_host（スロット 0）が `register_at` する。
    UART は登録のほかに入力タスクの起動（`UART_MIDI_Input_start` など）でも midi.c とつながっているので、その分の op も要る。
    シミュレーターでは `sim/port/sim_devices.c` が 3 つを登録する。実機で確認が要る

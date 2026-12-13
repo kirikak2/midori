@@ -33,7 +33,7 @@ SRCS=(
   $GFX/lgfx/v1/LGFXBase.cpp $GFX/lgfx/v1/lgfx_v1.cpp $GFX/lgfx/v1/lgfx_fonts.cpp
   $GFX/lgfx/v1/lgfx_v1_panel.cpp $GFX/lgfx/utility/*.c
   main/ui/*.cpp main/ui/*.c
-  mrbgems/picoruby-midi/ports/esp32/midi.c mrbgems/picoruby-midi/ports/esp32/midi_timed_ring.c
+  mrbgems/picoruby-midi/ports/esp32/midi.c mrbgems/picoruby-midi_transport/ports/esp32/midi_timed_ring.c
   mrbgems/picoruby-ui/ports/esp32/ui.c
   sim/port/*.c sim/port/*.cpp
   mrbgems/picoruby-amy/ports/esp32/amy_port.c
