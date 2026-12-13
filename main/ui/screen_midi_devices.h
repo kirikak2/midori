@@ -98,6 +98,7 @@ private:
     Scratch* m_scratch;
     int m_paramStage;                 // OVERLAY_PARAMS: the chain position edited
     int m_paramPage;
+    int m_paramChannels;              // A :channels parameter open on its own page, -1 none
     int m_repeatHit;                  // A held -/+ on the parameter page, -1 none
     uint32_t m_repeatMs;
 
@@ -123,6 +124,7 @@ private:
     void drawPickerHeader(int px, int py, int pw, bool tabs);
     void drawFilterButtons(int px, int py);
     void drawParams();
+    void drawParamChannels(int px, int py, int pw, int ph);
     void drawDetail();
     bool channelPickerHit(int x, int y, int* channel) const;
     int  tabHit(int x, int y) const;               // PickTab, or -1
@@ -131,6 +133,7 @@ private:
     void tapPicker(int x, int y);
     void tapParams(int x, int y);
     void applyParamHit(int code);
+    void setParamValue(int idx, int32_t v);
 
     // The open patch's chain (into the scratch) and the Filters tab's buttons
     bool scratch();

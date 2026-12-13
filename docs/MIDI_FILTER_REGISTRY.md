@@ -134,18 +134,24 @@ param :mode,   :enum,  choices: [:up, :down, :updown, :random], default: :up
 param :hold,   :bool,  default: false
 param :root,   :note,  default: 60                 # 0..127。画面は "C4" のように出す
 param :ch,     :channel, default: nil              # nil（そのまま）/ 0..15。画面は "-" / 1..16
+param :to,     :channels, default: [0, 9]          # チャンネルの集合（0..15 の Array）。画面は "1,10"
 ```
 
 | kind | 値 | C のモデルでの表現 |
 |------|----|------------------|
-| `:int` | Integer（`range:` に丸める） | int16 |
+| `:int` | Integer（`range:` に丸める） | int32 |
 | `:enum` | Symbol（`choices:` の 1 つ。最大 8 個、各 6 文字程度まで表示） | 添字 |
 | `:bool` | true / false | 0 / 1 |
 | `:note` | 0..127 | そのまま |
 | `:channel` | nil / 0..15 | -1 / 0..15 |
+| `:channels` | 0..15 の Array（並べ替え・重複なし。空 = なし） | ビットマスク 0..0xFFFF（ビット n = チャンネル n） |
 
-- 1 つの filter につき **8 個まで**（画面に収まる数）。C のモデルは値を整数で持つので、画面だけで編集できる
+- 1 つの filter につき **16 個まで**（2026-12-13 に 8 から。Ch Map の In1〜In16 のため）。パラメータ画面は
+  収まらない分をページ送りする。C のモデルは値を整数（int32）で持つので、画面だけで編集できる
   （Ruby への問い合わせなしで +/− できる）
+- `:channels` は代入に Array のほか Integer（ビットマスク。画面・NVS の表現）も受ける。パラメータ画面では
+  行の値（"1-4,10" / "none" / "all"）をタップすると、そのパラメータだけのページ（1〜16 のトグル 8 × 2、
+  All / None / Reset / Done）になる。`param_knob` / `param_pad` には使えない
 - `float` は持たない（必要なら `:int` を 100 倍などで持つ）
 
 ### 3.3 チェーン（MIDI::FilterChain）
@@ -369,7 +375,7 @@ Home は今の**縦のドラッグで 1 行ずつスクロール**する仕組�
 
 | 持つもの | 大きさ | 書く人 |
 |----------|--------|--------|
-| filter の一覧（名前・ラベル・パラメータの宣言） | 16 件 × パラメータ 8 個 | Ruby（`register_filter` / `unregister_filter` のたびに） |
+| filter の一覧（名前・ラベル・パラメータの宣言） | 16 件 × パラメータ 16 個 | Ruby（`register_filter` / `unregister_filter` のたびに） |
 | パッチごとのチェーン（filter 名の並び + パラメータ値） | パッチ 16 本 × 4 段 | 画面 / Ruby（スクリプトの `route.chain`） |
 | 保存済みのチェーン | 同上（キー文字列） | NVS |
 

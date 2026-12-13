@@ -108,6 +108,12 @@ static constexpr int PARAM_RESET = 1000;
 static constexpr int PARAM_DONE = 1001;
 static constexpr int PARAM_PREV = 1002;
 static constexpr int PARAM_NEXT = 1003;
+// A :channels parameter's page: 16 toggles (8 x 2), All / None where Prev /
+// Next are, Reset (this parameter only) and Done (back to the list)
+static constexpr int PARAM_CH_ALL = 1004;
+static constexpr int PARAM_CH_NONE = 1005;
+static constexpr int PARAM_CH_0 = 2000;     // + channel 0..15
+static constexpr int PARAM_CH_COLS = 8;
 static constexpr uint32_t REPEAT_MS = 100;   // A held -/+
 
 static void print_fit(const char* text, int maxChars)
@@ -179,6 +185,7 @@ ScreenMidiDevices::ScreenMidiDevices()
     , m_scratch(nullptr)
     , m_paramStage(-1)
     , m_paramPage(0)
+    , m_paramChannels(-1)
     , m_repeatHit(-1)
     , m_repeatMs(0)
 {
@@ -966,6 +973,7 @@ void ScreenMidiDevices::longPress(int x, int y)
         m_overlay = OVERLAY_PARAMS;
         m_paramStage = pos;
         m_paramPage = 0;
+        m_paramChannels = -1;
         m_needsRedraw = true;
         return;
     }
@@ -1272,7 +1280,7 @@ int ScreenMidiDevices::paramRows() const
     return rows < 1 ? 1 : rows;
 }
 
-static int16_t stage_value(const ui_filter_stage_t& st, const ui_filter_param_t& p)
+static int32_t stage_value(const ui_filter_stage_t& st, const ui_filter_param_t& p)
 {
     for (int i = 0; i < st.nvalues; i++) {
         if (strcmp(st.pnames[i], p.name) == 0) return st.values[i];
@@ -1297,6 +1305,11 @@ static void param_text(const ui_filter_param_t& p, int v, char* buf, int len)
     case UI_FILTER_CHANNEL:
         if (v < 0) snprintf(buf, len, "-");
         else snprintf(buf, len, "%d", v + 1);
+        break;
+    case UI_FILTER_CHANNELS:
+        if ((v & 0xFFFF) == 0) snprintf(buf, len, "none");
+        else if ((v & 0xFFFF) == 0xFFFF) snprintf(buf, len, "all");
+        else selection_label((uint32_t)v & 0xFFFF, buf, len);
         break;
     default:
         snprintf(buf, len, "%d", v);
@@ -1349,6 +1362,12 @@ void ScreenMidiDevices::drawParams()
     gfx.drawRoundRect(px, py, pw, ph, 6, UI_COLOR_WHITE);
     gfx.setTextSize(TEXT_SIZE);
     drawPickerHeader(px, py, pw, false);
+    if (m_paramChannels >= 0 && m_paramChannels < d.nparams &&
+        d.params[m_paramChannels].kind == UI_FILTER_CHANNELS) {
+        drawParamChannels(px, py, pw, ph);
+        return;
+    }
+    m_paramChannels = -1;
 
     int rows = paramRows();
     int pages = (d.nparams + rows - 1) / rows;
@@ -1366,15 +1385,17 @@ void ScreenMidiDevices::drawParams()
         gfx.setCursor(lx, ty);
         print_fit(p.label, (cx - lx - MARGIN) / CHAR_W);
 
-        char text[16];
+        char text[48];
         param_text(p, stage_value(st, p), text, sizeof(text));
         int n = (int)strlen(text);
-        if (p.kind == UI_FILTER_ENUM || p.kind == UI_FILTER_BOOL) {
+        if (p.kind == UI_FILTER_ENUM || p.kind == UI_FILTER_BOOL || p.kind == UI_FILTER_CHANNELS) {
+            int fit = (cw - 4) / CHAR_W;
+            if (n > fit) n = fit;
             gfx.fillRoundRect(cx, ry, cw, PARAM_ROW_H, 4, UI_COLOR_BLACK);
             gfx.drawRoundRect(cx, ry, cw, PARAM_ROW_H, 4, UI_COLOR_GRAY);
             gfx.setTextColor(UI_COLOR_CYAN, UI_COLOR_BLACK);
             gfx.setCursor(cx + (cw - n * CHAR_W) / 2, ty);
-            print_fit(text, (cw - 4) / CHAR_W);
+            print_fit(text, fit);
             continue;
         }
         static const char* const SIGNS[2] = { "-", "+" };
@@ -1407,12 +1428,86 @@ void ScreenMidiDevices::drawParams()
     }
 }
 
+// A :channels page's toggle for channel ch (8 x 2 between the header and
+// the bottom row, under a line naming the parameter)
+static void param_ch_rect(int px, int py, int pw, int ph, int ch, int* x, int* y, int* w, int* h)
+{
+    int top = py + 2 * MARGIN + TAB_H + PARAM_ROW_H;
+    int bottom = py + ph - 2 * MARGIN - PICK_BTN_H;
+    *w = (pw - (PARAM_CH_COLS + 1) * MARGIN) / PARAM_CH_COLS;
+    *h = (bottom - top - MARGIN) / 2;
+    if (*h > PICK_BTN_H * 2) *h = PICK_BTN_H * 2;
+    *x = px + MARGIN + (ch % PARAM_CH_COLS) * (*w + MARGIN);
+    *y = top + (ch / PARAM_CH_COLS) * (*h + MARGIN);
+}
+
+void ScreenMidiDevices::drawParamChannels(int px, int py, int pw, int ph)
+{
+    auto& gfx = ui_gfx();
+    const ui_filter_param_t& p = m_scratch->def.params[m_paramChannels];
+    uint32_t v = (uint32_t)stage_value(m_scratch->chain.stages[m_paramStage], p) & 0xFFFF;
+
+    char line[64], text[48];
+    param_text(p, (int32_t)v, text, sizeof(text));
+    snprintf(line, sizeof(line), "%s: %s", p.label, text);
+    gfx.setTextColor(UI_COLOR_WHITE, UI_COLOR_DARKGRAY);
+    gfx.setCursor(px + MARGIN, py + 2 * MARGIN + TAB_H + (PARAM_ROW_H - CHAR_H) / 2);
+    print_fit(line, (pw - 2 * MARGIN) / CHAR_W);
+
+    for (int ch = 0; ch < 16; ch++) {
+        int bx, by, bw, bh;
+        param_ch_rect(px, py, pw, ph, ch, &bx, &by, &bw, &bh);
+        bool on = (v & (1u << ch)) != 0;
+        uint16_t bg = on ? (uint16_t)UI_COLOR_GREEN : (uint16_t)UI_COLOR_BLACK;
+        gfx.fillRoundRect(bx, by, bw, bh, 4, bg);
+        gfx.drawRoundRect(bx, by, bw, bh, 4, UI_COLOR_GRAY);
+        char label[4];
+        snprintf(label, sizeof(label), "%d", ch + 1);
+        int n = (int)strlen(label);
+        gfx.setTextColor(on ? UI_COLOR_BLACK : UI_COLOR_WHITE, bg);
+        gfx.setCursor(bx + (bw - n * CHAR_W) / 2, by + (bh - CHAR_H) / 2);
+        gfx.print(label);
+    }
+
+    struct { int code; int slot; const char* label; } buttons[4] = {
+        { PARAM_CH_ALL, PARAM_PREV, "All" }, { PARAM_CH_NONE, PARAM_NEXT, "None" },
+        { PARAM_RESET, PARAM_RESET, "Reset" }, { PARAM_DONE, PARAM_DONE, "Done" },
+    };
+    for (const auto& b : buttons) {
+        int bx, by;
+        param_button(px, py, pw, ph, b.slot, &bx, &by);
+        gfx.fillRoundRect(bx, by, PICK_BTN_W, PICK_BTN_H, 4, UI_COLOR_BLACK);
+        gfx.drawRoundRect(bx, by, PICK_BTN_W, PICK_BTN_H, 4, UI_COLOR_WHITE);
+        int n = (int)strlen(b.label);
+        gfx.setTextColor(UI_COLOR_WHITE, UI_COLOR_BLACK);
+        gfx.setCursor(bx + (PICK_BTN_W - n * CHAR_W) / 2, by + (PICK_BTN_H - CHAR_H) / 2);
+        print_fit(b.label, (PICK_BTN_W - 2) / CHAR_W);
+    }
+}
+
 int ScreenMidiDevices::paramHit(int x, int y) const
 {
     if (!m_scratch) return -1;
     const ui_filter_def_t& d = m_scratch->def;
     int px, py, pw, ph;
     params_rect(&px, &py, &pw, &ph);
+    if (m_paramChannels >= 0) {
+        static const int SLOTS[4][2] = {
+            { PARAM_PREV, PARAM_CH_ALL }, { PARAM_NEXT, PARAM_CH_NONE },
+            { PARAM_RESET, PARAM_RESET }, { PARAM_DONE, PARAM_DONE },
+        };
+        for (const auto& sl : SLOTS) {
+            int bx, by;
+            param_button(px, py, pw, ph, sl[0], &bx, &by);
+            if (x >= bx && x < bx + PICK_BTN_W && y >= by && y < by + PICK_BTN_H) return sl[1];
+        }
+        for (int ch = 0; ch < 16; ch++) {
+            int bx, by, bw, bh;
+            param_ch_rect(px, py, pw, ph, ch, &bx, &by, &bw, &bh);
+            if (x >= bx && x < bx + bw && y >= by && y < by + bh) return PARAM_CH_0 + ch;
+        }
+        return -1;
+    }
     int rows = paramRows();
     int pages = (d.nparams + rows - 1) / rows;
     static const int CODES[4] = { PARAM_PREV, PARAM_NEXT, PARAM_RESET, PARAM_DONE };
@@ -1429,7 +1524,9 @@ int ScreenMidiDevices::paramHit(int x, int y) const
         param_row(px, py, pw, r, &lx, &cx, &cw, &ry);
         if (y < ry || y >= ry + PARAM_ROW_H || x < cx || x >= cx + cw) continue;
         const ui_filter_param_t& p = d.params[idx];
-        if (p.kind == UI_FILTER_ENUM || p.kind == UI_FILTER_BOOL) return (idx << 2) | PARAM_CYCLE;
+        if (p.kind == UI_FILTER_ENUM || p.kind == UI_FILTER_BOOL || p.kind == UI_FILTER_CHANNELS) {
+            return (idx << 2) | PARAM_CYCLE;
+        }
         if (x < cx + PARAM_BTN_W) return (idx << 2) | PARAM_MINUS;
         if (x >= cx + cw - PARAM_BTN_W) return (idx << 2) | PARAM_PLUS;
         return -1;
@@ -1442,8 +1539,23 @@ void ScreenMidiDevices::applyParamHit(int code)
     if (!loadChain() || m_paramStage < 0 || m_paramStage >= m_scratch->chain.len) return;
     ui_filter_stage_t& st = m_scratch->chain.stages[m_paramStage];
     const ui_filter_def_t& d = m_scratch->def;
-    const ui_mididev_t& a = m_grid->devs[m_overlayFrom];
-    const ui_mididev_t& b = m_grid->devs[m_overlayTo];
+
+    // A :channels parameter's page
+    if (m_paramChannels >= 0 && m_paramChannels < d.nparams) {
+        const ui_filter_param_t& p = d.params[m_paramChannels];
+        int32_t v = stage_value(st, p) & 0xFFFF;
+        if (code == PARAM_DONE) {
+            m_paramChannels = -1;
+            return;
+        }
+        if (code == PARAM_CH_ALL) v = 0xFFFF;
+        else if (code == PARAM_CH_NONE) v = 0;
+        else if (code == PARAM_RESET) v = p.def;
+        else if (code >= PARAM_CH_0 && code < PARAM_CH_0 + 16) v ^= (1 << (code - PARAM_CH_0));
+        else return;
+        setParamValue(m_paramChannels, v);
+        return;
+    }
 
     switch (code) {
     case PARAM_PREV:
@@ -1471,27 +1583,44 @@ void ScreenMidiDevices::applyParamHit(int code)
     int idx = code >> 2;
     if (idx < 0 || idx >= d.nparams) return;
     const ui_filter_param_t& p = d.params[idx];
-    int v = stage_value(st, p);
+    int32_t v = stage_value(st, p);
     switch (code & 3) {
     case PARAM_MINUS: v -= p.step; break;
     case PARAM_PLUS:  v += p.step; break;
     default:
+        if (p.kind == UI_FILTER_CHANNELS) {
+            m_paramChannels = idx;   // Its own page
+            return;
+        }
         if (p.kind == UI_FILTER_BOOL) v = v ? 0 : 1;
         else v = (v >= p.max) ? p.min : v + 1;   // An enum steps round
         break;
     }
+    setParamValue(idx, v);
+}
+
+void ScreenMidiDevices::setParamValue(int idx, int32_t v)
+{
+    if (!m_scratch || m_paramStage < 0 || m_paramStage >= m_scratch->chain.len) return;
+    ui_filter_stage_t& st = m_scratch->chain.stages[m_paramStage];
+    const ui_filter_param_t& p = m_scratch->def.params[idx];
+    const ui_mididev_t& a = m_grid->devs[m_overlayFrom];
+    const ui_mididev_t& b = m_grid->devs[m_overlayTo];
     if (v < p.min) v = p.min;
     if (v > p.max) v = p.max;
     if (a.bit && b.bit) {
-        ui_filter_set_value(a.bit, b.bit, m_paramStage, p.name, (int16_t)v);
+        ui_filter_set_value(a.bit, b.bit, m_paramStage, p.name, v);
     } else {
         int k = 0;
         while (k < st.nvalues && strcmp(st.pnames[k], p.name) != 0) k++;
         if (k == st.nvalues && k < UI_FILTER_PARAM_MAX) {
-            snprintf(st.pnames[k], sizeof(st.pnames[k]), "%s", p.name);
+            // (Both in the scratch: copied as bytes, not through snprintf)
+            size_t n = strnlen(p.name, sizeof(st.pnames[k]) - 1);
+            memmove(st.pnames[k], p.name, n);
+            st.pnames[k][n] = '\0';
             st.nvalues++;
         }
-        if (k < st.nvalues) st.values[k] = (int16_t)v;
+        if (k < st.nvalues) st.values[k] = v;
         saveChain();
     }
 }
