@@ -46,6 +46,11 @@ CONFIG_USB_HOST_CONTROL_TRANSFER_MAX_SIZE=4096
 CONFIG_USB_HOST_HUBS_SUPPORTED=y
 CONFIG_USB_HOST_HUB_MULTI_LEVEL=y
 CONFIG_USB_HOST_HW_BUFFER_BIAS_BALANCED=y
+# The USB-DWC DMA reaches PSRAM on the P4: its descriptor lists and transfer
+# buffers go there. In internal RAM (512-byte aligned blocks), a second
+# USB-MIDI device on a hub failed with ESP_ERR_NO_MEM (HCD Pipe alloc error /
+# EP allocation error) once BLE-MIDI's ESP-Hosted took its share (2026-12-14)
+CONFIG_USB_HOST_DWC_DMA_CAP_MEMORY_IN_PSRAM=y
 
 # 2.64-inch 480x480 at ~257 ppi: the boot console's 6x8 font at size 2
 CONFIG_USB_MIDI_LCD_FONT_SIZE=2

@@ -58,6 +58,11 @@ CONFIG_USB_HOST_HUB_MULTI_LEVEL=y
 # USB Host power management
 # Disable USB suspend to prevent disconnection issues
 CONFIG_USB_HOST_HW_BUFFER_BIAS_BALANCED=y
+# The USB-DWC DMA reaches PSRAM on the P4: its descriptor lists and transfer
+# buffers go there. In internal RAM (512-byte aligned blocks), a second
+# USB-MIDI device on a hub failed with ESP_ERR_NO_MEM (HCD Pipe alloc error /
+# EP allocation error) once BLE-MIDI's ESP-Hosted took its share (2026-12-14)
+CONFIG_USB_HOST_DWC_DMA_CAP_MEMORY_IN_PSRAM=y
 
 # Display settings (1024x600 landscape).
 # Font size 3 rather than the Tab5's 4: the panel is 1024 wide, not 1280.

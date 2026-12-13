@@ -1517,6 +1517,12 @@ usb を上書きし、`src/hcd_dwc.c` の IDF 5.x 分岐でポートリセット
 （既定 y）。外すとハブ越しの FS 機器は再び `TT is not supported` で弾かれる。ハブは `CONFIG_USB_HOST_HUBS_SUPPORTED` /
 `CONFIG_USB_HOST_HUB_MULTI_LEVEL`（各ボードの `sdkconfig.defaults.*`）。Tab5 の実機でハブ越しの J-6 を確認（2026-11-04）
 
+**DMA 用メモリは PSRAM**（2026-12-14）: P4 のボード（Tab5 / CrowPanel / CoreP4X）は `CONFIG_USB_HOST_DWC_DMA_CAP_MEMORY_IN_PSRAM=y`。
+パイプの記述子リスト（512 バイト境界）と転送バッファを内部 RAM の DMA 領域から取っていた間は、Tab5 で BLE（ESP-Hosted）が入ってから
+ハブ越しの 2 台目が `HCD Pipe alloc error: ESP_ERR_NO_MEM` / `EP allocation error` でつながらなかった。クレームが NO_MEM で失敗したときは
+`Internal DMA RAM: ... free, largest block ...` をログに出す。ESP-Hosted の SDIO バッファ（約 1.6 KB × 待ち行列）も内部 RAM の DMA 領域から
+取るので、内部 RAM の余裕は引き続き要る（docs/PICORUBY_MIDI_STANDARDIZATION.md）
+
 **複数台**（2026-11-04、Tab5 の実機でハブ越しの 2 台が製品名の別デバイスとして出ること、J-6 からの受信を確認）: ハブ越しの MIDI 機器は最大 `USB_MIDI_HOST_MAX_DEVICES`（4）台で、
 機器ごとに別デバイス（MIDI Devices の別の行・列、別のルート）。
 - picoruby-usb_midi_host: 機器ごとに**スロット**（RX リング・TX キュー・情報）。スロット 0 は従来のビット 0x01（スロットなしの
