@@ -2,7 +2,7 @@
 
 MIDoRI で開発してきた `picoruby-midi` と関連 mrbgem を、どの環境でも使える標準的な gem にするための方針とタスク。
 
-最終更新: 2026-12-12
+最終更新: 2026-12-14（共通層 `picoruby-midi_transport` の採用を決定）
 
 - **upstream に組み込まないまま標準化する**（2026-12-12 決定）。gem はそれぞれ外部リポジトリ（kirikak2/<gem 名>）で管理する。
   2026-05 までは upstream PicoRuby の標準 gem として提出する計画だった（「これまでの経緯」）
@@ -18,15 +18,22 @@ MIDoRI で開発してきた `picoruby-midi` と関連 mrbgem を、どの環境
 |---|---|---|
 | 想定する環境 | ESP32 + PSRAM（MIDoRI） | PSRAM の無い ESP32、RP2040 / RP2350 など素の picoruby |
 | Ruby から見た形 | picoruby-midi のトランスポート（`transport_id` / `send_packet` / `read_available` …）。`MIDI::Device.new(t)` / `MIDI.route` | MIDIBASE のトランスポート（`include MIDIBASE`、`getevent` / `putevent` / `handle`）。`MIDIBASE::Router` の送信元・宛先 |
-| C の連携 | picoruby-midi の登録表に載り、入力タスクがルート・filter を処理 | なし（ドライバ自身のバッファを Ruby が読む） |
+| C の連携 | `picoruby-midi_transport` の登録表に載り、picoruby-midi の入力タスクがルート・filter を処理 | `picoruby-midi_transport` に載るが、聞き手がいないので何も起きない（ドライバ自身のバッファを Ruby が読む） |
 
 決めたこと：
 
-1. **ドライバ gem は picoruby-midi なしでビルドでき、動く。** picoruby-midi があるときだけ、その登録表・入力タスクとつなぐ
+1. **ドライバ gem は picoruby-midi なしでビルドでき、動く。** ドライバが依存するのは共通層 `picoruby-midi_transport` だけで、
+   picoruby-midi はそこに聞き手として加わる（下記「picoruby-midi_transport」）
 2. **MIDIBASE アダプタは各ドライバ gem が持つ。** 雛形は picoruby-usb_midi_device の `mrblib_midibase/`
    （下記「MIDIBASE アダプタの形」）
 3. **picoruby-midi 自身は MIDIBASE に合わせない。** 2026-10-23 の判断（「設計判断（MIDI クロック）」の 6）のとおり。
    picoruby-midi なしで動かす層は MIDIBASE にまかせる
+4. **共通層 `picoruby-midi_transport` を新しい gem として切り出す**（2026-12-14）。登録表を picoruby-midi から移し、
+   ドライバと picoruby-midi の両方がそれに依存する。ビルド時の define で picoruby-midi を呼ぶ部分を外す案は採らない
+   （アプリのビルドが gem ごとに define を渡すことになり、コードの経路も 2 通りになるため）
+5. **BLE-MIDI のコーデックも共通層に入れる**（2026-12-14）。OS 非依存で、2 つの BLE gem が共有するため
+6. **MIDIBASE アダプタは mruby だけ**（2026-12-14）。MIDIBASE が mruby 専用なのは upstream の方針なので、それに従う。
+   mruby/c ではドライバの素の API（`send_packet` / `read_available` など）と picoruby-midi の経路だけを提供する
 
 ### picoruby-midibase（upstream）
 
@@ -59,6 +66,42 @@ picoruby-usb_midi_device の `mrblib_midibase/usb_midi_device_midibase.rb`（202
 - C のバインディングに `_read_byte`（受けたパケットを 1 バイトずつ）と `_write_message`（1 メッセージをまとめてパケットに）を足す。
   `putevent` はパケットのトランスポートでは 1 バイトずつではなく、`MIDIBASE.encode` してまとめて送るよう上書きする
 - `getevent` と `read_available` は同じバッファから取るので、どちらか一方だけを使う
+- 音源（amy）は送信元ではなく**宛先（sink）**なので、`include MIDIBASE` ではなく `handle` / `handle_midi(event, source, priority, timestamp_us)`
+  を持たせる（upstream の `PSG::MIDIController` と同じ形）
+- 時刻のある受信（BLE-MIDI）は private の `midi_read_timestamp_us` を上書きし、バイトごとの時刻を返す
+  （upstream の `UART::MIDI` が `UART#last_read_timestamp_us` でしているのと同じ）
+
+### picoruby-midi_transport（共通層 / 2026-12-14 決定）
+
+ドライバと picoruby-midi の間に置く、OS 非依存の小さな gem（kirikak2/picoruby-midi_transport）。
+タスクもタイマーも持たないので、picoruby-midi を入れないビルドでは登録表がただあるだけになる。
+
+```mermaid
+flowchart LR
+  drv["ドライバ gem<br/>usb_midi_host / usb_midi_device / uart_midi<br/>ble_midi_* / amy"]
+  mt["picoruby-midi_transport<br/>登録表・フラグ・イベント<br/>時刻つきリング・BLE コーデック・パケット詰め"]
+  midi["picoruby-midi<br/>入力タスク・ルート・filter<br/>スケジューラ・クロック"]
+  mb["picoruby-midibase（upstream）"]
+  ad["ドライバの mrblib_midibase/<br/>（mruby だけ）"]
+  drv -- "登録・通知" --> mt
+  midi -- "聞き手を登録・送信" --> mt
+  ad -- "include MIDIBASE / handle_midi" --> mb
+  ad -. "同じ gem の Ruby" .- drv
+```
+
+中身（picoruby-midi などから移すもの）：
+
+| 部品 | 今の場所 | 共通層での形 |
+|---|---|---|
+| 登録表 | picoruby-midi `include/midi_transport.h` / `src/midi_transport_registry.c` | そのまま移す。`midi_transport_t`・`midi_tmask_t`（16 ビット）・`MIDI_transport_register` / `_register_at` / `_send` |
+| 送信元の指定 | picoruby-midi の `MIDI_Input_add_packet_source` / `MIDI_Input_track_clock` | 登録時のフラグ: `MIDI_TRANSPORT_F_PACKET_SOURCE` / `MIDI_TRANSPORT_F_TRACK_CLOCK`。入力タスクは登録表のフラグから読む送信元を決める |
+| 接続・切断・受信の知らせ | ドライバが `MIDI_Input_start` / `_stop` / `MIDI_Input_kick` を直接呼ぶ | イベント `MIDI_transport_notify(bit, MIDI_TRANSPORT_EV_CONNECTED / _DISCONNECTED / _DATA_READY)`。聞き手（関数ポインタ 1 つ）は picoruby-midi が登録し、いなければ何もしない |
+| 時刻つきリング | picoruby-midi `ports/esp32/midi_timed_ring.c`（esp_timer で入力タスクを起こす） | 共通層の `ports/esp32` へ移す。時刻が来たら `MIDI_Input_kick` ではなく、作るときに受け取った関数を呼ぶ（BLE gem はそこで `DATA_READY` を通知する）。パケットごとに遅延を足さない時刻も持つ |
+| BLE-MIDI コーデック | picoruby-midi `src/ble_midi_codec.c` | そのまま移す（ホストテストも） |
+| メッセージをパケットに詰める | usb_midi_device の `_write_message` の中身 | C の関数にして、MIDIBASE アダプタの `putevent` が共有する |
+
+固定ビット 0x01（USB Host のスロット 0）/ 0x02（UART）/ 0x04（USB Device）も、各ドライバが `MIDI_transport_register_at` で
+自分を登録する。midi.c のラッパと 3 つのヘッダの include は消える（課題 3）。
 
 ## 星取表（2026-12-12）
 
@@ -105,123 +148,222 @@ picoruby-usb_midi_device の `mrblib_midibase/usb_midi_device_midibase.rb`（202
 | ESP32-S3 / P4 + PSRAM | mruby | picoruby-midi | ○（MIDoRI で実機確認済み） |
 | ESP32-S3 / P4 + PSRAM | mruby/c | picoruby-midi | △（バインディングはあるが、実ビルドは 2026-05 が最後） |
 | ESP32 | mruby | MIDIBASE | △（アダプタがあるのは usb_midi_device だけ） |
-| ESP32 | mruby/c | MIDIBASE | ✕（MIDIBASE は mruby 専用） |
-| RP2040（pico / pico_w） | mruby/c のみ | MIDIBASE | ✕（MIDIBASE が mruby 専用で、R2P2 の RP2040 は femtoruby だけ。課題 1） |
+| ESP32 | mruby/c | MIDIBASE | —（MIDIBASE は mruby 専用。upstream の方針で対象外） |
+| RP2040（pico / pico_w） | mruby/c のみ | MIDIBASE | —（R2P2 の RP2040 は femtoruby だけで、MIDIBASE は mruby 専用。課題 1） |
 | RP2350（pico2） | mruby | MIDIBASE | △（upstream の uart-midi / usb-cdc-midi と、usb_midi_device だけ） |
-| RP2350（pico2） | mruby/c | MIDIBASE | ✕ |
+| RP2350（pico2） | mruby/c | MIDIBASE | —（同上） |
 
 R2P2 の build_config・picoruby-machine の rp2040 port に PSRAM を使う構成は見当たらない（RP2350 + PSRAM のボードも MIDIBASE で扱う）。
 
 ## 課題
 
 1. **mruby/c の環境（RP2040 を含む）には MIDIBASE の経路が無い。** MIDIBASE ファミリーは mruby 専用で、R2P2 の RP2040 は
-   femtoruby だけ。選択肢:
-   - MIDIBASE を mruby/c で動くようにする（upstream の gem なので HASUMI さんに相談）
-   - mruby/c ではドライバの素の API（`send_packet` / `read_available` など）だけを提供し、MIDIBASE 対応は mruby に限る
-   - mruby/c をサポート対象から外す
-2. **ドライバ gem の C が picoruby-midi に依存している**（星取表の ※2）。picoruby-midi があるときだけつなぐ形にする。
-   案: ビルド時の define（例: `<GEM>_WITH_PICORUBY_MIDI`。picoruby-midi の mrbgem.rake か利用側のビルド設定で立てる）、
-   weak シンボル、picoruby-midi 側がドライバの登録関数を呼ぶ形（逆向き）のどれか。ESP-IDF のビルドは利用側が port を
-   コンパイルする（MIDoRI は `components/midori-runtime/CMakeLists.txt`）ので、define の受け渡しも利用側の仕事になる
+   femtoruby だけ。→ **2026-12-14 決定: upstream の方針に従い、MIDIBASE アダプタは mruby だけにする。** mruby/c ではドライバの
+   素の API と picoruby-midi の経路だけ。RP2040（R2P2）で MIDIBASE を使う道は、upstream が mruby/c に対応しない限り無い
+2. **ドライバ gem の C が picoruby-midi に依存している**（星取表の ※2）。→ **2026-12-14 決定: 共通層 `picoruby-midi_transport`
+   に依存先を移す**（「picoruby-midi_transport」）。usb_midi_host の登録・入力タスクの起動停止はフラグとイベントに、
+   amy の登録は共通層の登録表に置き換わる
 3. **picoruby-midi の ESP32 port がドライバを知っている。** `ports/esp32/midi.c` が usb_midi_host / usb_midi_device / uart_midi の
-   ヘッダを include し、固定ビット 0x01 / 0x02 / 0x04 に登録している（逆向きの結合）。2 と合わせて、登録を各ドライバへ移す
-   （[AMY_SYNTH.md](AMY_SYNTH.md) の登録 API の節で「将来は各トランスポート gem に所有を移す」としていたもの）
+   ヘッダを include し、固定ビット 0x01 / 0x02 / 0x04 に登録している（逆向きの結合）。→ 共通層への移行と一緒に、各ドライバが
+   `MIDI_transport_register_at` で自分を登録する形にする（[AMY_SYNTH.md](AMY_SYNTH.md) の登録 API の節で「将来は各トランスポート
+   gem に所有を移す」としていたもの）
 4. **BLE-MIDI のコーデックと時刻つきリングが picoruby-midi にある**（`src/ble_midi_codec.c`、`ports/esp32/midi_timed_ring.c`）。
-   ble_midi_* を picoruby-midi なしで動かすなら、ble 側（または両 ble gem が共有する小さな gem）へ移す。受信の間隔を戻す
-   処理は今 picoruby-midi の入力タスクに頼っているので、picoruby-midi なしでの受信の出し方も決める
-5. **MIDIBASE アダプタが usb_midi_device にしかない。** usb_midi_host（スロットごと）、ble_midi_device、ble_midi_host、
-   amy（宛先として `handle` / `putevent`）に足す。C には `_read_byte` / `_write_message` 相当が要る
+   → **2026-12-14 決定: どちらも共通層へ移す。** リングは OS 非依存にし、時刻に入力タスクを起こすのは picoruby-midi の側で行う。
+   picoruby-midi なし（MIDIBASE）では受信に遅延をかけず、送り手の時刻から復元した時刻を `midi_read_timestamp_us` で返す。
+   そのため `ble_midi_sync_release` が返す放出時刻とは別に、遅延を足さない時刻もパケットごとに持つ
+5. **MIDIBASE アダプタが usb_midi_device にしかない。** usb_midi_host（スロットごと）、ble_midi_device、ble_midi_host（接続先ごと）、
+   amy（宛先として `handle_midi`）に足す。C には `_read_byte` / `_write_message` 相当（BLE は `_read_timestamp_us` も）が要る
 6. **upstream の gem との重複**: picoruby-uart_midi（`UART_MIDI`）と picoruby-uart-midi（`UART::MIDI`）。MIDIBASE の世界では
    upstream の `UART::MIDI` が ESP32 / RP2040 / POSIX で動く（picoruby-uart の port）。uart_midi は picoruby-midi の世界
    （入力タスク・ルート）専用にするか、MIDIBASE アダプタも持たせるかを決める。sam2695 も同様
 7. **RP 系のドライバ**: usb_midi_host は PIO-USB、ble_midi_* は BTstack の対応が要る
-8. **検証の仕組みが無い。** 「picoruby-midi なし + picoruby-midibase」の picoruby（mruby）ビルドと、femtoruby（mruby/c）のビルドを
-   CI に入れる。今のホストテストは picoruby-midi の C / Ruby だけ
+8. **検証の仕組みが無い。** 「picoruby-midi なし + picoruby-midibase」の picoruby（mruby）ビルドを CI に入れる。usb_midi_host /
+   ble_midi_* / amy の port は ESP32 にしかないので、R2P2 ではなく ESP32 の素の picoruby（例: R2P2-ESP32）で確かめる。
+   picoruby-midi の mruby/c 対応を言うなら femtoruby のビルドも要る。今のホストテストは picoruby-midi の C / Ruby だけ
 
-課題 1 の結論で、mruby/c 向けの作業（バインディングの `_read_byte` など）の要否が決まる。課題 2〜5 は 1 と独立に進められる。
+課題 1・2・4 は 2026-12-14 に方針が決まった。残る判断は課題 6（uart_midi の位置づけ）。
 
-## picoruby-midi の現在の構成
+## picoruby-midi とドライバの接続
 
-2026-12-12 にコードで確認した内容。
+2026-12-13 時点のコードから起こした**現状**（共通層 `picoruby-midi_transport` に移す前）。つながり方には 2 つの向きがある。
 
-### C（OS 非依存のコア: `src/`）
+- **picoruby-midi がドライバを名指しで包む**（USB Device・UART・USB Host の 1 台目）: ドライバは picoruby-midi を知らないので、単独でビルドできる
+- **ドライバが自分から picoruby-midi を呼ぶ**（USB Host の 2 台目以降・BLE-MIDI・AMY）: picoruby-midi が無いとリンクできない（課題 2）
 
-| ファイル | 内容 |
-|---|---|
-| `src/midi_parser.c` | バイト列 / USB-MIDI パケットのパーサ、SysEx、外部クロックの BPM 計測。`midi_parser_new(source)` でインスタンスごとに状態を持つ |
-| `src/midi_scheduler.c` | `trigger` のノートオフスケジューラ（`midi_scheduler_tick(now_us)` で駆動） |
-| `src/midi_clock_gen.c` | 24 PPQN のクロック生成（`midi_clock_gen_tick(now_us)` で駆動） |
-| `src/midi_route.c` | ルート表（32 件）、通すものの集合（チャンネル / クロック）、仮想ポート、外したときの All Notes Off |
-| `src/midi_transport_registry.c` | トランスポート登録表（16 ビット、`midi_tmask_t`） |
-| `src/ble_midi_codec.c` | BLE-MIDI のパケットの符号化・復号（ble_midi_device / _host が使う） |
+ふつうの送信（`note_on` など）はどちらの向きでも picoruby-midi の C を通らない。依存が生まれているのは登録・受信・抜き差しの 3 か所。
+下のシーケンス図では、ドライバが picoruby-midi を呼ぶ部分（＝ picoruby-midi なしでビルドできない理由）を色付きの枠で囲んだ。
+共通層への移行後は、この枠の中が `picoruby-midi_transport` への登録（フラグ付き）と `MIDI_transport_notify` に置き換わる。
 
-ホストテスト（`make -C host_test`）はパーサ・登録表とルート・BLE-MIDI コーデックを gcc / clang + libc だけでビルドして走らせる。
+```mermaid
+flowchart LR
+  subgraph wrapped["名指しで包まれる（単独でビルドできる）"]
+    dev["usb_midi_device<br/>固定ビット 0x04"]
+    uart["uart_midi（sam2695 も）<br/>固定ビット 0x02"]
+    host0["usb_midi_host スロット 0<br/>固定ビット 0x01"]
+  end
+  subgraph midi["picoruby-midi（ports/esp32 + src）"]
+    reg["登録表（16 ビット）"]
+    input["入力タスク"]
+    route["ルート表 / filter"]
+    sched["ノートスケジューラ"]
+    clock["MIDI::Clock"]
+    ble["BLE コーデック・時刻つきリング"]
+  end
+  subgraph self["自分から呼ぶ（picoruby-midi が要る）"]
+    hostn["usb_midi_host スロット 1〜3"]
+    bled["ble_midi_device / ble_midi_host"]
+    amy["picoruby-amy"]
+  end
+  midi -- "ラッパが C API を直接呼ぶ" --> dev
+  midi -- "同上" --> uart
+  midi -- "同上" --> host0
+  hostn -- "register / add_packet_source<br/>Input_start / stop" --> midi
+  bled -- "register / add_packet_source / track_clock<br/>コーデック・リング" --> midi
+  amy -- "register" --> midi
+  classDef dep stroke:#c8371e,stroke-width:2px
+  class hostn,bled,amy dep
+  linkStyle 3,4,5 stroke:#c8371e,stroke-width:2px
+```
 
-### C（ESP32 の port: `ports/esp32/`）
+### 1. 起動時の登録
 
-OS 依存はここに集まっている。`midi.c` は 1363 行で、中身は次のとおり。
+app_main より前に midi.c の constructor が、USB Host・UART・USB Device のラッパと MIDI::Clock（最初の動的ビット 0x08）を登録表に入れる。
+ラッパ（`g_usb_transport` など）は midi.c の中にあり、`USB_MIDI_HOST_*` / `UART_MIDI_*` / `USB_MIDI_DEVICE_*` を名指しで呼ぶ（課題 3）。
 
-| 部分 | 使っているもの |
-|---|---|
-| 固定ビットのトランスポート（USB Host 0x01 / UART 0x02 / USB Device 0x04）の登録 | 3 gem の C API を直接呼ぶラッパ + `__attribute__((constructor))` |
-| `MIDI::Clock`（プロセスに 1 つ） | `esp_timer` の周期タイマ |
-| 入力タスク（受信・ルートの転送・外部 BPM） | FreeRTOS のタスク（優先度 4）とキュー。`MIDI_INPUT_POLLED` でタスクなしの poll 版（Web シミュレーター用） |
-| filter のキュー（`MIDI.filter` / `MIDI.on`） | FreeRTOS のキュー / セマフォ |
-| ノートスケジューラの駆動 | 1 ms の `esp_timer` |
+```mermaid
+sequenceDiagram
+  participant L as ローダ（constructor）
+  participant M as midi.c
+  participant R as 登録表
+  participant D as ドライバ gem（host / UART / device）
+  participant A as アプリ / Ruby
+  Note over L,R: app_main より前
+  L->>M: register_builtin_transports()
+  M->>R: register_at(0x01, USB Host のラッパ)
+  M->>R: register_at(0x02, UART のラッパ)
+  M->>R: register_at(0x04, USB Device のラッパ)
+  L->>M: register_clock_transport()
+  M->>R: register(MIDI::Clock) → 0x08
+  Note over R,A: 起動後
+  A->>D: USB_MIDI_HOST_start_driver()（app_main）
+  A->>D: UART_MIDI_init()（UART_MIDI.new）
+  A->>D: USB_MIDI_DEVICE_init()（USB_MIDI_DEVICE.instance）
+```
 
-`midi_timed_ring.c`（BLE-MIDI の受信を送り手のタイムスタンプの間隔で流すリング）も ESP32 の port にある（`heap_caps_*`、`esp_timer`）。
+### 2. USB Host の接続（usb_midi_host）
 
-### バインディング
+2 台目以降のスロットは機器が来るまで存在しないので、gem が自分でビットを取る。接続・切断で入力タスクを動かし直す・止める処理も gem にある。
 
-`src/mruby/midi.c`（803 行）と `src/mrubyc/midi.c`（883 行）は同じメソッドを定義している。
-どちらも `ports/esp32/midi.c` にしか無い関数（約 40 個）を直接呼ぶので、port なしではリンクできない。
+```mermaid
+sequenceDiagram
+  participant U as usb_host_driver.c
+  participant H as usb_midi_host.c
+  participant R as 登録表（picoruby-midi）
+  participant I as 入力タスク（picoruby-midi）
+  Note over U,I: 機器がつながる
+  U->>H: USB_MIDI_HOST_pick_slot(vid, pid)
+  H->>H: register_slot(slot)（スロット 1〜3）
+  rect rgba(200, 55, 30, 0.15)
+    H->>R: MIDI_transport_register(&d->transport)
+    R-->>H: ビット
+    H->>I: MIDI_Input_add_packet_source(bit)
+  end
+  U->>H: USB_MIDI_HOST_notify_connected(slot, info)
+  rect rgba(200, 55, 30, 0.15)
+    H->>I: MIDI_Input_was_started() / _is_running()
+    H->>I: MIDI_Input_start()（前に動いていたら）
+  end
+  Note over U,I: 抜ける
+  U->>H: USB_MIDI_HOST_notify_disconnected(slot)
+  rect rgba(200, 55, 30, 0.15)
+    H->>I: MIDI_Input_stop()（スロット 0 のとき）
+  end
+```
 
-### Ruby（`mrblib/`、3312 行）
+### 3. BLE-MIDI と AMY
 
-| API | 内容 |
-|---|---|
-| `MIDI::Device` | 送信（`note_on` / `trigger` / `trigger_batch` / `send_sysex` など）。送信先は `transport.transport_id` |
-| `MIDI.route` / `MIDI::Route` | C の入力タスクが直接転送するルート。`channel:` は数値・`:clock`・配列 |
-| `MIDI.filter` / `MIDI.on` / `MIDI::Message` | ルートに Ruby のブロックを挟む / 宛先なしで受ける。C で types / channel を絞ってからキューへ |
-| `MIDI::Filter` / `MIDI.register_filter` / `Route#chain` | 名前付き filter とチェーン（`midi_filter_class.rb`、**mruby 専用**） |
-| `MIDI::Clock` | クラスメソッドがプロセスに 1 つのクロック（送信専用のトランスポート兼ルートの送信元） |
-| `MIDI.start!` / `MIDI.bpm_loop` | クロックに合わせてブロックを呼ぶループ。`bpm_loop` は別実装のまま残している（非推奨の警告なし） |
-| `MIDI.sleep_ms` / `MIDI.run_filters` / `MIDI.on_bpm_change` | filter を回しながら寝る / BPM 変化の通知 |
-| `MIDI::Input` | 非推奨（初回の `new` で警告）。後継は `MIDI.on` |
+ble_midi_device は初期化で自分を登録し、受信では picoruby-midi のコーデックと時刻つきリングを使う。ble_midi_host も同じ形。
+AMY は `AMY_GEM_start()` で `MIDI_transport_register()` を呼ぶだけ（受信はしない）。
 
-`MIDI::Clock.hardware?`（`respond_to?(:_bit)`）が偽なら Ruby の計時で動く分岐が mrblib にはあるが、C 側が port なしで
-ビルドできないので今は使えない。
+```mermaid
+sequenceDiagram
+  participant N as NimBLE
+  participant B as ble_midi_device.c
+  participant T as 時刻つきリング（picoruby-midi）
+  participant R as 登録表（picoruby-midi）
+  participant I as 入力タスク（picoruby-midi）
+  Note over B,I: BLE_MIDI_DEVICE_init()（app_main、BLE-MIDI が有効なとき）
+  rect rgba(200, 55, 30, 0.15)
+    B->>T: midi_timed_ring_new()
+    B->>R: MIDI_transport_register() → ビット
+    B->>I: MIDI_Input_add_packet_source(bit)
+    B->>I: MIDI_Input_track_clock(bit)（外部 BPM）
+  end
+  Note over N,I: 受信
+  N->>B: BLE-MIDI パケット（通知 / 書き込み）
+  rect rgba(200, 55, 30, 0.15)
+    B->>B: ble_midi_decode()（picoruby-midi のコーデック）
+    B->>T: midi_timed_ring_push() / _commit()
+  end
+  T->>I: 送り手の時刻に MIDI_Input_kick()（esp_timer）
+  I->>B: ops->read_bytes()（t_read）
+  rect rgba(200, 55, 30, 0.15)
+    B->>T: midi_timed_ring_bytes_due()
+  end
+```
 
-Ruby のホストテスト（gem ディレクトリで `ruby host_test/clock_test.rb` / `filter_test.rb` / `filter_class_test.rb`）。
-2026-12-12 に C・Ruby とも全件通ることを確認。
+### 4. ルートと受信
 
-### 整理したいところ
+`MIDI.route` がルート表に載せて送信元の読み取りを始める。入力タスクは登録表のラッパ経由で送信元を読み、ルート表が filter・仮想ポート・宛先へ配る。
+受信・転送は Ruby を通らない（filter があるときだけ、その分が Ruby のキューへ）。ドライバはどちらの端でも呼ばれるだけ。
 
-外部リポジトリで保守していくうえで残っているもの（2026-12-12 にコードで確認）。
+```mermaid
+sequenceDiagram
+  participant Rb as Ruby（MIDI.route）
+  participant Bd as バインディング
+  participant Rt as ルート表（src/midi_route.c）
+  participant I as 入力タスク（midi.c）
+  participant S as 送信元ドライバ
+  participant D as 宛先ドライバ
+  Rb->>Bd: MIDI.route(from, to)
+  Bd->>Rt: _route_add → MIDI_route_add()
+  Bd->>I: _route_start → MIDI_route_start_source(src)
+  I->>S: UART_MIDI_Input_start()（UART のときだけ）
+  I->>I: MIDI_Input_start_routing() → タスクを起動
+  loop 1 パスごとに最低 1 tick 寝る
+    I->>S: ops->read_bytes()（登録表のラッパ経由）
+    S-->>I: USB-MIDI パケット / バイト列
+    I->>Rt: MIDI_route_packet(src, cin, b1, b2, b3)
+    Rt->>Rt: MIDI_route_dispatch(): filter → Ruby のキュー / 仮想ポート
+    Rt->>D: MIDI_transport_send(dst) → ops->send_packet()
+  end
+```
 
-- **トランスポートのクラス名の決め打ち**: `MIDI::Input#determine_queue_type` などが `"SAM2695"` / `"UART_MIDI"` を見る。
-  `MIDI::Device#_get_transport_mask` は `transport_id` を持たないトランスポート向けに旧クラス名（`"USB_MIDI"` など）の
-  フォールバックを持つ。`MIDI.usb_host_device` / `MIDI.sam2695_device` は特定の gem を require する
-- **レガシー API**: `MIDI::Input` の `external_bpm_usb` / `_sam`、`reset_external_clock_usb` / `_sam` と、C の `_usb` / `_sam` 版。
-  `MIDI::Input` 自体も非推奨のまま同梱
-- **`sig/midi.rbs` が古い**: 2026-10-18 から更新が無く、`MIDI::Route` / `filter` / `on` / `Message` / `Filter` が無い
-  （`route` の戻り値も `bool` のまま。実際は `Route` か false）。usb_midi_device / ble_midi_device / ble_midi_host には
-  `sig/` と `example/` が無い
-- **uart_midi は UART 1 本・1 インスタンス**（`UART_MIDI_UART_NUM`、既定 `UART_NUM_2`）
-- **`MIDI::Filter` は mruby 専用**（キーワードの splat とクラスレベルの宣言を使う）
-- 2026-05 に「SysEx 入力時のクラッシュ」としていたものは、SysEx とは無関係の mruby/c のクロージャの use-after-free だった
-  （[MRUBYC_CLOSURE_FIX.md](MRUBYC_CLOSURE_FIX.md)、2026-05-10。修正は mrubyc 側）。その修正が upstream の mruby/c に入っているかは未確認
+### 5. 送信
 
-## ドライバ gem の現状
+`MIDI::Device` のふつうの送信はトランスポートの Ruby メソッド `send_packet` を呼ぶだけで、picoruby-midi の C を通らない
+（MIDIBASE の `putevent` も同じ形になる）。`trigger` はノートオフを C のスケジューラにまかせるので、送信先を登録表のビット（`transport_id`）で引く。
 
-- **picoruby-usb_midi_host**: USB Host スタック（`ports/esp32/usb_host_driver.c`）を gem 内に持ち、MIDoRI の
-  `main/usb_midi_host.c` は 91 行。ハブ越しに最大 4 台（スロットごとに picoruby-midi の登録表のビット）。ESP32 の port だけ
-- **picoruby-usb_midi_device**: TinyUSB。ESP32 の port（esp_tinyusb 2.x、P4 の FS / HS ポートの選択）と、R2P2 用の
-  RP2040 / RP2350 の port（picoruby-machine の TinyUSB に相乗り）。製品名などはビルド時の define。MIDIBASE アダプタあり
-- **picoruby-uart_midi**: `UART_MIDI.new(tx_pin, rx_pin, baud = 0)`（0 は 31250）。ESP32 の port だけ
-- **picoruby-sam2695**: pure Ruby の 43 行。`SAM2695.new(tx_pin, rx_pin = -1, baud)` が `UART_MIDI` を作って委譲する
-- **picoruby-ble_midi_device / _host**: upstream picoruby-ble の ESP32 port の NimBLE 共有オーナー（picoruby/picoruby#604）の
-  クライアント。受信はタイムスタンプで間隔を戻す。詳細は [BLE_MIDI.md](BLE_MIDI.md)
+```mermaid
+sequenceDiagram
+  participant Dv as Ruby（MIDI::Device）
+  participant Tr as トランスポートの Ruby（ドライバ gem）
+  participant Bd as バインディング（picoruby-midi）
+  participant Sc as スケジューラ（midi.c + src）
+  participant R as 登録表
+  participant C as ドライバ C
+  Note over Dv,C: note_on / control_change など
+  Dv->>Tr: @transport.send_packet(cable, cin, b1, b2, b3)
+  Tr->>C: ドライバのバインディング → USB_MIDI_HOST_send_packet() など
+  Note over Dv,C: trigger(note, duration:)
+  Dv->>Bd: MIDI._trigger(transport_id, ch, note, vel, dur)
+  Bd->>Sc: MIDI_Note_trigger() → midi_scheduler_trigger()
+  Sc->>R: note on: MIDI_transport_send(mask)
+  R->>C: ops->send_packet()
+  Sc->>Sc: 1 ms の esp_timer → midi_scheduler_tick()
+  Sc->>R: note off: MIDI_transport_send(mask)
+  R->>C: ops->send_packet()
+```
 
 ## picoruby-midi の設計
 
@@ -242,7 +384,7 @@ picoruby-midi に RP2040 などの port を足す予定は今は無い。2026-05
 
 ### トランスポート
 
-`include/midi_transport.h` の `midi_transport_t`（`send_packet` / `read_bytes` / `bytes_available` / `is_connected` /
+`include/midi_transport.h`（`picoruby-midi_transport` へ移す予定）の `midi_transport_t`（`send_packet` / `read_bytes` / `bytes_available` / `is_connected` /
 `transport_id`）を登録表（16 ビット）に載せる。USB Host 0x01 / UART 0x02 / USB Device 0x04 は互換のための固定ビット、
 新しいトランスポートは `MIDI_transport_register()` で 0x08 以降を得て、それを Ruby の `transport_id` として返す。
 Ruby 側のトランスポートは `transport_id` / `send_packet` / `bytes_available` / `read_available` / `connected?` を持つ。
@@ -293,11 +435,29 @@ MIDoRI の `UI::Tempo` が独自のタイマでクロックを送るようにな
 
 ## タスク
 
-- [ ] 課題 1 の方針を決める（mruby/c をどう扱うか）
-- [ ] ドライバ gem の C を picoruby-midi なしでビルドできるようにする（課題 2・3）。順番は usb_midi_host → amy → ble_midi_*（課題 4 も）
-- [ ] MIDIBASE アダプタを足す（課題 5）: usb_midi_host → ble_midi_device / _host → amy
+共通層 `picoruby-midi_transport` を軸に、次の順で進める（2026-12-14）。各段階の後も MIDoRI の動作は変わらないこと。
+テストかシミュレーターで確かめられた段階はそのままコミットする。実機でしか確かめられない部分（USB Host・BLE）は、
+ビルドが通るところまで進めて実機での確認を待つ。
+
+1. **picoruby-midi_transport を作る**（kirikak2/picoruby-midi_transport、MIDoRI の `mrbgems/` にサブモジュールで追加）
+   - [x] 登録表・`midi_transport.h`・BLE-MIDI コーデックを picoruby-midi から移す（ホストテストも）
+   - [x] 登録時のフラグ（`PACKET_SOURCE` / `TRACK_CLOCK`）とイベント（`REGISTERED` / `UNREGISTERED` / `CONNECTED` / `DISCONNECTED` /
+     `DATA_READY`）、聞き手の登録（登録済みのものを `REGISTERED` で再送する）
+   - [x] メッセージを USB-MIDI パケットに詰める関数とその逆（`midi_packet.h`）
+   - [x] picoruby-midi を共通層に依存させ、ESP32 port に聞き手（`transport_listener`）を置く。この段階ではドライバはまだ
+     `MIDI_Input_*` を直接呼ぶので、動作は変わらない
+   - [x] MIDoRI のビルド（`picoruby_gems.rb` / `CMakeLists.txt`）と Web シミュレーター（`sim/build_config` / `sim/build_c.sh`）に足す
+2. **amy**: 共通層の登録表に載せ替える（picoruby-midi への依存を外す）。sink アダプタ（`handle_midi`）を足す。
+   シミュレーター（`AMY_GEM_POLLED`）で確かめられる
+3. **usb_midi_host**: スロット 1〜3 の登録をフラグ付きの `MIDI_transport_register_with` に、接続・切断を `MIDI_transport_notify` に。
+   picoruby-midi なしでビルドできることを確かめる。MIDIBASE アダプタ（スロットごと）。実機で確認が要る
+4. **ble_midi_device / ble_midi_host**: 登録・接続を共通層に。時刻つきリングは共通層の `ports/esp32` へ移し、`MIDI_Input_kick` の代わりに
+   起こす関数を受け取る形に（BLE gem は `DATA_READY` を通知する）。時刻つきの MIDIBASE アダプタ（遅延を足さない時刻も持つ）。実機で確認が要る
+5. **固定ビットの登録を各ドライバへ移す**（課題 3）: usb_midi_device / uart_midi / usb_midi_host（スロット 0）が `register_at` する。
+   UART は登録のほかに入力タスクの起動（`UART_MIDI_Input_start` など）でも midi.c とつながっているので、その分の op も要る。
+   シミュレーターでは `sim/port/sim_devices.c` が 3 つを登録する。実機で確認が要る
+6. **picoruby-midi なし + picoruby-midibase の ESP32 ビルドを CI に入れる**（課題 8）
 - [ ] uart_midi / sam2695 と upstream の `UART::MIDI` の関係を決める（課題 6）
-- [ ] picoruby-midi なし + picoruby-midibase のビルドを CI に入れる（課題 8）。ESP32 と RP2350（mruby）
 - [ ] 各 gem の README に「picoruby-midi なし（MIDIBASE）で使う」節を書く（usb_midi_device の README の
   "picoruby-midibase transport" が雛形）
 - [ ] picoruby-midi の整理（「整理したいところ」）
@@ -339,6 +499,7 @@ MIDoRI の機能として入れたもので、picoruby-midi ファミリーに�
 | 2026-11-04 | usb_midi_host がハブ越しの複数台に対応 |
 | 2026-11-07 | ble_midi_device / ble_midi_host（[BLE_MIDI.md](BLE_MIDI.md)） |
 | 2026-12-12 | upstream に組み込まずに標準化する方針に。ドライバ gem を picoruby-midibase に対応させる |
+| 2026-12-14 | 共通層 `picoruby-midi_transport` を切り出す、BLE コーデックもそこへ、MIDIBASE アダプタは mruby だけ、と決定 |
 
 ## 参考: コード規模（2026-12-12）
 
