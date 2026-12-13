@@ -1329,7 +1329,7 @@ MIDI.bpm_loop(120, sync_from: kb) { |c| ... }
 - filter の `layout(ui)` は**チェーンで使われている間だけ**のレイアウト（Home のタイル）。外れたら消す
   （表示中なら MIDI Devices 画面へ戻ってから）。UI モードのループは `UI.process` + `MIDI.sleep_ms(100)` に変えた
   （以前の素の `sleep_ms` では filter もパネルも動かない）
-- サンプル: [examples/plugins/](examples/plugins/)（chord / arp / channel（チャンネル変換、`:chmap`）/ lumi / seaboard（ROLI Seaboard BLOCK の Single Channel を MPE 非対応の音源向けに、`:seaboard`）。`/sd/plugins/` にコピー）
+- サンプル: [examples/plugins/](examples/plugins/)（chord / arp / channel（チャンネル変換、`:chmap`。入力チャンネルごとに送り先の集合）/ lumi / seaboard（ROLI Seaboard BLOCK の Single Channel を MPE 非対応の音源向けに、`:seaboard`）。`/sd/plugins/` にコピー）
 
 ## プラグイン（/plugins・/sd/plugins）とロード画面（2026-10-30）
 
