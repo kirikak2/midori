@@ -11,8 +11,9 @@
 #include "freertos/semphr.h"
 #include "picoruby.h"
 #include "picoruby-esp32.h"
-#include "midi.h"            // MIDI_TRANSPORT_USB_DEVICE, MIDI_Filter_flush (picoruby-midi)
-#include "midi_transport.h"  // MIDI_transport_send (picoruby-midi)
+#include "midi.h"            // MIDI_Filter_flush (picoruby-midi)
+#include "midi_transport.h"  // MIDI_transport_send (picoruby-midi_transport)
+#include "usb_midi_device.h"  // USB_MIDI_DEVICE_transport_bit (picoruby-usb_midi_device)
 #include "midi_route.h"      // MIDI_route_clear (picoruby-midi)
 #include "amy_gem.h"         // AMY_GEM_reset (picoruby-amy)
 #include "ui.h"              // picoruby_ui_cleanup (picoruby-ui)
@@ -139,11 +140,10 @@ picoruby_esp32_midi_cleanup(void)
 
   // Every registered transport except the USB-MIDI device port, which has
   // never been part of the cleanup (the host PC on the other end is not
-  // ours to silence). That is the USB host and UART built-ins plus any
-  // transport gem that registered itself (e.g. the AMY synth).
-  // The BLE-MIDI device is the same kind of port (a Mac / iPad on the
-  // other end).
-  const midi_tmask_t mask = (midi_tmask_t)~(MIDI_TRANSPORT_USB_DEVICE | BLE_MIDI_DEVICE_transport_bit());
+  // ours to silence): the USB host's devices, the UART, the AMY synth and
+  // whatever else registered itself. The BLE-MIDI device is the same kind
+  // of port (a Mac / iPad on the other end). Their bits are theirs to tell.
+  const midi_tmask_t mask = (midi_tmask_t)~(USB_MIDI_DEVICE_transport_bit() | BLE_MIDI_DEVICE_transport_bit());
 
   // Send cleanup messages to all MIDI channels (0-15)
   for (uint8_t ch = 0; ch < 16; ch++) {

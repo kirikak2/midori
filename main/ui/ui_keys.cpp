@@ -96,6 +96,7 @@ static const midi_transport_ops_t s_transport_ops = {
     .bytes_available = nullptr,
     .is_connected    = keys_tx_is_connected,
     .transport_id    = MIDI_TRANSPORT_ID_NONE,   // Not a wire transport
+    .start_input     = nullptr,  // Nothing to start: it is never read
 };
 
 // One per slot: the registry keeps the pointer, ctx is the id

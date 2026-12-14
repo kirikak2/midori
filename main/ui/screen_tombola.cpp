@@ -15,6 +15,8 @@
 extern "C" {
 #include "midi.h"
 #include "midi_route.h"
+#include "usb_midi_host.h"   // USB_MIDI_HOST_dev_bit: the default outputs
+#include "uart_midi.h"       // UART_MIDI_transport_bit
 }
 
 // Global instance
@@ -214,7 +216,7 @@ void modelDefaults()
     m.velMax = 127;
     m.retriggerMs = 30;
     m.maxVoices = 8;
-    m.transport = MIDI_TRANSPORT_ALL;
+    m.transport = 0;   // device: not given (transportSet false)
     m.sound = true;
     m.notify = false;
     m.touchAdd = true;
@@ -294,6 +296,7 @@ const midi_transport_ops_t s_transportOps = {
     .bytes_available = nullptr,
     .is_connected    = tombolaTxConnected,
     .transport_id    = MIDI_TRANSPORT_ID_NONE,   // Not a wire transport
+    .start_input     = nullptr,  // Nothing to start: it is never read
 };
 
 const midi_transport_t s_transport = {
@@ -350,9 +353,11 @@ void sendHit(const Hit& h, int transport, bool transportSet, int durationMs, boo
     midi_tmask_t route = 0;
     if (s_bit) route = MIDI_route_targets(s_bit, 0x9, status) & (midi_tmask_t)~s_bit;   // Never back into itself
     if (sound) {
-        // Without device: the legacy USB host + UART, unless the Tombola is routed
-        midi_tmask_t mask = transportSet ? (midi_tmask_t)transport
-                          : (route ? 0 : (midi_tmask_t)MIDI_TRANSPORT_ALL);
+        // Without device: the first USB host device and the UART, as always,
+        // unless the Tombola is routed. Their bits are theirs to tell (none
+        // is reserved).
+        midi_tmask_t legacy = (midi_tmask_t)(USB_MIDI_HOST_dev_bit(0) | UART_MIDI_transport_bit());
+        midi_tmask_t mask = transportSet ? (midi_tmask_t)transport : (route ? 0 : legacy);
         mask &= (midi_tmask_t)~route & (midi_tmask_t)~s_bit;
         if (mask) MIDI_Note_trigger(mask, h.channel, h.note, h.velocity, (uint32_t)durationMs);
     } else {
@@ -742,7 +747,7 @@ extern "C" bool ui_tombola_set_i(const char* name, int value)
     else if (strcmp(name, "transport") == 0) {
         // < 0: device: taken away, back to the default
         m.transportSet = value >= 0;
-        m.transport = value >= 0 ? value : MIDI_TRANSPORT_ALL;
+        m.transport = value >= 0 ? value : 0;
     }
     else if (strcmp(name, "sound") == 0)        m.sound = (value != 0);
     else if (strcmp(name, "touch_add") == 0)    m.touchAdd = (value != 0);
