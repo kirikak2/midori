@@ -200,6 +200,7 @@ static const midi_transport_ops_t s_transport_ops = {
     .bytes_available = nullptr,
     .is_connected    = seq_tx_is_connected,
     .transport_id    = MIDI_TRANSPORT_ID_NONE,   // Not a wire transport
+    .start_input     = nullptr,  // Nothing to start: it is never read
 };
 
 static const midi_transport_t s_transport = {

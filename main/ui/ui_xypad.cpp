@@ -61,6 +61,7 @@ static const midi_transport_ops_t s_xypad_ops = {
     .bytes_available = nullptr,
     .is_connected    = xypad_tx_connected,
     .transport_id    = MIDI_TRANSPORT_ID_NONE,   // Not a wire transport
+    .start_input     = nullptr,  // Nothing to start: it is never read
 };
 
 // One per pad: the registry keeps the pointer, ctx is the id

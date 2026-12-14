@@ -1036,19 +1036,11 @@ module UI
       "Tombola"
     end
 
-    # Mirrors MIDI::Device#_get_transport_mask, which is private there.
+    # Mirrors MIDI::Device#_get_transport_mask, which is private there: the
+    # transport's own bit (none is reserved), 0 for one that has none
     def self.transport_mask_for(device)
       transport = device.respond_to?(:transport) ? device.transport : device
-      if transport.respond_to?(:transport_id)
-        transport.transport_id
-      else
-        case transport.class.to_s
-        when "USB_MIDI"        then 0x01
-        when "SAM2695"         then 0x02
-        when "USB_MIDI_DEVICE" then 0x04
-        else                        0x03
-        end
-      end
+      transport.respond_to?(:transport_id) ? transport.transport_id : 0
     end
 
     # --- Balls ---
