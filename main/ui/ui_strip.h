@@ -32,18 +32,36 @@
 // own (no incremental erase against the previous frame).
 namespace ui_strip {
 
-// Rows of the full-width strip: UI_SCREEN_WIDTH x 64 x 2 bytes = 160KB on
-// Tab5, 128KB on CrowPanel, 40KB on CoreS3. Twice that no longer fits in the
-// P4's internal RAM (the Log screen's 300KB batch sprite already did not);
-// half of it doubles the number of bands, and with them the re-renders and
-// copies per frame.
-constexpr int LINES = 64;
-
+// Rows of the full-width strip: CONFIG_USB_MIDI_UI_STRIP_LINES (32 on Tab5
+// and CrowPanel: UI_SCREEN_WIDTH x 32 x 2 bytes = 80KB / 64KB; 64 on the
+// small screens: 40KB on CoreS3, 61KB on CoreP4X), or what the console's
+// "strip <rows>" saved in NVS. On the Tab5, 64 rows (160KB) left 20KB of
+// internal DMA RAM; 32 rows leave 91KB and draw 4-14% slower. Fewer rows leave internal RAM to the USB host and ESP-Hosted's BLE
+// buffers but mean more bands, and with them more re-renders, per frame;
+// "strip stats on" logs what that costs.
+//
 // Allocates the strip. Called once from UIManager::init(), which runs at the
 // very start of app_main, before USB / audio / PicoRuby fragment the heap.
-// Tries internal RAM at LINES rows, then fewer rows, and only then
-// PSRAM. Safe to call again (no-op).
+// Internal RAM at the rows asked for, then three quarters and half of them,
+// and only then PSRAM -- or PSRAM first when asked for
+// (CONFIG_USB_MIDI_UI_STRIP_PSRAM, "strip <rows> psram"). Safe to call
+// again (no-op).
 void init(void);
+
+// --- Drawing time ("strip stats on"; logged every few seconds) ------------
+
+// Around one UIManager::update(): the frame's whole time and the part of it
+// paint() / compose() took
+void frame_begin(void);
+void frame_end(void);
+struct FrameScope {
+    FrameScope() { frame_begin(); }
+    ~FrameScope() { frame_end(); }
+};
+
+// Around one paint() / compose() (0 = not measuring)
+int64_t stats_begin(void);
+void stats_end(int64_t start, int bands);
 
 // Rows of the given width that fit in the strip; 0 if there is no strip or
 // the width does not fit at all.
@@ -137,13 +155,17 @@ bool paint(int x, int y, int w, int h, uint16_t bg, F&& draw)
     int rows = rows_for(w);
     if (rows <= 0) return false;
 
+    int64_t t0 = stats_begin();
+    int bands = 0;
     for (int top = 0; top < h; top += rows) {
         int bandH = (h - top < rows) ? (h - top) : rows;
         LGFX_Sprite* s = shape(w, bandH);
         s->fillScreen(bg);
         draw(static_cast<LovyanGFX*>(s), x, y + top);
         push(s, x, y + top);
+        bands++;
     }
+    stats_end(t0, bands);
     return true;
 }
 
@@ -153,13 +175,17 @@ bool compose(int y, int h, F&& draw)
     int rows = rows_for(UI_SCREEN_WIDTH);
     if (rows <= 0 || composing()) return false;
 
+    int64_t t0 = stats_begin();
+    int bands = 0;
     for (int top = 0; top < h; top += rows) {
         int bandH = (h - top < rows) ? (h - top) : rows;
         begin_band(y + top, bandH);
         draw();
         end_band();
         push(shape(UI_SCREEN_WIDTH, bandH), 0, y + top);
+        bands++;
     }
+    stats_end(t0, bands);
     return true;
 }
 
@@ -182,5 +208,14 @@ void repaint_content(F&& draw)
 inline LovyanGFX& ui_gfx(void) { return ui_strip::gfx(); }
 
 #endif // __cplusplus
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+// The console's "strip" command (console_input.c): args after "strip"
+void ui_strip_command(const char* args);
+#ifdef __cplusplus
+}
+#endif
 
 #endif // UI_STRIP_H

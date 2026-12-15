@@ -539,6 +539,7 @@ static const midi_transport_ops_t s_scriptOps = {
     .bytes_available = nullptr,
     .is_connected    = script_tx_connected,
     .transport_id    = MIDI_TRANSPORT_ID_NONE,   // Not a wire transport
+    .start_input     = nullptr,  // Nothing to start: it is never read
 };
 
 static const midi_transport_t s_scriptTransport = {

@@ -28,6 +28,9 @@ extern "C" {
 #include "midi_transport.h"
 #include "ble_midi_device.h"
 #include "ble_midi_host.h"
+#include "usb_midi_host.h"
+#include "usb_midi_device.h"
+#include "uart_midi.h"
 }
 
 static const char* TAG = "UI_MANAGER";
@@ -165,10 +168,21 @@ static int ble_clock_bits(midi_tmask_t* out, int max)
     return n;
 }
 
-static float ble_external_bpm()
+// The USB-MIDI host's devices whose clock the Tempo screen's USB-H source
+// follows (every slot that has a transport bit; no bit is reserved)
+static int usb_host_clock_bits(midi_tmask_t* out, int max)
 {
-    midi_tmask_t bits[1 + BLE_MIDI_HOST_MAX_DEVICES];
-    int n = ble_clock_bits(bits, 1 + BLE_MIDI_HOST_MAX_DEVICES);
+    int n = 0;
+    for (int i = 0; i < USB_MIDI_HOST_MAX_DEVICES && n < max; i++) {
+        midi_tmask_t b = USB_MIDI_HOST_dev_bit(i);
+        if (b) out[n++] = b;
+    }
+    return n;
+}
+
+// The first of `bits` that has a tempo
+static float first_external_bpm(const midi_tmask_t* bits, int n)
+{
     for (int i = 0; i < n; i++) {
         float bpm = MIDI_Input_get_external_bpm_from(bits[i]);
         if (bpm > 0.0f) return bpm;
@@ -176,9 +190,22 @@ static float ble_external_bpm()
     return 0.0f;
 }
 
+static float ble_external_bpm()
+{
+    midi_tmask_t bits[1 + BLE_MIDI_HOST_MAX_DEVICES];
+    return first_external_bpm(bits, ble_clock_bits(bits, 1 + BLE_MIDI_HOST_MAX_DEVICES));
+}
+
+static float usb_host_external_bpm()
+{
+    midi_tmask_t bits[USB_MIDI_HOST_MAX_DEVICES];
+    return first_external_bpm(bits, usb_host_clock_bits(bits, USB_MIDI_HOST_MAX_DEVICES));
+}
+
 void UIManager::update()
 {
     if (!m_initialized) return;
+    ui_strip::FrameScope frame;   // "strip stats": this frame's drawing time
 
     // Update external BPM from C side (every 100ms)
     static uint32_t lastBpmUpdate = 0;
@@ -186,9 +213,9 @@ void UIManager::update()
     if (now - lastBpmUpdate > 100) {
         updateClockWatch();
 
-        float usbBpm = MIDI_Input_get_external_bpm_usb();
-        float samBpm = MIDI_Input_get_external_bpm_sam();
-        float devBpm = MIDI_Input_get_external_bpm_from(MIDI_TRANSPORT_USB_DEVICE);
+        float usbBpm = usb_host_external_bpm();
+        float samBpm = MIDI_Input_get_external_bpm_from(UART_MIDI_transport_bit());
+        float devBpm = MIDI_Input_get_external_bpm_from(USB_MIDI_DEVICE_transport_bit());
 
         // Track if any source just started receiving BPM
         bool usbStarted = (m_externalBpmBySource[MIDI_INTERFACE_USB] <= 0.0f && usbBpm > 0.0f);
@@ -796,13 +823,16 @@ void UIManager::updateClockWatch()
 {
     midi_tmask_t want = 0;
     if (m_currentIndex == UI_SCREEN_MAIN || m_syncMode) {
-#if CONFIG_USB_MIDI_HOST_ENABLED
-        want |= MIDI_TRANSPORT_USB;   // Read once a device is plugged in
-#endif
-        midi_tmask_t others[3 + BLE_MIDI_HOST_MAX_DEVICES] = { MIDI_TRANSPORT_SAM2695, MIDI_TRANSPORT_USB_DEVICE };
-        int n = 2 + ble_clock_bits(others + 2, 1 + BLE_MIDI_HOST_MAX_DEVICES);
+        // Every source the Tempo screen can follow that is there (each tells
+        // its own bit; none is reserved)
+        midi_tmask_t others[2 + USB_MIDI_HOST_MAX_DEVICES + 1 + BLE_MIDI_HOST_MAX_DEVICES] = {
+            UART_MIDI_transport_bit(), USB_MIDI_DEVICE_transport_bit() };
+        int n = 2;
+        n += usb_host_clock_bits(others + n, USB_MIDI_HOST_MAX_DEVICES);
+        n += ble_clock_bits(others + n, 1 + BLE_MIDI_HOST_MAX_DEVICES);
         for (int i = 0; i < n; i++) {
             midi_tmask_t bit = others[i];
+            if (bit == 0) continue;
             const midi_transport_t* t = MIDI_transport_get(bit);
             if (t && t->ops && t->ops->is_connected && t->ops->is_connected(t->ctx)) want |= bit;
         }

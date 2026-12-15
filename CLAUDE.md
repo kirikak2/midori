@@ -188,6 +188,7 @@ MIDI 系および midori 固有の mrbgem は、picoruby サブモジュール�
 | gem | 内容 |
 |-----|------|
 | `mrbgems/picoruby-midi` | MIDI プロトコル層（パーサ / スケジューラ / クロック） |
+| `mrbgems/picoruby-midi_transport` | トランスポート登録表・フラグ・イベント、パケット詰め、BLE-MIDI コーデック（C だけ。picoruby-midi とトランスポート gem が共有する。2026-12-14） |
 | `mrbgems/picoruby-midi-mml` | MML パーサ + プレイヤ |
 | `mrbgems/picoruby-usb_midi_host` | USB-MIDI Host トランスポート |
 | `mrbgems/picoruby-usb_midi_device` | USB-MIDI Device トランスポート（TinyUSB） |
@@ -454,7 +455,7 @@ M5Stack以外のボード（Freenove等）では、USB-MIDIを使用するため
   MIDI TX タスクと同様に **tud_task と同じ Core 1 に固定**する
 
 コマンド: `load <path>`（キュー経由で Ruby に渡す）/ `irb` / `stop` / `heap` /
-`restart` / `help`、2026-11-14 から `info` / `ls` / `rm` / `rescan`（「起動時のスクリプト」の節）。
+`restart` / `help`、2026-11-14 から `info` / `ls` / `rm` / `rescan`（「起動時のスクリプト」の節）、2026-12-14 から `strip`（UI のストリップ）。
 `load` の実ロードは PicoRuby VFS が必要なため Ruby 側で行う（C の `fopen` は不可）。
 `stop` と `irb` だけは C 側で完結させる（`supervisor_stop_script()` /
 `supervisor_request_irb()` を直接呼ぶ）。スクリプト
@@ -754,10 +755,18 @@ XYPad / Tombola / Main 上部 / Log は、画面ごとのスプライトでは�
 以前は Tab5 で計 3.2MB（XYPad 1280x620 = 1.5MB など）のスプライトを持っていたが、
 どれも内部 RAM に入らず PSRAM に落ちて描画が遅かった。
 
-- サイズは `UI_SCREEN_WIDTH × 64 行 × 16bpp`（Tab5 160KB / CrowPanel 128KB / CoreS3 40KB）。
+- サイズは `UI_SCREEN_WIDTH × 行数 × 16bpp`（Tab5 32 行 80KB / CrowPanel 32 行 64KB / CoreS3 64 行 40KB。下記）。
   `UIManager::init()` の先頭（= app_main の最初の `platform_init()` の中、ヒープが断片化する前）で
-  内部 RAM に確保する。入らなければ 48 → 32 行、最後に PSRAM。起動ログ `UI_STRIP` に
+  内部 RAM に確保する。入らなければ行数の 3/4 → 1/2、最後に PSRAM。起動ログ `UI_STRIP` に
   内部 RAM の空きと最大ブロック、確保結果が出る
+- 行数と置き場所は設定できる（2026-12-14）: menuconfig の `USB_MIDI_UI_STRIP_LINES` / `USB_MIDI_UI_STRIP_PSRAM`、
+  またはコンソールの `strip <rows> [internal|psram]`（NVS `ui_strip`、次の起動から。`strip default` で戻す、`strip` で現状と内部 RAM の空き）。
+  `strip stats on`（または `USB_MIDI_UI_STRIP_STATS`）で 5 秒ごとに UI タスクの 1 フレームの時間とストリップの描画時間・帯の数をログに出す。
+  **Tab5 / CrowPanel の既定は 32 行**（80 KB / 64 KB。2026-12-14）、ほかは 64 行。Tab5 で 64 行（160 KB）だと内部 DMA 領域の空きが
+  20 KB（最大ブロック 11 KB）しかなく、USB Host の 2 台目のパイプや ESP-Hosted（BLE）の SDIO バッファが NO_MEM になった。
+  32 行で空きは 91 KB、描画は Log +10%・Tombola +4%・XYPad +14%（帯の数より画素の量で時間が決まる）。32 行を PSRAM に置くと
+  空きは 171 KB だが Log が約 +25%
+  行数を変えても絵は変わらない（シミュレーターで 64 行と 16 行の画面が画素単位で一致）
 - `ui_strip::paint(x, y, w, h, bg, draw)` が矩形を帯に分け、帯ごとに `draw(g, ox, oy)` を呼んで
   転送する（Tab5 / CrowPanel は `ui_fb` の CPU 直接コピー、それ以外は `pushSprite`）。幅が狭い矩形ほど 1 帯の行数が
   増える（Tombola の 620px 幅は 132 行ずつ）
@@ -1240,13 +1249,31 @@ Tab5 / CrowPanel の内蔵スピーカーから [AMY](https://github.com/shorepi
 ### picoruby-midi のトランスポート登録表（2026-10-03）
 
 `MIDI_Note_trigger()` / ノートスケジューラ / スクリプト停止時のクリーンアップは、
-送信先を `MIDI_transport_send(mask, ...)` で登録表から引く。USB Host 0x01 / UART 0x02 /
-USB Device 0x04 は互換のため固定ビット（`ports/esp32/midi.c` のコンストラクタで登録）、
-新しいトランスポート gem は `MIDI_transport_register()` で 0x08 以降のビットを得て、
+送信先を `MIDI_transport_send(mask, ...)` で登録表から引く。どのトランスポートも
+`MIDI_transport_register()` / `_register_with()` で**空いている一番下のビット**を得て、
 それを Ruby の `transport_id` として返す。picoruby-midi 側の改修は不要。
 
+- **予約ビットは無い**（2026-12-14。それまで USB Host の 1 台目 0x01 / UART 0x02 / USB Device 0x04 は固定で、
+  picoruby-midi の midi.c が各ドライバのヘッダを include して代わりに登録していた）。USB Host のスロット 0 はホストの起動時、
+  USB Device は TinyUSB の初期化時、UART はドライバの初期化時に自分で登録する。ビットは起動ごとに変わり得るので、
+  **ビットを決め打ちしない**: C は各 gem の `USB_MIDI_HOST_dev_bit(slot)` / `USB_MIDI_DEVICE_transport_bit()` /
+  `UART_MIDI_transport_bit()` / `BLE_MIDI_*_transport_bit()`、Ruby は `transport_id` に聞く。保存は名前で（NVS のキー）。
+  `MIDI_TRANSPORT_USB` / `_SAM2695` / `_USB_DEVICE` / `_ALL` は消した。Tombola の `device:` なしの既定の送り先は
+  USB Host の 1 台目と UART のビットをその場で聞く。シミュレーターは `sim/port/sim_devices.c` が同じように登録する
+- 入力タスクは登録表のフラグだけで読み手を決める: `MIDI_TRANSPORT_F_PACKET_SOURCE`（パケット）/ `_BYTE_SOURCE`（UART の
+  バイト列。送信元ごとのパーサでパケットに直す）/ `_TRACK_CLOCK`（外部 BPM。送信元ごとのパーサ）。受信を始めさせる必要がある
+  トランスポート（UART の受信タスク）は ops の `start_input` を持ち、`MIDI_route_start_source()` が呼ぶ
+- **`MIDI::Input`（非推奨）は `MIDI.on` の上の薄い層**（2026-12-14）。C の USB / UART 専用キュー（`_pop_event_usb` / `_sam` など）は
+  消した。SysEx は来ない。ホストテスト `ruby host_test/filter_test.rb`
+
+- 登録表は 2026-12-14 から **picoruby-midi_transport**（`mrbgems/picoruby-midi_transport`）にある（トランスポート gem が
+  picoruby-midi なしでビルドできるように。docs/PICORUBY_MIDI_STANDARDIZATION.md）。登録時のフラグ（`MIDI_TRANSPORT_F_PACKET_SOURCE` /
+  `_TRACK_CLOCK`）と、トランスポートが知らせるイベント（`MIDI_transport_notify(bit, MIDI_TRANSPORT_EV_CONNECTED / _DISCONNECTED /
+  _DATA_READY)`）を持ち、picoruby-midi の ESP32 port の `transport_listener` が聞いて入力タスクを動かす。
+  トランスポート gem は `MIDI_Input_*` を直接呼ばずにこちらを使う。ホストテスト `make -C mrbgems/picoruby-midi_transport/host_test`
+
 - 登録表は **16 ビット**（2026-11-01、それまで 8）。マスクの型は `midi_tmask_t`（`midi_transport.h`、`uint16_t`）で、
-  全部は `MIDI_TMASK_ALL`（midi.h の `MIDI_TRANSPORT_ALL` = 0x03 はレガシーの別物）。**ビットやマスクを `uint8_t` で
+  全部は `MIDI_TMASK_ALL`。**ビットやマスクを `uint8_t` で
   受けない**（0x100 以降の機器が黙って落ちる）。`MIDI_ROUTE_DST_RUBY` は登録表のすぐ上の 0x10000 なので、
   filter の宛先は `uint32_t`。ルート表は 32 件
 - Ruby で (送信元, 宛先) をキーにするときは `MIDI._pair_key(src, dst)`（送信元はビット位置で数える。
@@ -1266,8 +1293,8 @@ USB Device 0x04 は互換のため固定ビット（`ports/esp32/midi.c` のコ�
   （クロックだけ）は何も送らない。宛先が仮想ポート（Script）なら Ruby のリスナーへ入力として届ける。
   画面のパッチ解除・`MIDI.unroute`・チャンネルの選び直し（外して張り直す）のどれでも効く
 
-- 入力タスクは「`MIDI::Input` が読んでいる」か「ルートがある」間動き、Ruby 用キューへの積み込みは
-  前者のときだけ（`MIDI_Input_set_queueing()`）
+- 入力タスクは読むもの（ルート・filter・watch のある、接続中の入力元）がある間だけ動き、無くなると自分で終わる。
+  入力元が `CONNECTED` を知らせると、望まれていれば（`MIDI_Input_was_started()`）また動き出す
 - 入力タスクの優先度は 4（Core 1、Ruby VM の 3 より上）。ルーティングを VM に止めさせないため。
   ループの待ちは**最低 1 tick**（`CONFIG_FREERTOS_HZ=100` では `pdMS_TO_TICKS(5)` が 0 になり
   `vTaskDelay(0)` は待たない）。0 tick のまま優先度を上げると Core 1 の VM が止まり、
@@ -1391,16 +1418,16 @@ MIDI.bpm_loop(120, sync_from: kb) { |c| ... }
   CrowPanel の C6 は未対応。docs/BLE_MIDI.md §10.1
 - **MIDI は Ruby を通さない**: NimBLE のコールバックで BLE-MIDI を復号して USB-MIDI パケットのリングへ、送信は
   gem のタスクが 1 ms まとめて notify / write。どちらも picoruby-midi の登録表の動的ビット + パケットソース
-  （`MIDI.route` / filter / クリーンアップがそのまま効く）。コーデックは picoruby-midi の `ble_midi_codec.c`
-  （ホストテスト `make -C mrbgems/picoruby-midi/host_test`）
+  （`MIDI.route` / filter / クリーンアップがそのまま効く）。コーデックは picoruby-midi_transport の `ble_midi_codec.c`
+  （ホストテスト `make -C mrbgems/picoruby-midi_transport/host_test`。2026-12-14 まで picoruby-midi）
 - NimBLE は picoruby-ble の ESP32 ポートの `nimble_owner` を**共有オーナー**にして使う（`picoruby_nimble_acquire` /
   `release`、クライアントごとの `setup` / `configure` / `on_sync` / `on_reset`）。Ruby の `BLE` クラスも共有のクライアントで
   **優先度が上**（段階 4。それまでは排他）。1 つずつしか動かない広告（`PROC_ADV`）とスキャン / 接続の開始（`PROC_CENTRAL`）は
   `picoruby_nimble_claim` / `unclaim` で取り合い、BLE クラスが使う間は BLE-MIDI の広告・スキャン・再接続が待つ。
   サービスのある `BLE.new` はホストを立ち上げ直す（BLE-MIDI の接続が一度切れる）。プロファイルの 0x1800 / 0x1801 は
   BLE-MIDI Device が NimBLE の GAP / GATT を登録しているときは外す。docs/BLE_MIDI.md §3.2
-- **受信は送り手のタイムスタンプの間隔で流す**（`ble_midi_sync_release()` + picoruby-midi の `midi_timed_ring`。
-  時刻に esp_timer で `MIDI_Input_kick()` して入力タスクを起こす）。遅延は既定で接続間隔 + 4 ms、
+- **受信は送り手のタイムスタンプの間隔で流す**（`ble_midi_sync_release()` + picoruby-midi_transport の `midi_timed_ring`。
+  時刻に esp_timer でリングが BLE gem の関数を呼び、`MIDI_TRANSPORT_EV_DATA_READY` で入力タスクを起こす）。遅延は既定で接続間隔 + 4 ms、
   `BLE_MIDI_DEVICE.rx_latency =` / `BLE_MIDI_HOST.rx_latency =`（ms、`:auto`、0 = 補正なし）。docs/BLE_MIDI.md §8.1
 - 両 gem の `ports/esp32` はいつでもコンパイルされ、`BLE_MIDI_*_ENABLED` が無ければスタブ。picoruby-ble は
   `USE_BLE` のときだけ libmruby に入る。BLE の有無が変わると CMake が gem セットのスタンプで rake を走らせる
@@ -1510,14 +1537,20 @@ usb を上書きし、`src/hcd_dwc.c` の IDF 5.x 分岐でポートリセット
 （既定 y）。外すとハブ越しの FS 機器は再び `TT is not supported` で弾かれる。ハブは `CONFIG_USB_HOST_HUBS_SUPPORTED` /
 `CONFIG_USB_HOST_HUB_MULTI_LEVEL`（各ボードの `sdkconfig.defaults.*`）。Tab5 の実機でハブ越しの J-6 を確認（2026-11-04）
 
+**DMA 用メモリは PSRAM**（2026-12-14）: P4 のボード（Tab5 / CrowPanel / CoreP4X）は `CONFIG_USB_HOST_DWC_DMA_CAP_MEMORY_IN_PSRAM=y`。
+パイプの記述子リスト（512 バイト境界）と転送バッファを内部 RAM の DMA 領域から取っていた間は、Tab5 で BLE（ESP-Hosted）が入ってから
+ハブ越しの 2 台目が `HCD Pipe alloc error: ESP_ERR_NO_MEM` / `EP allocation error` でつながらなかった。クレームが NO_MEM で失敗したときは
+`Internal DMA RAM: ... free, largest block ...` をログに出す。ESP-Hosted の SDIO バッファ（約 1.6 KB × 待ち行列）も内部 RAM の DMA 領域から
+取るので、内部 RAM の余裕は引き続き要る（docs/PICORUBY_MIDI_STANDARDIZATION.md）
+
 **複数台**（2026-11-04、Tab5 の実機でハブ越しの 2 台が製品名の別デバイスとして出ること、J-6 からの受信を確認）: ハブ越しの MIDI 機器は最大 `USB_MIDI_HOST_MAX_DEVICES`（4）台で、
 機器ごとに別デバイス（MIDI Devices の別の行・列、別のルート）。
-- picoruby-usb_midi_host: 機器ごとに**スロット**（RX リング・TX キュー・情報）。スロット 0 は従来のビット 0x01（スロットなしの
-  `USB_MIDI_HOST_*` / `USB_MIDI_HOST.instance` / `MIDIDevices.usb_midi_host` / `MIDI::Input` / Tempo の USB-H）、スロット 1〜 は最初に使うときに
-  登録表の動的ビットを取る（`USB_MIDI_HOST_dev_*`）。同じ VID / PID の機器は前のスロットに戻る（`USB_MIDI_HOST_pick_slot`）。
+- picoruby-usb_midi_host: 機器ごとに**スロット**（RX リング・TX キュー・情報）。スロット 0 は従来の 1 台目（スロットなしの
+  `USB_MIDI_HOST_*` / `USB_MIDI_HOST.instance` / `MIDIDevices.usb_midi_host`）で、ホストの起動時にビットを取る。スロット 1〜 は最初に使うときに
+  取る（`USB_MIDI_HOST_dev_*`。どのスロットも予約ビットではない。2026-12-14 まではスロット 0 だけ固定の 0x01）。同じ VID / PID の機器は前のスロットに戻る（`USB_MIDI_HOST_pick_slot`）。
   ドライバは列挙中・使用中の機器ごとにエントリを持ち、`NEW_DEV` は保留キュー、`DEV_GONE` は `dev_hdl` で照合、MIDI でない機器は閉じる
-- picoruby-midi: スロット 1〜 は `MIDI_Input_add_packet_source()` で入力タスクが読む（USB Device と同じく、ルート・filter・watch がある間だけ）。
-  外部クロックの BPM（`parser_for`）はスロット 0 だけ
+- picoruby-midi: どのスロットも `PACKET_SOURCE | TRACK_CLOCK` で登録し、入力タスクが読む（ルート・filter・watch がある間だけ）。
+  外部クロックの BPM もスロットごと（Tempo の USB-H は接続中のスロットのうち最初に BPM の出たもの）
 - MIDI Devices: UI タスク（`ui_mididev_tick` → `sync_usb_host`）が接続中のスロットを組み込みとして載せる。キーは `u<VID><PID>`
   （同じ機器が 2 台なら後ろにスロット番号）、名前は製品名。保存済みパッチは機器ごと。旧 `usb_host` のパッチは最初につないだ機器に移す。
   `main_task_base.rb` は `:usb_host` を `register_builtin` しない。`ui_mididev_save` は今つながっていない機器のパッチも残す

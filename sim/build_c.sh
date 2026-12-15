@@ -9,7 +9,7 @@ OUT=sim/out/$BOARD
 GFX=managed_components/m5stack__m5gfx/src
 mkdir -p "$OUT/obj"
 INC=(-Isim/shim/board/$BOARD -Isim/shim -Isim/port -I$GFX -Imain/ui -Imain/platform
-     -Imrbgems/picoruby-midi/include -Imrbgems/picoruby-ui/include -Imrbgems/picoruby-usb_midi_host/include
+     -Imrbgems/picoruby-midi/include -Imrbgems/picoruby-midi_transport/include -Imrbgems/picoruby-ui/include -Imrbgems/picoruby-usb_midi_host/include
      -Imrbgems/picoruby-usb_midi_device/include -Imrbgems/picoruby-ble_midi_device/include
      -Imrbgems/picoruby-ble_midi_host/include -Imrbgems/picoruby-uart_midi/include
      -Imrbgems/picoruby-amy/include -Icomponents/midori-runtime
@@ -33,7 +33,7 @@ SRCS=(
   $GFX/lgfx/v1/LGFXBase.cpp $GFX/lgfx/v1/lgfx_v1.cpp $GFX/lgfx/v1/lgfx_fonts.cpp
   $GFX/lgfx/v1/lgfx_v1_panel.cpp $GFX/lgfx/utility/*.c
   main/ui/*.cpp main/ui/*.c
-  mrbgems/picoruby-midi/ports/esp32/midi.c mrbgems/picoruby-midi/ports/esp32/midi_timed_ring.c
+  mrbgems/picoruby-midi/ports/esp32/midi.c mrbgems/picoruby-midi_transport/ports/esp32/midi_timed_ring.c
   mrbgems/picoruby-ui/ports/esp32/ui.c
   sim/port/*.c sim/port/*.cpp
   mrbgems/picoruby-amy/ports/esp32/amy_port.c

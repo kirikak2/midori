@@ -47,6 +47,9 @@ midori_gems = File.expand_path('../../../mrbgems', __dir__)
 conf.gem "#{midori_gems}/picoruby-filesystem-fat"
 
 # MIDI — midori-specific gems, live outside the picoruby submodule.
+# The transport registry the MIDI gems share (picoruby-midi and the
+# transport gems depend on it)
+conf.gem "#{midori_gems}/picoruby-midi_transport"
 conf.gem "#{midori_gems}/picoruby-usb_midi_host"
 conf.gem "#{midori_gems}/picoruby-usb_midi_device"
 conf.gem "#{midori_gems}/picoruby-uart_midi"
