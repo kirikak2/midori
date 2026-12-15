@@ -686,7 +686,7 @@ picoruby-midi に入れた（`include/midi_route.h` / `src/midi_route.c` / `mrbl
   ルートは送信先をまとめる。転送は登録表の `MIDI_transport_send()` で、同じ送信先に二重には送らない。
   受信元自身へは送らない
 - **受信元**は入力タスクが読むトランスポートだけ：USB-MIDI Host（受信パケットをそのまま転送。
-  SysEx も含む）と UART（パーサを通したイベントを USB-MIDI パケットに戻して転送。SysEx は対象外）。
+  SysEx も含む）と UART（バイト列を USB-MIDI パケットに直して転送。2026-12-16 から SysEx・クロックも）。
   2026-10-18 から USB-MIDI Device（PC からの受信。デバイスから張られたルートがある間だけ読む）も加えた
 - **入力タスク**は「Ruby の `MIDI::Input` が読んでいる」か「ルートがある」間動く。Ruby 用キューへの
   積み込みは `MIDI::Input` が動いているときだけ（バインディングの `_start_task` / `_stop_task` が
@@ -746,6 +746,8 @@ Notes Off）は、登録 API 経由で AMY にも届くようにする。加え�
 - オペレータの周波数は `ratio`（ALGO osc の周波数に対する比）か固定 `freq`
 - オペレータの音量は自前の `amp` 係数とエンベロープ（`bp0`、DX7 型 EG あり）
 - `.syx`（DX7 SysEx）は AMY の Python 側 `fm.py` で AMY パッチに変換できる。
+- AMY 宛ての SysEx は、AMY の製造者 ID（`F0 00 03 45` + ワイヤメッセージの文字列 + `F7`）ならそのワイヤメッセージとして
+  エンジンへ（2026-12-16、AMY 自身の MIDI 入力と同じ）。それ以外の SysEx（DX7 のボイスデータなど）は無視する
   変換済みワイヤメッセージを SD に置いて読む運用が現実的（ESP32 上で `.syx` を
   直接解析するのは後回し）
 

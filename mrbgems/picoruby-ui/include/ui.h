@@ -60,7 +60,7 @@ typedef struct {
     uint16_t mididev_to;   /* ...transport bit (patches) */
     int8_t  mididev_channel; /* ...patches: 0..15, -1 all, -2 the clock alone,
                                 -3 several (mididev_sel) */
-    uint32_t mididev_sel;  /* ...patches: channel bits 0..15, 0x10000 the clock */
+    uint32_t mididev_sel;  /* ...patches: channel bits 0..15, 0x10000 the clock, 0x40000 SysEx */
     uint8_t seq_kind;      /* For Sequencer events: 0 step / 1 pattern / 2 edit */
     int8_t  seq_pattern;   /* ...step: the playing one; pattern: the new one; edit: the one edited */
     int8_t  seq_from;      /* ...pattern: the one before (else -1) */

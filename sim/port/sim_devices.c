@@ -22,6 +22,7 @@
 #include "ble_midi_host.h"
 #include "esp_timer.h"
 #include "midi_transport.h"   // picoruby-midi_transport: each transport registers itself
+#include "midi_packet.h"      // picoruby-midi_transport: bytes -> packets (UART_MIDI_send_raw)
 
 enum { ROLE_USB_HOST = 0, ROLE_USB_DEVICE = 1, ROLE_SAM2695 = 2, ROLE_COUNT };
 
@@ -211,6 +212,17 @@ int UART_MIDI_send_packet(uint8_t cable, uint8_t cin, uint8_t b1, uint8_t b2, ui
 {
   (void)cable;
   return send(ROLE_SAM2695, cin, b1, b2, b3);
+}
+// Raw bytes (picoruby-midibase's putevent): back into packets for the page
+int UART_MIDI_send_raw(const uint8_t* data, size_t len)
+{
+  static midi_packet_parser_t parser;   // zeroed: no running status
+  for (size_t i = 0; i < len; i++) {
+    uint8_t pkts[2][4];
+    int n = midi_packet_parse_byte(&parser, data[i], pkts);
+    for (int j = 0; j < n; j++) send(ROLE_SAM2695, pkts[j][0], pkts[j][1], pkts[j][2], pkts[j][3]);
+  }
+  return (int)len;
 }
 int UART_MIDI_bytes_available(void) { return 0; }
 int UART_MIDI_read_bytes(uint8_t* out, size_t max_len) { (void)out; (void)max_len; return 0; }
