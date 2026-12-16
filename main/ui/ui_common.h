@@ -1067,8 +1067,8 @@ void         ui_mididev_script_init(void);
 midi_tmask_t ui_mididev_script_bit(void);   // 0 if there is none
 
 // What a patch passes is a route selection (midi_route.h): MIDI_ROUTE_SEL_ALL
-// for everything, else any of channels 0..15 (bits 0..15) and the clock
-// (MIDI_ROUTE_SEL_CLOCK). 0: no patch.
+// for everything, else any of channels 0..15 (bits 0..15), the clock
+// (MIDI_ROUTE_SEL_CLOCK) and SysEx (MIDI_ROUTE_SEL_SYSEX). 0: no patch.
 
 // Patches from the screen (UI task), saved when both are built-ins.
 // set_patch replaces the route between two entries (sel 0 removes it);

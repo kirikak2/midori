@@ -42,8 +42,8 @@ extern "C" void initialize_nvs(void);   // midori-runtime (picoruby-esp32.c)
 
 static constexpr const char* NVS_NAMESPACE = "midi_devs";
 static constexpr int SAVED_MAX = 32;
-// One saved patch as text: "from>to:0+9+clock" at its longest
-static constexpr int ITEM_LEN = 2 * UI_MIDIDEV_KEY_LEN + 48;
+// One saved patch as text: "from>to:0+1+...+15+clock+sysex" at its longest
+static constexpr int ITEM_LEN = 2 * UI_MIDIDEV_KEY_LEN + 56;
 static constexpr int PATCHES_LEN = SAVED_MAX * ITEM_LEN;
 static constexpr uint32_t TICK_MS = 250;
 static constexpr const char* SCRIPT_KEY = "script";
@@ -138,11 +138,11 @@ static int find_bit_locked(midi_tmask_t bit)
 }
 
 // --- NVS -----------------------------------------------------------------------
-// "patches": "from>to[:sel],..." by key, sel being channels 0..15 and / or
-// "clock" joined by '+' (none: everything). "in" / "out" were the program's
+// "patches": "from>to[:sel],..." by key, sel being channels 0..15, "clock"
+// and / or "sysex" joined by '+' (none: everything). "in" / "out" were the program's
 // IN / OUT before the Script device: read once as patches to / from it.
 
-// "0+9+clock" -> its MIDI_ROUTE_SEL_* bits; everything when nothing valid
+// "0+9+clock+sysex" -> its MIDI_ROUTE_SEL_* bits; everything when nothing valid
 static uint32_t parse_selection(char* text)
 {
     uint32_t sel = 0;
@@ -150,6 +150,8 @@ static uint32_t parse_selection(char* text)
     for (char* tok = strtok_r(text, "+", &save); tok; tok = strtok_r(nullptr, "+", &save)) {
         if (strcmp(tok, "clock") == 0) {
             sel |= MIDI_ROUTE_SEL_CLOCK;
+        } else if (strcmp(tok, "sysex") == 0) {
+            sel |= MIDI_ROUTE_SEL_SYSEX;
         } else if (tok[0] >= '0' && tok[0] <= '9') {
             int ch = atoi(tok);
             if (ch >= 0 && ch <= 15) sel |= 1u << ch;
@@ -162,11 +164,12 @@ static void format_selection(uint32_t sel, char* buf, size_t len)
 {
     size_t pos = 0;
     buf[0] = '\0';
-    for (int ch = 0; ch <= 16; ch++) {
-        uint32_t bit = (ch < 16) ? (1u << ch) : MIDI_ROUTE_SEL_CLOCK;
+    for (int ch = 0; ch <= 17; ch++) {
+        uint32_t bit = (ch < 16) ? (1u << ch) : (ch == 16) ? MIDI_ROUTE_SEL_CLOCK : MIDI_ROUTE_SEL_SYSEX;
         if (!(sel & bit)) continue;
-        int n = (ch < 16) ? snprintf(buf + pos, len - pos, "%s%d", pos ? "+" : "", ch)
-                          : snprintf(buf + pos, len - pos, "%sclock", pos ? "+" : "");
+        int n = (ch < 16)  ? snprintf(buf + pos, len - pos, "%s%d", pos ? "+" : "", ch)
+              : (ch == 16) ? snprintf(buf + pos, len - pos, "%sclock", pos ? "+" : "")
+                           : snprintf(buf + pos, len - pos, "%ssysex", pos ? "+" : "");
         if (n < 0 || pos + (size_t)n >= len) break;
         pos += (size_t)n;
     }
@@ -331,7 +334,7 @@ static void write_saved(const SavedSnapshot& snap)
 
 static void save_now()
 {
-    SavedSnapshot* snap = new SavedSnapshot;   // ~1.2KB, kept off the UI task's stack
+    SavedSnapshot* snap = new SavedSnapshot;   // ~2.5KB, kept off the UI task's stack
     portENTER_CRITICAL(&s_mux);
     snapshot_locked(*snap);
     portEXIT_CRITICAL(&s_mux);

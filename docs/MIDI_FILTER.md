@@ -73,8 +73,8 @@ MIDI.filter_stats             # => { overflows: キューに入らなかった�
 
 | 引数 | 既定 | 意味 |
 |------|------|------|
-| `types:` | 全チャンネルメッセージ（`:note_on` `:note_off` `:control_change` `:program_change` `:pitch_bend` `:poly_aftertouch` `:channel_pressure`） | Ruby に回す種類。Symbol か配列。システムリアルタイム（`:clock` `:start` `:continue` `:stop` `:active_sensing` `:system_reset`）は明示したときだけ。`:sysex` は不可 |
-| `channel:` | nil（全チャンネル） | 0..15 で絞る |
+| `types:` | 全チャンネルメッセージ（`:note_on` `:note_off` `:control_change` `:program_change` `:pitch_bend` `:poly_aftertouch` `:channel_pressure`） | Ruby に回す種類。Symbol か配列。システムリアルタイム（`:clock` `:start` `:continue` `:stop` `:active_sensing` `:system_reset`）と `:sysex` は明示したときだけ |
+| `channel:` | nil（全チャンネル） | 0..15 で絞る（チャンネルメッセージだけ。クロックや SysEx は絞られない） |
 | `overflow:` | `:bypass` | キューが溢れたときの動作（後述） |
 
 `:note_off` を指定すると、ベロシティ 0 の note on（CIN 9）も Ruby に回る（Ruby では `:note_off` として届く）。
@@ -99,15 +99,19 @@ MIDI.filter_stats             # => { overflows: キューに入らなかった�
 
 | メソッド | 内容 |
 |----------|------|
-| `type` | `:note_on` / `:note_off` / `:control_change` / … / `:clock` などのリアルタイム / それ以外のシステムメッセージは `:system` |
+| `type` | `:note_on` / `:note_off` / `:control_change` / … / `:clock` などのリアルタイム / `:sysex` / それ以外のシステムメッセージは `:system` |
 | `channel` | 0..15 |
 | `note` / `velocity` | ノート系（`data1` / `data2`） |
 | `cc` / `program` | `data1` の別名 |
 | `value` | velocity / pressure / CC の値 / program。pitch bend は -8192..8191 |
-| `raw` | `[cin, b1, b2, b3]`。データバイトは 0..127 に丸める（移調で範囲を出ても壊れたバイトは送らない） |
+| `raw` | `[cin, b1, b2, b3]`。データバイトは 0..127 に丸める（移調で範囲を出ても壊れたバイトは送らない）。SysEx は nil |
+| `data` | SysEx のバイト列（`F0` から `F7` まで、Integer の Array）。書き換えるとそれが送られる。SysEx 以外は nil |
+| `sysex?` | SysEx か |
+| `sysex_bytes` | 送るときのバイト列（先頭 `F0`・末尾 `F7` を補い、間のバイトは 0..127 に丸める） |
+| `MIDI::Message.sysex(bytes)` | SysEx を作る（`F0` / `F7` が無ければ付ける）。filter から返せば送られる |
 | `source` | 受信元のキー Symbol（`:usb_host` / `:uart` / `:usb_dev`、UI::MIDIDevices で登録したもの） |
 | `device` | 受信元の `MIDI::Device`（UI::MIDIDevices に登録済みなら。無ければ nil） |
-| `with(type:, channel:, note:, velocity:, cc:, value:, program:)` | 一部を変えたコピー（mruby/c でも動くように `**` ではなく明示的なキーワード） |
+| `with(type:, channel:, note:, velocity:, cc:, value:, program:, data:)` | 一部を変えたコピー（mruby/c でも動くように `**` ではなく明示的なキーワード。SysEx のバイト列も複製する） |
 
 書き換え可能。宛先ごと・呼び出しごとに新しいオブジェクトを作る（保持されても書き換わらないように）。
 
@@ -117,6 +121,7 @@ MIDI.filter_stats             # => { overflows: キューに入らなかった�
 MIDI.on(kb, :note_on) { |m| puts m.note }     # 戻り値は無視
 MIDI.on(kb) { |m| ... }                       # :any = 全チャンネルメッセージ
 MIDI.on(kb, :clock) { |m| ... }               # リアルタイムは明示したときだけ
+MIDI.on(kb, :sysex) { |m| p m.data }          # SysEx も明示したときだけ。1 メッセージ丸ごと（F0..F7）
 MIDI.on(kb, :control_change, channel: 0) { |m| ... }
 MIDI.off(kb, :note_on)                        # その種類の listener / MIDI.off(kb) で全部 / MIDI.off(kb, nil, handler)
 MIDI.external_bpm(kb)                         # 外部クロックの BPM（USB Host / UART / USB Device）
@@ -140,7 +145,7 @@ MIDI.bpm_loop(120, sync_from: kb) { |c| ... } # input: / sync: の代わり（MI
 
 - `MIDI::Input` は互換のため残し、`MIDI::Input.new` の初回に
   `[MIDI] MIDI::Input is deprecated; use MIDI.on(device, :note_on) { |m| ... }` を 1 回出す
-- `MIDI::Input` は従来の 2 本のキューを読み続ける（filter のキューとは別なので食い合わない）
+- `MIDI::Input` は `MIDI.on` の上の薄い層（2026-12-14）。SysEx は `:sysex` のイベント（`data:` にバイト列）で届く（2026-12-16）
 - **未対応（TODO）**: 既存の examples（`midi_monitor.rb` `dual_device.rb` `layout.rb` `amy_*.rb` など 8 本）の
   `MIDI.on` への書き換え。実機で動作を見ながら移したいので残してある。全部移したら 2 本のキューと
   `MIDI_Input_set_queueing()` ごと撤去を検討する
@@ -156,11 +161,13 @@ MIDI.bpm_loop(120, sync_from: kb) { |c| ... } # input: / sync: の代わり（MI
         MIDI_transport_send(dst_mask & ~divert, ...)          ← 従来の経路
         divert があれば sink（キュー）へ {dst = divert, src, cin, b1..b3} を push（待たない）
           入らなければ overflow: :bypass の宛先へはそのまま送る
+        SysEx のパケット（CIN 4..7）は送信元ごとに集め、F7 で 1 件 {sysex = ヒープのバッファ} を push
                                             │
  Ruby VM: MIDI.run_filters ←────────────────┘  （MIDI_Filter_pop）
    └ 宛先ビットごとに (src, dst) の filter を順に実行 → 戻り値を MIDI._transport_send(dst)
       dst が MIDI_ROUTE_DST_RUBY なら MIDI.on のハンドラを呼ぶだけ
       その (src, dst) の filter が積まれた後に外れていたら、元のまま送る
+      SysEx は 7 番目の要素（バイト列の Array）で届き、MIDI._transport_send_sysex で送る
 ```
 
 - filter は**ルート表とは別の表**（`MIDI_FILTER_MAX` = 16 件、1 件 = 送信元 1 ビット × 宛先 1 ビット）。
@@ -171,6 +178,33 @@ MIDI.bpm_loop(120, sync_from: kb) { |c| ... } # input: / sync: の代わり（MI
 - `UI::Keys` は自分で送る送信元なので、`MIDI_route_dispatch()` を呼ぶよう変えた（note on と note off の両方）
 - 入力タスクが USB Device を読む条件 `MIDI_route_from()` は filter（listener 含む）も数える。
   `MIDI_route_active()` も同様
+- filter の `channel` はチャンネルメッセージだけを絞る（2026-12-16 まで C ではシステムメッセージも
+  外していたので、`channel: 0, types: [:clock]` の filter はクロックを受け取れなかった。Ruby 側は以前から通していた）
+
+### SysEx（2026-12-16）
+
+- **ルート**: 全チャンネルのルート（`MIDI_ROUTE_SEL_ALL`）に加えて、選択に `MIDI_ROUTE_SEL_SYSEX`（`1 << 18`）を足した。
+  Ruby は `channel: :sysex` / `channel: [0, :sysex]`、MIDI Devices の長押しメニューは `SysEx`（セルの表示は `sx`、
+  NVS は `sysex`）。パケットは来たまま 1 つずつ転送する（長さの制限なし）
+- **UART（DIN）からの入力**: バイト列をパケットに直すのを picoruby-midi_transport の `midi_packet_parse_byte()` にした。
+  それまでの「解析してイベント → パケットに戻す」では SysEx・クロック（F8）・System Common（ソングポジションなど）が
+  転送されていなかった。SysEx は 3 バイト届くごとに 1 パケットで流す
+- **filter / listener**: type の `:sysex` は C では CIN 4 のビット（`MIDI_FILTER_TYPE_SYSEX`）で、SysEx のパケット全部
+  （CIN 4 / 6 / 7 と F7 で終わる CIN 5）を表す。`midi_route.c` が送信元ごとに集め（ヒープ、64 バイトから倍々）、
+  F7 が来たら丸ごと 1 件のイベントにする（`midi_filter_event_t.sysex` / `sysex_len`）。どの宛先がキューから受け取るかは
+  F0 の時点で決め、そのメッセージの間は変えない（途中で filter が付け外しされても半端に分かれない）
+- バッファはキューが持ち、取り出した側が `MIDI_route_sysex_free()` で返す（`MIDI_Filter_flush()` も返す）。
+  ESP32 は PSRAM を優先して確保する（`MIDI_route_set_sysex_alloc()`）
+- **溢れ**: `MIDI_ROUTE_SYSEX_MAX`（8192 バイト）より長いもの、`MIDI_ROUTE_SYSEX_PENDING`（4 件）がキューで待っている
+  ときに来たもの、キューが一杯のときに終わったものは overflow として数える。`overflow: :bypass` の宛先にはそのまま送る
+  （長すぎた場合は、それまで集めた分を先に送り、残りは来たまま送る）。`:drop` の宛先と listener には届かない
+- F0 の後に F7 が来ないまま次の F0 が来たら、集めていた分は捨てる
+- 宛先が仮想ポート（Script）なら、`MIDI.on(port, :sysex)` が聞いているときだけ Ruby へ（`MIDI_route_set_virtual_listen` の CIN 4 のビット）
+- **宛先の AMY**: `AMY_GEM_send_packet()` が SysEx を集め、AMY の製造者 ID（`F0 00 03 45 <ワイヤメッセージの文字列> F7`）なら
+  `AMY_GEM_send_message()` へ（AMY 自身の MIDI 入力と同じ。AMYboard 用の `zB` / `zI` は無視）。それ以外の SysEx は無視
+- 宛先の USB Host / USB Device / BLE-MIDI / Web MIDI（シミュレーター）はもともとパケットのまま運べる
+- 1 つの宛先に複数の送信元から同時に送ると、SysEx の途中に別のメッセージが挟まり得る（DIN の受け手では SysEx が壊れる）。
+  ルートは送信元ごとに独立して転送するため
 
 ### 仮想ポート（Script、2026-11-01）
 
@@ -261,6 +295,5 @@ listener（`MIDI.on`）はどちらでも捨てられる。
 
   note on の変換結果を (チャンネル, ノート) ごとに覚え、note off をそれに対する note off に置き換える
 - filter を通る宛先は、直接転送される宛先より遅れて届く。同じ音を 2 つの音源で重ねると厳密には揃わない
-- **SysEx は filter の対象外**（常に直接転送）。`types: :sysex` には C 側で SysEx を組み立ててから
-  積む必要がある（入力タスクの既存の組み立て処理を使い回す）
+- SysEx は 1 メッセージ丸ごとで filter を通るので、届くのは F7 を受け取ってから（直接転送される宛先より遅れる）
 - UI::MIDIDevices の画面では filter 付きのパッチの右上に `f` を出す。filter は NVS に保存しない

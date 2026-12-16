@@ -83,8 +83,8 @@ static constexpr int SCROLLBAR = MARGIN / 2;   // In the right / bottom margin
 
 static const char* const VIEW_NAMES[] = { "All", "Patched", "Unpatched" };
 
-// Channel picker: "All", "Clock", 1..16, "Off", "Done" on a 7 x 3 grid (one
-// slot spare). All and Off pick and close; Clock and the channels toggle, any
+// Channel picker: "All", "Clock", 1..16, "Off", "SysEx", "Done" on a 7 x 3
+// grid. All and Off pick and close; Clock, SysEx and the channels toggle, any
 // number of them, until Done (or a tap outside).
 static constexpr int PICK_COLS = 7;
 static constexpr int PICK_ROWS = 3;
@@ -93,6 +93,7 @@ static constexpr int PICK_CLOCK = -2;
 static constexpr int PICK_OFF = -3;
 static constexpr int PICK_NONE = -4;      // An empty slot
 static constexpr int PICK_DONE = -5;
+static constexpr int PICK_SYSEX = -6;
 static constexpr int PICK_SLOTS = PICK_COLS * PICK_ROWS;
 
 // The picker's header row: the patch's name, then the Channel / Filters tabs
@@ -129,7 +130,7 @@ static void print_fit(const char* text, int maxChars)
 }
 
 // A patch's channels as "1-4,10" (1-based, runs of three or more as ranges),
-// then "clk" for the clock
+// then "clk" for the clock and "sx" for SysEx
 static void selection_label(uint32_t sel, char* buf, int len)
 {
     int pos = 0;
@@ -156,6 +157,7 @@ static void selection_label(uint32_t sel, char* buf, int len)
         ch = end;
     }
     if (sel & MIDI_ROUTE_SEL_CLOCK) put("clk");
+    if (sel & MIDI_ROUTE_SEL_SYSEX) put("sx");
 }
 
 ScreenMidiDevices::ScreenMidiDevices()
@@ -600,7 +602,8 @@ void ScreenMidiDevices::drawCell(int row, int col)
     } else {
         gfx.drawCircle(cx, cy, r, UI_COLOR_GRAY);   // Patched, but an end is down
     }
-    // The channels (1..16) and "clk" for the clock, unless it passes all
+    // The channels (1..16), "clk" for the clock and "sx" for SysEx, unless it
+    // passes all
     if (!(sel & MIDI_ROUTE_SEL_ALL)) {
         char buf[64];
         selection_label(sel, buf, sizeof(buf));
@@ -647,6 +650,7 @@ static int picker_value(int i)
     if (i == 1) return PICK_CLOCK;                // Clock (sync messages only)
     if (i <= 17) return i - 2;                    // 1..16
     if (i == 18) return PICK_OFF;
+    if (i == 19) return PICK_SYSEX;               // SysEx (on its own, or with channels)
     if (i == PICK_COLS * PICK_ROWS - 1) return PICK_DONE;
     return PICK_NONE;
 }
@@ -659,6 +663,7 @@ static bool picker_on(int v, uint32_t sel)
     case PICK_OFF:   return sel == 0;
     case PICK_DONE:  return false;
     case PICK_CLOCK: return !(sel & MIDI_ROUTE_SEL_ALL) && (sel & MIDI_ROUTE_SEL_CLOCK);
+    case PICK_SYSEX: return !(sel & MIDI_ROUTE_SEL_ALL) && (sel & MIDI_ROUTE_SEL_SYSEX);
     default:         return !(sel & MIDI_ROUTE_SEL_ALL) && (sel & (1u << v));
     }
 }
@@ -743,6 +748,7 @@ void ScreenMidiDevices::drawChannelPicker()
         char label[6];
         if (v == PICK_ALL) snprintf(label, sizeof(label), "All");
         else if (v == PICK_CLOCK) snprintf(label, sizeof(label), "Clock");
+        else if (v == PICK_SYSEX) snprintf(label, sizeof(label), "SysEx");
         else if (v == PICK_OFF) snprintf(label, sizeof(label), "Off");
         else if (v == PICK_DONE) snprintf(label, sizeof(label), "Done");
         else snprintf(label, sizeof(label), "%d", v + 1);
@@ -923,9 +929,10 @@ void ScreenMidiDevices::tap(int x, int y)
         } else if (v == PICK_ALL) {
             if (current != MIDI_ROUTE_SEL_ALL) ui_mididev_set_patch(m_overlayFrom, m_overlayTo, MIDI_ROUTE_SEL_ALL);
         } else if (v != PICK_DONE) {
-            // Clock / a channel: toggled; All gives way to it. Toggling the
-            // last one off removes the patch.
-            uint32_t bit = (v == PICK_CLOCK) ? MIDI_ROUTE_SEL_CLOCK : (1u << v);
+            // Clock / SysEx / a channel: toggled; All gives way to it.
+            // Toggling the last one off removes the patch.
+            uint32_t bit = (v == PICK_CLOCK) ? MIDI_ROUTE_SEL_CLOCK
+                         : (v == PICK_SYSEX) ? MIDI_ROUTE_SEL_SYSEX : (1u << v);
             uint32_t base = (current & MIDI_ROUTE_SEL_ALL) ? 0 : current;
             ui_mididev_set_patch(m_overlayFrom, m_overlayTo, base ^ bit);
             close = false;

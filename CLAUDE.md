@@ -1264,7 +1264,7 @@ Tab5 / CrowPanel の内蔵スピーカーから [AMY](https://github.com/shorepi
   バイト列。送信元ごとのパーサでパケットに直す）/ `_TRACK_CLOCK`（外部 BPM。送信元ごとのパーサ）。受信を始めさせる必要がある
   トランスポート（UART の受信タスク）は ops の `start_input` を持ち、`MIDI_route_start_source()` が呼ぶ
 - **`MIDI::Input`（非推奨）は `MIDI.on` の上の薄い層**（2026-12-14）。C の USB / UART 専用キュー（`_pop_event_usb` / `_sam` など）は
-  消した。SysEx は来ない。ホストテスト `ruby host_test/filter_test.rb`
+  消した。SysEx は `:sysex` のイベント（`data:`）で来る（2026-12-16）。ホストテスト `ruby host_test/filter_test.rb`
 
 - 登録表は 2026-12-14 から **picoruby-midi_transport**（`mrbgems/picoruby-midi_transport`）にある（トランスポート gem が
   picoruby-midi なしでビルドできるように。docs/PICORUBY_MIDI_STANDARDIZATION.md）。登録時のフラグ（`MIDI_TRANSPORT_F_PACKET_SOURCE` /
@@ -1301,10 +1301,11 @@ Tab5 / CrowPanel の内蔵スピーカーから [AMY](https://github.com/shorepi
   UI 入力が一切効かなくなる（2026-10-04 に発生）
 - 詳細は [docs/AMY_SYNTH.md](docs/AMY_SYNTH.md) の「他デバイスからの入力を AMY へ繋ぐ」
 - `MIDI.route` は `MIDI::Route` を返す（失敗時は false）。`channel: :clock`（C では `MIDI_ROUTE_CLOCK_ONLY` = -2）で
-  クロック・Start / Continue / Stop・ソングポジションだけを通す（MIDI Devices の長押しメニューの「Clock」）
-- ルートが通すものは内部では**集合**（`MIDI_ROUTE_SEL_*`: ビット 0〜15 = チャンネル、`SEL_CLOCK`、`SEL_ALL`。
-  ALL は単独）。`channel: [0, 9, :clock]` / `MIDI_route_add_selection()` で 1 件のルートに複数のチャンネルと
-  クロックを載せる。`MIDI_route_get()` の channel は複数なら `MIDI_ROUTE_SEVERAL`（-3）、集合は
+  クロック・Start / Continue / Stop・ソングポジションだけを通す（MIDI Devices の長押しメニューの「Clock」）。
+  `channel: :sysex`（`MIDI_ROUTE_SEL_SYSEX`、メニューの「SysEx」）で SysEx だけ（2026-12-16）
+- ルートが通すものは内部では**集合**（`MIDI_ROUTE_SEL_*`: ビット 0〜15 = チャンネル、`SEL_CLOCK`、`SEL_ALL`、`SEL_SYSEX`。
+  ALL は単独）。`channel: [0, 9, :clock, :sysex]` / `MIDI_route_add_selection()` で 1 件のルートに複数のチャンネルと
+  クロック・SysEx を載せる。`MIDI_route_get()` の channel は複数なら `MIDI_ROUTE_SEVERAL`（-3）、集合は
   `MIDI_route_get_selection()`。MIDI Devices の長押しメニューは All / Off 以外を複数選べる（2026-10-24）
 
 ### MIDI.filter / MIDI.on（2026-10-22）
@@ -1326,6 +1327,10 @@ MIDI.bpm_loop(120, sync_from: kb) { |c| ... }
 - 自分で送る送信元（`UI::Keys`）は `MIDI_route_packet()` ではなく `MIDI_route_dispatch()` を呼ぶこと
   （呼ばないと filter / listener に届かない）
 - ホストテスト: `make -C mrbgems/picoruby-midi/host_test`（C）、`ruby host_test/filter_test.rb`（Ruby、gem ディレクトリで）
+- **SysEx**（2026-12-16）: `types: :sysex` / `MIDI.on(kb, :sysex)` で 1 メッセージ丸ごと（`m.data` = `F0`..`F7`、
+  `MIDI::Message.sysex(bytes)` で作る）。C（`midi_route.c`）が送信元ごとにパケットを集め、F7 でヒープのバッファを 1 件キューに積む
+  （8192 バイト・同時 4 件まで。超えたら overflow）。ルートの `channel: :sysex`、UART 入力の SysEx・クロック転送、
+  AMY 宛ての AMY ワイヤメッセージ SysEx（`F0 00 03 45 ... F7`）も。docs/MIDI_FILTER.md「SysEx」
 - 入力タスクが USB Device / UART を読むのはルート・filter・**watch**（`MIDI_route_set_watch`）のある間だけ。
   外部クロックの BPM もそのときしか測れない。Tempo 画面は表示中か Sync 中に使える送信元を watch し
   （`UIManager::updateClockWatch`、送信元ボタンは USB-H / USB-D / DIN / BLE）、`sync_from:` も指定元を watch する

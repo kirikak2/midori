@@ -221,7 +221,8 @@ module UI
 
       # Every route between devices, as the screen shows it.
       # @return [Array<Hash>] from:, to:, channel: (nil = all, 0..15, :clock =
-      #   clock only, or an Array of those for several), active:, filtered:
+      #   clock only, :sysex = SysEx only, or an Array of those for several),
+      #   active:, filtered:
       def patches
         list = []
         i = 0
@@ -322,8 +323,8 @@ module UI
 
       # Patch and connection changes. The block gets a Hash:
       # kind: (:patch / :unpatch / :connect / :disconnect), device: / from: / to: (MIDI::Device), channel: (patches:
-      # 0..15, nil for all, :clock for the clock alone, an Array of those for
-      # several).
+      # 0..15, nil for all, :clock for the clock alone, :sysex for SysEx alone,
+      # an Array of those for several).
       def on_change(&block)
         UI.on(:midi_devices, &block)
       end

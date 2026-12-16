@@ -114,21 +114,22 @@ UI::MIDIDevices.register_builtin(:din2, "DIN 2", MIDI.route_bit(din2), color: :y
 
 - 行見出しの丸: 緑 = 接続済み、暗い灰色 = 未接続。列見出しの下の線: 緑 / 灰色 / **黄 = standby**（AMY 起動前）
 - パッチ: 送信元の色で塗った丸。**片端が未接続（または standby）なら灰色の輪**（要件 4 の表示）。
-  チャンネル指定は左下に `1-4,10,clk` のように（3 つ以上続くチャンネルは範囲、クロックは `clk`。
+  チャンネル指定は左下に `1-4,10,clk,sx` のように（3 つ以上続くチャンネルは範囲、クロックは `clk`、SysEx は `sx`。
   セルに収まらなければ末尾を `+` で切る）、Ruby の filter があれば右上に黄色の `f`
 - **パッチを外すと宛先の音を止める**（2026-11-01）: そのパッチでノートを通したチャンネルにだけ、宛先へ
   Sustain Off（CC64 = 0）と All Notes Off（CC123）を送る（picoruby-midi の `MIDI_route_remove()`。
   鳴っている音のノートオフは、外したあとでは届かないため）。チャンネルを選び直したとき（外して張り直す）も同じ
 - **セルをタップ**: パッチの付け外し（新規は全チャンネル）。**長押し**: チャンネル選択
-  （All / **Clock** / 1〜16 / Off / Done）。**Clock と 1〜16 は複数選べる**（タップで個別に入り切り。
+  （All / **Clock** / 1〜16 / Off / **SysEx** / Done）。**Clock・SysEx と 1〜16 は複数選べる**（タップで個別に入り切り。
   All を選んでいたら外れる。最後の 1 つを切るとパッチごと外れる）。All と Off は選んだら閉じる。
   Done かピッカーの外をタップで閉じる。変更はその場で反映・保存する。
   見出しの右の **Ch / Filters** タブで、名前付き filter のチェーンとパラメータも選べる
   （2026-10-24、[MIDI_FILTER_REGISTRY.md](MIDI_FILTER_REGISTRY.md) 6 章）。
   Clock はタイミングクロック・Start / Continue / Stop・ソングポジションだけを通す
-  （`MIDI.route(from, to, channel: :clock)`）。複数選ぶとルート 1 件のチャンネル集合になる
-  （`channel: [0, 9, :clock]`、C では `MIDI_route_add_selection()` / `MIDI_ROUTE_SEL_*`）。
-  NVS では `from>to:clock` / `from>to:0+9+clock`（0 始まりのチャンネルを `+` でつなぐ。旧形式の
+  （`MIDI.route(from, to, channel: :clock)`）。SysEx は SysEx だけを通す（2026-12-16、`channel: :sysex`）。
+  複数選ぶとルート 1 件のチャンネル集合になる
+  （`channel: [0, 9, :clock, :sysex]`、C では `MIDI_route_add_selection()` / `MIDI_ROUTE_SEL_*`）。
+  NVS では `from>to:clock` / `from>to:0+9+clock+sysex`（0 始まりのチャンネルを `+` でつなぐ。旧形式の
   `from>to:9` もそのまま読める）
 - Script → Script のセルは自分自身なので `─`（張れない）
 - **見出しを長押し**: デバイス詳細（キー・ビット・状態・USB Host の製品名と EP・USB Device の

@@ -1,7 +1,8 @@
 // Node test for AMY as a picoruby-midibase sink (picoruby-amy's
 // mrblib_midibase/): a MIDIBASE::Router sends it a note; there is sound only
 // after the note. The sink refuses a command MIDIBASE does not encode, and
-// a SysEx (AMY takes none: putevent says false); a channel message goes.
+// a SysEx that is no AMY message (putevent says false); an AMY wire message
+// as SysEx (F0 00 03 45 <text> F7) and a channel message go.
 //   node sim/test/node_amy_midibase.mjs
 import createMidoriSim from '../web/wasm/midori-sim-tab5.js';
 import fs from 'fs';
@@ -16,6 +17,7 @@ router = MIDIBASE::Router.new
 router.connect(:test, amy, only: MIDIBASE::CHANNEL_EVENTS)
 puts "foreign: #{amy.handle_midi([:voice_program, :lead, 100], :test, 0, nil)}"
 puts "sysex: #{amy.putevent(:system_exclusive, "\\x7E\\x7F\\x09\\x01")}"
+puts "amy sysex: #{amy.putevent(:system_exclusive, "\\x00\\x03\\x45v99Z")}"
 puts "cc: #{amy.putevent(:control_change, 0, 7, 100)}"
 MIDI.sleep_ms 400
 puts "note"
@@ -65,7 +67,8 @@ console.log(`peak before the note ${peakBefore}, after ${peakAfter}`);
 const fail = [];
 if (out.some(l => /Script error/.test(l))) fail.push('script error');
 if (!out.includes('foreign: false')) fail.push('a foreign command was taken');
-if (!out.includes('sysex: false')) fail.push('AMY took a SysEx');
+if (!out.includes('sysex: false')) fail.push('AMY took a foreign SysEx');
+if (!out.some(l => /^amy sysex: \d+$/.test(l))) fail.push('AMY refused its own SysEx');
 if (!out.includes('cc: 3')) fail.push('the control change did not go as 3 bytes');
 if (!noted) fail.push('the note was never sent');
 if (peakBefore !== 0) fail.push('sound before the note');
