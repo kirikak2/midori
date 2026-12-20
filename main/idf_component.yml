@@ -33,8 +33,8 @@ dependencies:
   espressif/esp_hosted:
     version: "2.12.9"
     rules:
-      - if: "$CONFIG{USB_MIDI_BOARD_M5STACK_TAB5} == True || $CONFIG{USB_MIDI_COREP4X_STAMP_C6} == True"
+      - if: "$CONFIG{USB_MIDI_BOARD_M5STACK_TAB5} == True || ($CONFIG{USB_MIDI_BOARD_M5STACK_COREP4X} == True && $CONFIG{USB_MIDI_COREP4X_STAMP_C6} == True)"
   espressif/esp_wifi_remote:
     version: "1.4.0"
     rules:
-      - if: "$CONFIG{USB_MIDI_BOARD_M5STACK_TAB5} == True || $CONFIG{USB_MIDI_COREP4X_STAMP_C6} == True"
+      - if: "$CONFIG{USB_MIDI_BOARD_M5STACK_TAB5} == True || ($CONFIG{USB_MIDI_BOARD_M5STACK_COREP4X} == True && $CONFIG{USB_MIDI_COREP4X_STAMP_C6} == True)"
