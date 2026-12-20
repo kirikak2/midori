@@ -18,17 +18,23 @@ dependencies:
     version: "0.19.0~3"
   m5stack/m5gfx:
     version: "0.2.36"
-  # BLE-MIDI on Tab5: the ESP32-C6 is the Bluetooth controller, reached over
-  # SDIO with ESP-Hosted (Hosted-HCI; docs/BLE_MIDI.md §10). The versions
-  # M5Stack's Tab5 firmware uses with the C6's factory firmware. esp_wifi_remote
-  # is what switches ESP-Hosted on (CONFIG_ESP_HOSTED_ENABLED); Wi-Fi is unused.
-  # Tab5 only: on another ESP32-P4 board ESP-Hosted would come up with the
-  # P4 EV board's pins (reset on GPIO 54 and so on).
+  # BLE-MIDI through an ESP32-C6: the C6 is the Bluetooth controller, reached
+  # over SDIO with ESP-Hosted (Hosted-HCI; docs/BLE_MIDI.md §10).
+  # esp_wifi_remote is what switches ESP-Hosted on (CONFIG_ESP_HOSTED_ENABLED);
+  # Wi-Fi is unused. esp_hosted 2.12.9 + esp_wifi_remote 1.4.0 are the pair
+  # M5Stack's CoreP4X firmware (M5CoreP4X-UserDemo) uses with the Stamp-AddOn
+  # C6. A 2.5.2+ co-processor starts with its BT controller off and the host
+  # turns it on (board_ble.c); the Tab5's C6 (1.4.1) has it on already. Until
+  # 2026-12-20 this was esp_hosted 1.4.0 + esp_wifi_remote 0.8.5 (the Tab5's).
+  # Tab5, and the CoreP4X with the Stamp-AddOn C6 (USB_MIDI_COREP4X_STAMP_C6,
+  # sdkconfig.defaults.ble.m5stack_corep4x). Not on other ESP32-P4 boards:
+  # ESP-Hosted would come up with the P4 EV board's pins (reset on GPIO 54
+  # and so on), and it aborts at boot when no C6 answers.
   espressif/esp_hosted:
+    version: "2.12.9"
+    rules:
+      - if: "$CONFIG{USB_MIDI_BOARD_M5STACK_TAB5} == True || ($CONFIG{USB_MIDI_BOARD_M5STACK_COREP4X} == True && $CONFIG{USB_MIDI_COREP4X_STAMP_C6} == True)"
+  espressif/esp_wifi_remote:
     version: "1.4.0"
     rules:
-      - if: "$CONFIG{USB_MIDI_BOARD_M5STACK_TAB5} == True"
-  espressif/esp_wifi_remote:
-    version: "0.8.5"
-    rules:
-      - if: "$CONFIG{USB_MIDI_BOARD_M5STACK_TAB5} == True"
+      - if: "$CONFIG{USB_MIDI_BOARD_M5STACK_TAB5} == True || ($CONFIG{USB_MIDI_BOARD_M5STACK_COREP4X} == True && $CONFIG{USB_MIDI_COREP4X_STAMP_C6} == True)"

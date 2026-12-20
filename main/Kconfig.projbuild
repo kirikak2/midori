@@ -47,9 +47,27 @@ menu "USB MIDI Host Configuration"
                 console), the other USB-C is a full-speed host port.
                 Display, touch, SD card, Port A, the audio (AMY on the
                 ES8311) and USB-MIDI device mode on the "Debug" USB-C are
-                supported; BLE (Stamp-AddOn C6) is not yet. See
-                docs/COREP4X.md.
+                supported. BLE needs the optional Stamp-AddOn C6
+                (USB_MIDI_COREP4X_STAMP_C6). See docs/COREP4X.md.
     endchoice
+
+    # Always visible, no `depends on` and no `if` on the prompt:
+    # main/idf_component.yml tests this symbol in a rule, and the Component
+    # Manager stops with "Missing required kconfig option" when it is not in
+    # the sdkconfig at all -- which is what happens to a bool that is n and
+    # has no visible prompt (2026-12-20, the Freenove / CoreS3 CI builds).
+    # The rule also checks the board, so it is harmless on the others.
+    config USB_MIDI_COREP4X_STAMP_C6
+        bool "CoreP4X: Stamp-AddOn C6 (ESP32-C6 Wi-Fi/BT module) is fitted"
+        default n
+        help
+            The CoreP4X has no radio of its own. With the Stamp-AddOn C6
+            fitted, its ESP32-C6 is the Bluetooth controller for BLE-MIDI,
+            reached over SDIO with ESP-Hosted (Hosted-HCI), as on the Tab5.
+            This pulls in esp_hosted / esp_wifi_remote (main/idf_component.yml)
+            and is set by `./switch_board.sh m5stack_corep4x_c6`
+            (sdkconfig.defaults.ble.m5stack_corep4x). Only meaningful on the
+            CoreP4X. Without the module BLE-MIDI just stays off.
 
     config USB_MIDI_UI_ENABLED
         bool

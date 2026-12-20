@@ -1,0 +1,61 @@
+# BLE controller on the CoreP4X's optional Stamp-AddOn C6 (ESP32-C6), over
+# ESP-Hosted (SDIO). After sdkconfig.defaults.ble. As on the Tab5
+# (sdkconfig.defaults.ble.m5stack_tab5): the P4 runs only the NimBLE host and
+# HCI goes to the C6 through esp_hosted's VHCI driver (Hosted-HCI).
+# docs/BLE_MIDI.md §10, docs/COREP4X.md.
+#
+# switch_board.sh m5stack_corep4x_c6 appends this. Without the module, use
+# plain m5stack_corep4x: esp_hosted aborts at boot when the C6 does not answer.
+#
+# Pins from the CoreP4X schematic (docs/COREP4X.md §2.1): CLK 43 / CMD 44 /
+# D0-D3 45-48, C6 reset 42. esp_hosted uses SDMMC slot 1 through the GPIO
+# matrix; the CoreP4X's SD card is on SPI, so the slot is free.
+# The module's C6 runs ESP-Hosted 2.x (M5CoreP4X-UserDemo's host is
+# 2.12.9): its BT controller starts off and board_ble.c switches it on.
+CONFIG_USB_MIDI_COREP4X_STAMP_C6=y
+
+CONFIG_BT_CONTROLLER_DISABLED=y
+# CONFIG_BT_NIMBLE_TRANSPORT_UART is not set
+CONFIG_ESP_HOSTED_ENABLE_BT_NIMBLE=y
+CONFIG_ESP_HOSTED_NIMBLE_HCI_VHCI=y
+
+# ESP-Hosted is switched on through esp_wifi_remote (Wi-Fi itself unused)
+CONFIG_ESP_WIFI_REMOTE_LIBRARY_HOSTED=y
+CONFIG_SLAVE_IDF_TARGET_ESP32C6=y
+
+# SDIO to the C6 (SDMMC slot 1)
+CONFIG_ESP_HOSTED_SDIO_HOST_INTERFACE=y
+CONFIG_ESP_HOSTED_SDIO_SLOT_1=y
+# The C6's EN is pulled low to reset it (M5CoreP4X-UserDemo drives
+# Pin_P4_WIFI_RESET = G42 LOW to hold it in reset), which is esp_hosted's
+# "Active High" (High->Low->High; Low resets). ACTIVE_LOW idles the line LOW
+# and keeps the C6 in reset (with esp_hosted 2.x; 1.4.0 ignored the setting,
+# see sdkconfig.defaults.ble.m5stack_tab5).
+CONFIG_ESP_HOSTED_SDIO_RESET_ACTIVE_HIGH=y
+CONFIG_ESP_HOSTED_SDIO_GPIO_RESET_SLAVE=42
+CONFIG_ESP_HOSTED_SDIO_4_BIT_BUS=y
+CONFIG_ESP_HOSTED_SDIO_CLOCK_FREQ_KHZ=40000
+CONFIG_ESP_HOSTED_SDIO_OPTIMIZATION_RX_STREAMING_MODE=y
+CONFIG_ESP_HOSTED_PRIV_SDIO_PIN_CLK_SLOT_1=43
+CONFIG_ESP_HOSTED_PRIV_SDIO_PIN_CMD_SLOT_1=44
+CONFIG_ESP_HOSTED_PRIV_SDIO_PIN_D0_SLOT_1=45
+CONFIG_ESP_HOSTED_PRIV_SDIO_PIN_D1_4BIT_BUS_SLOT_1=46
+CONFIG_ESP_HOSTED_PRIV_SDIO_PIN_D2_4BIT_BUS_SLOT_1=47
+CONFIG_ESP_HOSTED_PRIV_SDIO_PIN_D3_4BIT_BUS_SLOT_1=48
+
+# Link bring-up as M5CoreP4X-UserDemo does it. With esp_hosted 2.x's
+# defaults (reset the C6 on every boot, wait 1.5 s, try card init for 1.5 s)
+# the C6 was not ready in time, the link failed and ble_transport_ll_init()'s
+# ESP_ERROR_CHECK aborted -- a reboot loop (2026-12-20). The C6 boots on its
+# own at power-on, so try the card first and reset it only if that fails,
+# then give it 3 s.
+CONFIG_ESP_HOSTED_SLAVE_RESET_ONLY_IF_NECESSARY=y
+CONFIG_ESP_HOSTED_SDIO_RESET_DELAY_MS=3000
+# Never restart the P4 over the C6: BLE-MIDI is optional here
+# CONFIG_ESP_HOSTED_HOST_RESTART_NO_COMMUNICATION_WITH_SLAVE is not set
+# CONFIG_ESP_HOSTED_TRANSPORT_RESTART_ON_FAILURE is not set
+# SDIO buffers in PSRAM (the P4's DMA reaches it) and short queues: internal
+# DMA RAM is what the USB host and the UI strip compete for
+CONFIG_ESP_HOSTED_MEMPOOL_PREFER_SPIRAM=y
+CONFIG_ESP_HOSTED_SDIO_TX_Q_SIZE=8
+CONFIG_ESP_HOSTED_SDIO_RX_Q_SIZE=8

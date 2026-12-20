@@ -1,5 +1,8 @@
-// Copyright 2015-2021 Espressif Systems (Shanghai) PTE LTD
-/* SPDX-License-Identifier: GPL-2.0-only OR Apache-2.0 */
+/*
+ * SPDX-FileCopyrightText: 2025 Espressif Systems (Shanghai) CO LTD
+ *
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 #ifndef __ESP_HOSTED_TRANSPORT__H
 #define __ESP_HOSTED_TRANSPORT__H
@@ -42,6 +45,11 @@ typedef enum {
 #define ESP_TRANSPORT_SPI_MAX_BUF_SIZE    1600
 #define ESP_TRANSPORT_SPI_HD_MAX_BUF_SIZE 1600
 #define ESP_TRANSPORT_UART_MAX_BUF_SIZE   1600
+
+// max transport size based on all transports
+#define ESP_TRANSPORT_MAX_BUF_SIZE        1600
+
+#define MAX_FRAGMENTABLE_PAYLOAD_SIZE     8192
 
 struct esp_priv_event {
 	uint8_t		event_type;

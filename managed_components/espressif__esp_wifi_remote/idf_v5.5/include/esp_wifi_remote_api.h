@@ -5,6 +5,11 @@
  */
 // This file is auto-generated
 #pragma once
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 esp_err_t esp_wifi_remote_init(const wifi_init_config_t *config);
 esp_err_t esp_wifi_remote_deinit(void);
 esp_err_t esp_wifi_remote_set_mode(wifi_mode_t mode);
@@ -56,6 +61,7 @@ esp_err_t esp_wifi_remote_get_max_tx_power(int8_t *power);
 esp_err_t esp_wifi_remote_set_event_mask(uint32_t mask);
 esp_err_t esp_wifi_remote_get_event_mask(uint32_t *mask);
 esp_err_t esp_wifi_remote_80211_tx(wifi_interface_t ifx, const void *buffer, int len, _Bool en_sys_seq);
+esp_err_t esp_wifi_remote_register_80211_tx_cb(esp_wifi_80211_tx_done_cb_t cb);
 esp_err_t esp_wifi_remote_set_csi_rx_cb(wifi_csi_cb_t cb, void *ctx);
 esp_err_t esp_wifi_remote_set_csi_config(const wifi_csi_config_t *config);
 esp_err_t esp_wifi_remote_get_csi_config(wifi_csi_config_t *config);
@@ -92,3 +98,7 @@ esp_err_t esp_wifi_remote_set_bandwidths(wifi_interface_t ifx, wifi_bandwidths_t
 esp_err_t esp_wifi_remote_get_bandwidths(wifi_interface_t ifx, wifi_bandwidths_t *bw);
 esp_err_t esp_wifi_remote_action_tx_req(wifi_action_tx_req_t *req);
 esp_err_t esp_wifi_remote_remain_on_channel(wifi_roc_req_t *req);
+
+#ifdef __cplusplus
+}
+#endif

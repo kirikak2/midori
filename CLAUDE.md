@@ -1166,7 +1166,7 @@ HS では **HS 用コンフィグディスクリプタ**（バルク EP が 64�
 ## M5Stack CoreP4X 対応（2026-12-12）
 
 詳細と残作業は [docs/COREP4X.md](docs/COREP4X.md)。`./switch_board.sh m5stack_corep4x`（既定 `serial`）。
-画面・UI（480x480、小さい画面のレイアウトでパッド / ノブ 3x3）・電源・SD・Port A・AMY（ES8311）・`midi_device` まで。2026-12-12 に実機で確認。BLE（Stamp-AddOn C6）は未対応。
+画面・UI（480x480、小さい画面のレイアウトでパッド / ノブ 3x3）・電源・SD・Port A・AMY（ES8311）・`midi_device` まで。2026-12-12 に実機で確認。BLE（Stamp-AddOn C6）は `./switch_board.sh m5stack_corep4x_c6`（2026-12-20、実機で確認。`CONFIG_USB_MIDI_COREP4X_STAMP_C6`、docs/COREP4X.md §3 の 8）。
 
 - ESP32-P4NRW32X = **チップリビジョン v3.x**。Tab5 / CrowPanel の `CONFIG_ESP32P4_SELECTS_REV_LESS_V3` は使わない
   （`CONFIG_ESP32P4_REV_MIN_300`）。v1 用と v3 用のビルドは互いに起動しない
@@ -1412,14 +1412,19 @@ MIDI.bpm_loop(120, sync_from: kb) { |c| ... }
 
 - ESP32-S3 のボードと Tab5（`switch_board.sh` が `sdkconfig.defaults.ble` + `.ble.esp32s3` / `.ble.m5stack_tab5` をつなぐ。
   menuconfig `USB_MIDI_BLE_MIDI`）。**Tab5 は ESP32-C6 を ESP-Hosted（SDIO、Hosted-HCI）経由のコントローラに使う**
-  （段階 5、2026-11-07、Tab5 の実機で確認。出荷時の C6 は ESP-Hosted 1.4.1 で BT 入り）。esp_hosted 1.4.0 + esp_wifi_remote 0.8.5 は M5Stack の
-  Tab5 ファームと同じ版で、`main/idf_component.yml` の `$CONFIG{USB_MIDI_BOARD_M5STACK_TAB5}` の rule で Tab5 にだけ入れる
-  （他の P4 では ESP-Hosted が EV ボードのピンで勝手に上がる）。マニフェストを変えると Component Manager が解き直すので
-  tinyusb / M5GFX は版を固定した。`ble_transport_ll_deinit()` の空実装と起動ログは `main/platform/board_ble.c`。
+  （段階 5、2026-11-07、Tab5 の実機で確認。出荷時の C6 は ESP-Hosted 1.4.1 で BT 入り）。CoreP4X の Stamp-AddOn C6 も同じ仕組み
+  （`./switch_board.sh m5stack_corep4x_c6`、2026-12-20、実機で確認）。esp_hosted は **2.12.9** + esp_wifi_remote 1.4.0（M5CoreP4X-UserDemo と同じ。
+  2026-12-20 まで Tab5 のファームと同じ 1.4.0 + 0.8.5。Tab5（C6 は 1.4.1）も 2.12.9 で実機で確認）で、`main/idf_component.yml` の rule
+  （Tab5 か `USB_MIDI_COREP4X_STAMP_C6`）でその 2 つにだけ入れる（他の P4 では ESP-Hosted が EV ボードのピンで勝手に上がる）。
+  **2.5.2 以降の C6 は BT コントローラが既定で止まっている**ので、`board_ble.c` が `ble_transport_ll_init()` を `-Wl,--wrap`
+  （main/CMakeLists.txt）で包み、リンクが上がった直後に C6 の版を見て `esp_hosted_bt_controller_init/enable()` を呼ぶ
+  （しないと `NimBLE host did not sync`）。C6 のリセットは両ボードとも `CONFIG_ESP_HOSTED_SDIO_RESET_ACTIVE_HIGH`（1.4.0 は極性の設定を `#ifdef` の誤りで無視していたので、
+  Tab5 の旧設定 `ACTIVE_LOW` は 2.x にすると C6 をリセットしたままにして落ちた）。マニフェストを変えると Component Manager が解き直すので
+  tinyusb / M5GFX は版を固定した。起動ログは `main/platform/board_ble.c`。
   C6 は SDMMC スロット 1 で SD カードとホストを共有する（picoruby-filesystem-fat はホストごとの deinit をやめた）。
-  4 bit バスの D1 は `CONFIG_ESP_HOSTED_SDIO_PRIV_PIN_D1_4BIT_BUS` で指定する（`..._SDIO_PIN_D1` は導出値で効かない。
-  P4 の既定 15 = C6 のリセットピンのままだと起動のたびに esp_hosted が abort した）。C6 とのリンクが失敗すると
-  esp_hosted 1.4.0 は `ESP_ERROR_CHECK` で止まる（BLE だけ外すには esp_hosted に手が要る）。
+  SDIO のピンは `CONFIG_ESP_HOSTED_PRIV_SDIO_PIN_*_SLOT_1` で指定する（2.x。`..._SDIO_PIN_*` は導出値で効かない。
+  1.4.0 のころ D1 を既定の 15 = C6 のリセットピンのままにして起動のたびに esp_hosted が abort した）。C6 とのリンクが失敗すると
+  esp_hosted は `ble_transport_ll_init()` の `ESP_ERROR_CHECK` で止まる（BLE だけ外すには esp_hosted に手が要る）。
   CrowPanel の C6 は未対応。docs/BLE_MIDI.md §10.1
 - **MIDI は Ruby を通さない**: NimBLE のコールバックで BLE-MIDI を復号して USB-MIDI パケットのリングへ、送信は
   gem のタスクが 1 ms まとめて notify / write。どちらも picoruby-midi の登録表の動的ビット + パケットソース

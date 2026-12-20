@@ -2,8 +2,8 @@
 
 `./switch_board.sh m5stack_corep4x [serial|host|midi_device]`（既定 `serial`）。
 画面・タッチ・UI・電源（USB-A / Port A の 5V）・SD・Port A（SAM2695 / I2C）・音声（AMY）・`midi_device`
-（Debug の USB-C）まで入れ、2026-12-12 に実機で動作を確認した（§3）。残りは BLE（Stamp-AddOn C6）と、
-小さい画面のレイアウトの文字サイズの調整。
+（Debug の USB-C）まで入れ、2026-12-12 に実機で動作を確認した（§3）。BLE（Stamp-AddOn C6、`m5stack_corep4x_c6`）も
+2026-12-20 に確認。残りは小さい画面のレイアウトの文字サイズの調整。
 
 ## 1. 結論：対応できる
 
@@ -101,4 +101,15 @@ LP_SYS の切り替えはソフトウェア制御を立てるので eFuse より
 7. ~~Logs 画面~~（2026-12-12 済み）: 小さい画面のレイアウトで表示行数（11）と 1 行の文字数（54）が CoreS3 の値の
    決め打ちだったので、`screen_log.h` で画面の大きさから求めるようにした（CoreP4X は 24 行 × 78 文字。CoreS3 は
    11 行のまま、文字数は右端から 2 px はみ出していた 53 を 52 に）
-8. BLE: Stamp-AddOn C6 があれば Tab5 と同じ ESP-Hosted で（ピンは §2.1。C6 の ESP-Hosted の版は要確認）
+8. ~~BLE~~（2026-12-20 済み）: Stamp-AddOn C6 があれば Tab5 と同じ ESP-Hosted で（ピンは §2.1。C6 は ESP-Hosted 2.x）。
+   設定は `./switch_board.sh m5stack_corep4x_c6 [serial|host|midi_device]`（2026-12-20、実機で確認）:
+   `sdkconfig.defaults.ble` + `sdkconfig.defaults.ble.m5stack_corep4x`（SDIO: CLK 43 / CMD 44 / D0〜D3 45〜48、
+   リセット 42、SDMMC スロット 1。SD は SPI なので競合しない）。リセットは esp_hosted の `ACTIVE_HIGH`（Low でリセット、
+   M5CoreP4X-UserDemo と同じ。Tab5 も同じ。1.4.0 はこの設定を見ていなかった。docs/BLE_MIDI.md §10.1）。
+   最初は Bluetooth 画面は出るが Device / Host とも動かず（2026-12-20）、ログでは `Received INIT event` まで出ていた。
+   モジュールの C6 は ESP-Hosted 2.x で BT コントローラが既定で止まっており、HCI に応答がなかった（`NimBLE host did not sync`）。
+   ホストを M5 のデモと同じ esp-hosted-mcu 2.12.9 に上げ、`board_ble.c` がコントローラを入れるようにした（docs/BLE_MIDI.md §10.2）。
+   `CONFIG_USB_MIDI_COREP4X_STAMP_C6` が立つと `main/idf_component.yml` が esp_hosted / esp_wifi_remote を入れる。
+   モジュールなしでこのビルドを焼くと C6 とつながらず BLE-MIDI だけ動かない（`board_ble.c` がログを出して止める。
+   以前は esp_hosted の `ESP_ERROR_CHECK` で落ちた）。無いときは `m5stack_corep4x` のままでよい。
+   C6 の電源は特に入れなくても動いた

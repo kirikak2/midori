@@ -1,4 +1,4 @@
-# SPDX-FileCopyrightText: 2024 Espressif Systems (Shanghai) CO LTD
+# SPDX-FileCopyrightText: 2024-2025 Espressif Systems (Shanghai) CO LTD
 # SPDX-License-Identifier: Apache-2.0
 import argparse
 import glob
@@ -23,11 +23,12 @@ wifi_configs = []
 
 
 class FunctionVisitor(c_ast.NodeVisitor):
-    def __init__(self, header):
+    def __init__(self, header, prefixes):
         self.function_prototypes = {}
         self.ptr = 0
         self.array = 0
         self.content = open(header, 'r').read()
+        self.prefixes = prefixes if isinstance(prefixes, (list, tuple)) else [prefixes]
 
     def get_type(self, node, suffix='param'):
         if suffix == 'param':
@@ -40,7 +41,7 @@ class FunctionVisitor(c_ast.NodeVisitor):
             if node.type.quals:
                 quals = ' '.join(node.type.quals)
             if node.type.type.names:
-                type = node.type.type.names[0]
+                type = ' '.join(node.type.type.names)
                 return quals, type, typename
         if isinstance(node.type, c_ast.PtrDecl):
             quals, type, name = self.get_type(node.type, 'ptr')
@@ -55,7 +56,7 @@ class FunctionVisitor(c_ast.NodeVisitor):
     def visit_FuncDecl(self, node):
         if isinstance(node.type, c_ast.TypeDecl):
             func_name = node.type.declname
-            if func_name.startswith('esp_wifi') and not func_name.endswith('_t') and func_name in self.content:
+            if any(func_name.startswith(prefix) for prefix in self.prefixes) and not func_name.endswith('_t') and func_name in self.content:
                 if func_name in DEPRECATED_API:
                     return
                 ret = node.type.type.names[0]
@@ -68,10 +69,10 @@ class FunctionVisitor(c_ast.NodeVisitor):
 
 
 # Parse the header file and extract function prototypes
-def extract_function_prototypes(header_code, header):
+def extract_function_prototypes(header_code, header, prefixes):
     parser = c_parser.CParser()  # Set debug parameter to False
     ast = parser.parse(header_code)
-    visitor = FunctionVisitor(header)
+    visitor = FunctionVisitor(header, prefixes)
     visitor.visit(ast)
     return visitor.function_prototypes
 
@@ -88,6 +89,14 @@ def exec_cmd(what, out_file=None):
 def preprocess(idf_path, header):
     project_dir = os.path.join(idf_path, 'examples', 'wifi', 'getting_started', 'station')
     build_dir = os.path.join(project_dir, 'build')
+
+    # Clean up build artifacts
+    if os.path.exists(build_dir):
+        shutil.rmtree(build_dir)
+    sdkconfig = os.path.join(project_dir, 'sdkconfig')
+    if os.path.exists(sdkconfig):
+        os.remove(sdkconfig)
+
     subprocess.check_call(['idf.py', '-B', build_dir, 'reconfigure'], cwd=project_dir)
     build_commands_json = os.path.join(build_dir, 'compile_commands.json')
     with open(build_commands_json, 'r', encoding='utf-8') as f:
@@ -185,7 +194,9 @@ def generate_kconfig_wifi_caps(idf_path, idf_ver_dir, component_path):
         slave.write(f'# {AUTO_GENERATED}\n')
         slave.write('    choice SLAVE_IDF_TARGET\n')
         slave.write('    prompt "choose slave target"\n')
-        slave.write('    default SLAVE_IDF_TARGET_ESP32\n')
+        slave.write('    default SLAVE_IDF_TARGET_ESP32C6 if IDF_TARGET_ESP32P4  # To support common use-cases\n')
+        slave.write('    default SLAVE_IDF_TARGET_ESP32\n\n')
+
         for slave_target in SUPPORTED_TARGETS + PREVIEW_TARGETS:
             add_slave = False
             kconfig_content = []
@@ -237,10 +248,12 @@ def generate_remote_wifi_api(function_prototypes, idf_ver_dir, component_path):
     with open(header, 'w') as f:
         f.write(COPYRIGHT_HEADER)
         f.write('#pragma once\n')
+        f.write('\n#ifdef __cplusplus\nextern "C" {\n#endif\n\n')
         for func_name, args in function_prototypes.items():
             params, _ = get_args(args[1])
             remote_func_name = NAMESPACE.sub('esp_wifi_remote', func_name)
             f.write(f'{args[0]} {remote_func_name}({params});\n')
+        f.write('\n#ifdef __cplusplus\n}\n#endif\n')
     with open(wifi_source, 'w') as wifi, open(remote_source, 'w') as remote:
         wifi.write(COPYRIGHT_HEADER)
         wifi.write('#include "esp_wifi.h"\n')
@@ -266,6 +279,62 @@ def generate_remote_wifi_api(function_prototypes, idf_ver_dir, component_path):
             remote.write(f'    LOG_UNSUPPORTED_AND_RETURN({ret_value});\n')
             remote.write('}\n')
     return [header, wifi_source, remote_source]
+
+
+def generate_remote_eap_api(function_prototypes, idf_ver_dir, component_path):
+    header = os.path.join(component_path, idf_ver_dir, 'include', 'esp_eap_client_remote_api.h')
+    eap_source = os.path.join(component_path, idf_ver_dir, 'esp_eap_client_with_remote.c')
+    remote_source = os.path.join(component_path, idf_ver_dir, 'esp_eap_client_remote_weak.c')
+    with open(header, 'w') as f:
+        f.write(COPYRIGHT_HEADER)
+        f.write('#pragma once\n')
+        f.write('#include "esp_eap_client.h"\n')
+        f.write('\n#ifdef __cplusplus\nextern "C" {\n#endif\n\n')
+        for func_name, args in function_prototypes.items():
+            params, _ = get_args(args[1])
+            # Handle esp_wifi functions differently - map them to esp_wifi_remote
+            if func_name.startswith('esp_wifi_'):
+                remote_func_name = NAMESPACE.sub('esp_wifi_remote', func_name)
+            else:
+                remote_func_name = func_name.replace('esp_eap_client', 'esp_eap_client_remote')
+            f.write(f'{args[0]} {remote_func_name}({params});\n')
+        f.write('\n#ifdef __cplusplus\n}\n#endif\n')
+    with open(eap_source, 'w') as eap, open(remote_source, 'w') as remote:
+        eap.write(COPYRIGHT_HEADER)
+        eap.write('#include "esp_eap_client.h"\n')
+        eap.write('#include "esp_eap_client_remote_api.h"\n')
+        remote.write(COPYRIGHT_HEADER)
+        remote.write('#include "esp_eap_client_remote_api.h"\n')
+        remote.write('#include "esp_log.h"\n\n')
+        remote.write('#define WEAK __attribute__((weak))\n')
+        remote.write('#define LOG_UNSUPPORTED_AND_RETURN(ret) ESP_LOGW("esp_eap_client_remote_weak", "%s unsupported", __func__); \\\n         return ret;\n')
+        remote.write('#define LOG_UNSUPPORTED_VOID() ESP_LOGW("esp_eap_client_remote_weak", "%s unsupported", __func__);\n')
+        for func_name, args in function_prototypes.items():
+            # Handle esp_wifi functions differently - map them to esp_wifi_remote
+            if func_name.startswith('esp_wifi_'):
+                remote_func_name = NAMESPACE.sub('esp_wifi_remote', func_name)
+            else:
+                remote_func_name = func_name.replace('esp_eap_client', 'esp_eap_client_remote')
+            params, names = get_args(args[1])
+            ret_type = args[0]
+            ret_value = '-1'     # default return value indicating error
+            if (ret_type == 'esp_err_t'):
+                ret_value = 'ESP_ERR_NOT_SUPPORTED'
+            eap.write(f'\n{args[0]} {func_name}({params})\n')
+            eap.write('{\n')
+            if ret_type == 'void':
+                eap.write(f'    {remote_func_name}({names});\n')
+            else:
+                eap.write(f'    return {remote_func_name}({names});\n')
+            eap.write('}\n')
+            remote.write(f'\nWEAK {args[0]} {remote_func_name}({params})\n')
+            remote.write('{\n')
+            if ret_type == 'void':
+                remote.write(f'    LOG_UNSUPPORTED_VOID();\n')
+            else:
+                remote.write(f'    LOG_UNSUPPORTED_AND_RETURN({ret_value});\n')
+            remote.write('}\n')
+    return [header, eap_source, remote_source]
 
 
 def generate_hosted_mocks(function_prototypes, idf_ver_dir, component_path):
@@ -442,6 +511,9 @@ def generate_kconfig(idf_path, idf_ver_dir, component_path):
                     modified_line = re.compile(r'\b' + config + r'\b').sub('SLAVE_' + config, modified_line)
                 # Replace the primary prefix ESP_WIFI_ with WIFI_RMT_
                 modified_line = re.compile(r'\bESP_WIFI_').sub('WIFI_RMT_', modified_line)
+                # TODO: Capture all host dependencies and replace them with WIFI_RMT_ prefix
+                # keep track and check integrity with slave settings
+                modified_line = re.compile(r'\bESP_PHY_IRAM_OPT').sub('WIFI_RMT_PHY_IRAM_OPT', modified_line)
 
                 # If a current config block is active, check for changes in indentation
                 if current_config is not None:
@@ -599,22 +671,19 @@ making changes you might need to modify 'copyright_header.h' in the script direc
     idf_ver_dir = get_idf_ver_dir(idf_path, component_path)
 
     header = os.path.join(idf_path, 'components', 'esp_wifi', 'include', 'esp_wifi.h')
-    function_prototypes = extract_function_prototypes(preprocess(idf_path, header), header)
+    eap_header = os.path.join(idf_path, 'components', 'wpa_supplicant', 'esp_supplicant', 'include', 'esp_eap_client.h')
+    function_prototypes = extract_function_prototypes(preprocess(idf_path, header), header, ['esp_wifi_'])
+    eap_function_prototypes = extract_function_prototypes(preprocess(idf_path, eap_header), eap_header, ['esp_eap_client_', 'esp_wifi_'])
 
     files_to_check = []
 
     files_to_check += generate_kconfig_wifi_caps(idf_path, idf_ver_dir, component_path)
-
     files_to_check += generate_remote_wifi_api(function_prototypes, idf_ver_dir, component_path)
-
+    files_to_check += generate_remote_eap_api(eap_function_prototypes, idf_ver_dir, component_path)
     files_to_check += generate_hosted_mocks(function_prototypes, idf_ver_dir, component_path)
-
     files_to_check += generate_test_cases(function_prototypes, idf_ver_dir, component_path)
-
     files_to_check += generate_wifi_native(idf_path, idf_ver_dir, component_path)
-
     files_to_check += generate_kconfig(idf_path, idf_ver_dir, component_path)
-
     files_to_check += generate_wifi_static(idf_ver_dir, component_path)
 
     for f in files_to_check:

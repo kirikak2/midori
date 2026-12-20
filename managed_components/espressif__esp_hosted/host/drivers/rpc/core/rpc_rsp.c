@@ -1,16 +1,24 @@
-// Copyright 2015-2022 Espressif Systems (Shanghai) PTE LTD
-/* SPDX-License-Identifier: GPL-2.0 OR Apache-2.0 */
+/*
+ * SPDX-FileCopyrightText: 2015-2026 Espressif Systems (Shanghai) CO LTD
+ *
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
+ #include <inttypes.h>
 #include "rpc_core.h"
+#include "rpc_utils.h"
 #include "rpc_slave_if.h"
-#include "esp_log.h"
-#include "esp_hosted_wifi_config.h"
 #include "esp_hosted_transport.h"
 #include "esp_hosted_bitmasks.h"
+#include "esp_idf_version.h"
+#include "port_esp_hosted_host_config.h"
+#include "port_esp_hosted_host_wifi_config.h"
+#include "port_esp_hosted_host_log.h"
+#include "esp_hosted_os_abstraction.h"
 
 DEFINE_LOG_TAG(rpc_rsp);
 
-/* RPC response is result of remote function invokation at slave from host
+/* RPC response is result of remote function invocation at slave from host
  * The response will contain the return values of the RPC procedure
  * Return values typically will be simple integer return value of rpc call
  * for simple procedures. For function call with return value as a parameter,
@@ -34,7 +42,6 @@ DEFINE_LOG_TAG(rpc_rsp);
                 app_resp->msg_id, app_resp->uid, app_resp->resp_event_status); \
         goto fail_parse_rpc_msg;                                              \
     }
-
 
 #define RPC_RSP_COPY_BYTES(dst,src) {                                         \
     if (src.data && src.len) {                                                \
@@ -133,7 +140,11 @@ int rpc_parse_rsp(Rpc *rpc_msg, ctrl_cmd_t *app_resp)
 
 	/* 3. parse Rpc into ctrl_cmd_t */
 	switch (rpc_msg->msg_id) {
-
+	case RPC_ID__Resp_Base : {
+		// RPC Request not supported
+		app_resp->resp_event_status = ESP_ERR_NOT_SUPPORTED;
+		goto fail_parse_rpc_msg;
+	}
 	case RPC_ID__Resp_GetMACAddress : {
 		RPC_FAIL_ON_NULL(resp_get_mac_address);
 		RPC_ERR_IN_RESP(resp_get_mac_address);
@@ -168,25 +179,18 @@ int rpc_parse_rsp(Rpc *rpc_msg, ctrl_cmd_t *app_resp)
 	} case RPC_ID__Resp_OTABegin : {
 		RPC_FAIL_ON_NULL(resp_ota_begin);
 		RPC_ERR_IN_RESP(resp_ota_begin);
-		if (rpc_msg->resp_ota_begin->resp) {
-			ESP_LOGE(TAG, "OTA Begin Failed");
-			goto fail_parse_rpc_msg;
-		}
 		break;
 	} case RPC_ID__Resp_OTAWrite : {
 		RPC_FAIL_ON_NULL(resp_ota_write);
 		RPC_ERR_IN_RESP(resp_ota_write);
-		if (rpc_msg->resp_ota_write->resp) {
-			ESP_LOGE(TAG, "OTA write failed");
-			goto fail_parse_rpc_msg;
-		}
 		break;
 	} case RPC_ID__Resp_OTAEnd: {
 		RPC_FAIL_ON_NULL(resp_ota_end);
-		if (rpc_msg->resp_ota_end->resp) {
-			ESP_LOGE(TAG, "OTA write failed");
-			goto fail_parse_rpc_msg;
-		}
+		RPC_ERR_IN_RESP(resp_ota_end);
+		break;
+	} case RPC_ID__Resp_OTAActivate: {
+		RPC_FAIL_ON_NULL(resp_ota_activate);
+		RPC_ERR_IN_RESP(resp_ota_activate);
 		break;
 	} case RPC_ID__Resp_WifiSetMaxTxPower: {
 		RPC_FAIL_ON_NULL(resp_set_wifi_max_tx_power);
@@ -230,6 +234,20 @@ int rpc_parse_rsp(Rpc *rpc_msg, ctrl_cmd_t *app_resp)
 		RPC_FAIL_ON_NULL(resp_wifi_set_config);
 		RPC_ERR_IN_RESP(resp_wifi_set_config);
 		break;
+	} case RPC_ID__Resp_WifiScanParams: {
+		rpc_wifi_scan_params_t *p_a = &app_resp->u.wifi_scan_params;
+		WifiScanDefaultParams *p_c = rpc_msg->resp_wifi_scan_params->config;
+
+		RPC_FAIL_ON_NULL(resp_wifi_scan_params);
+		RPC_ERR_IN_RESP(resp_wifi_scan_params);
+
+		if (p_c) {
+			p_a->config.scan_time.passive = p_c->scan_time->passive;
+			p_a->config.scan_time.active.min = p_c->scan_time->active->min;
+			p_a->config.scan_time.active.max = p_c->scan_time->active->max;
+			p_a->config.home_chan_dwell_time = p_c->home_chan_dwell_time;
+		}
+		break;
 	} case RPC_ID__Resp_WifiGetConfig: {
 		RPC_FAIL_ON_NULL(resp_wifi_set_config);
 		RPC_ERR_IN_RESP(resp_wifi_set_config);
@@ -241,34 +259,7 @@ int rpc_parse_rsp(Rpc *rpc_msg, ctrl_cmd_t *app_resp)
 		case WIFI_IF_STA: {
 			wifi_sta_config_t * p_a_sta = &(app_resp->u.wifi_config.u.sta);
 			WifiStaConfig * p_c_sta = rpc_msg->resp_wifi_get_config->cfg->sta;
-			RPC_RSP_COPY_BYTES(p_a_sta->ssid, p_c_sta->ssid);
-			RPC_RSP_COPY_BYTES(p_a_sta->password, p_c_sta->password);
-			p_a_sta->scan_method = p_c_sta->scan_method;
-			p_a_sta->bssid_set = p_c_sta->bssid_set;
-
-			if (p_a_sta->bssid_set)
-				RPC_RSP_COPY_BYTES(p_a_sta->bssid, p_c_sta->bssid);
-
-			p_a_sta->channel = p_c_sta->channel;
-			p_a_sta->listen_interval = p_c_sta->listen_interval;
-			p_a_sta->sort_method = p_c_sta->sort_method;
-			p_a_sta->threshold.rssi = p_c_sta->threshold->rssi;
-			p_a_sta->threshold.authmode = p_c_sta->threshold->authmode;
-			//p_a_sta->ssid_hidden = p_c_sta->ssid_hidden;
-			//p_a_sta->max_connections = p_c_sta->max_connections;
-			p_a_sta->pmf_cfg.capable = p_c_sta->pmf_cfg->capable;
-			p_a_sta->pmf_cfg.required = p_c_sta->pmf_cfg->required;
-
-			p_a_sta->rm_enabled = H_GET_BIT(STA_RM_ENABLED_BIT, p_c_sta->bitmask);
-			p_a_sta->btm_enabled = H_GET_BIT(STA_BTM_ENABLED_BIT, p_c_sta->bitmask);
-			p_a_sta->mbo_enabled = H_GET_BIT(STA_MBO_ENABLED_BIT, p_c_sta->bitmask);
-			p_a_sta->ft_enabled = H_GET_BIT(STA_FT_ENABLED_BIT, p_c_sta->bitmask);
-			p_a_sta->owe_enabled = H_GET_BIT(STA_OWE_ENABLED_BIT, p_c_sta->bitmask);
-			p_a_sta->transition_disable = H_GET_BIT(STA_TRASITION_DISABLED_BIT, p_c_sta->bitmask);
-			p_a_sta->reserved = WIFI_CONFIG_STA_GET_RESERVED_VAL(p_c_sta->bitmask);
-
-			p_a_sta->sae_pwe_h2e = p_c_sta->sae_pwe_h2e;
-			p_a_sta->failure_retry_cnt = p_c_sta->failure_retry_cnt;
+			rpc_copy_wifi_sta_config(p_a_sta, p_c_sta);
 			break;
 		}
 		case WIFI_IF_AP: {
@@ -283,10 +274,26 @@ int rpc_parse_rsp(Rpc *rpc_msg, ctrl_cmd_t *app_resp)
 			p_a_ap->ssid_hidden = p_c_ap->ssid_hidden;
 			p_a_ap->max_connection = p_c_ap->max_connection;
 			p_a_ap->beacon_interval = p_c_ap->beacon_interval;
+			p_a_ap->csa_count = p_c_ap->csa_count;
+			p_a_ap->dtim_period = p_c_ap->dtim_period;
 			p_a_ap->pairwise_cipher = p_c_ap->pairwise_cipher;
 			p_a_ap->ftm_responder = p_c_ap->ftm_responder;
-			p_a_ap->pmf_cfg.capable = p_c_ap->pmf_cfg->capable;
-			p_a_ap->pmf_cfg.required = p_c_ap->pmf_cfg->required;
+			if (p_c_ap->pmf_cfg) {
+				p_a_ap->pmf_cfg.capable = p_c_ap->pmf_cfg->capable;
+				p_a_ap->pmf_cfg.required = p_c_ap->pmf_cfg->required;
+			}
+			p_a_ap->sae_pwe_h2e = p_c_ap->sae_pwe_h2e;
+#if H_GOT_AP_CONFIG_PARAM_TRANSITION_DISABLE
+			p_a_ap->transition_disable = p_c_ap->transition_disable;
+#endif
+#if H_PRESENT_IN_ESP_IDF_5_5_0
+			p_a_ap->sae_ext = p_c_ap->sae_ext;
+			if (p_c_ap->bss_max_idle_cfg) {
+				p_a_ap->bss_max_idle_cfg.period = p_c_ap->bss_max_idle_cfg->period;
+				p_a_ap->bss_max_idle_cfg.protected_keep_alive = p_c_ap->bss_max_idle_cfg->protected_keep_alive;
+			}
+			p_a_ap->gtk_rekey_interval = p_c_ap->gtk_rekey_interval;
+#endif
 			break;
 		}
 		default:
@@ -516,7 +523,70 @@ int rpc_parse_rsp(Rpc *rpc_msg, ctrl_cmd_t *app_resp)
 			rpc_msg->resp_get_coprocessor_fwversion->minor1;
 		app_resp->u.coprocessor_fwversion.patch1 =
 			rpc_msg->resp_get_coprocessor_fwversion->patch1;
+
+		// ensure revision, prerelease and build are -1 if not found (0)
+		app_resp->u.coprocessor_fwversion.revision =
+			(rpc_msg->resp_get_coprocessor_fwversion->revision) ?
+			rpc_msg->resp_get_coprocessor_fwversion->revision : -1;
+		app_resp->u.coprocessor_fwversion.prerelease =
+			(rpc_msg->resp_get_coprocessor_fwversion->prerelease) ?
+			rpc_msg->resp_get_coprocessor_fwversion->prerelease : -1;
+		app_resp->u.coprocessor_fwversion.build =
+			(rpc_msg->resp_get_coprocessor_fwversion->build) ?
+			rpc_msg->resp_get_coprocessor_fwversion->build : -1;
+
+		app_resp->u.coprocessor_fwversion.chip_id =
+			rpc_msg->resp_get_coprocessor_fwversion->chip_id;
+		int copy_size = H_MIN(rpc_msg->resp_get_coprocessor_fwversion->idf_target.len,
+				(sizeof(app_resp->u.coprocessor_fwversion.idf_target) - 1));
+		if (copy_size) {
+			g_h.funcs->_h_memcpy(app_resp->u.coprocessor_fwversion.idf_target,
+					rpc_msg->resp_get_coprocessor_fwversion->idf_target.data,
+					copy_size);
+		}
 		break;
+	} case RPC_ID__Resp_WifiSetInactiveTime: {
+		RPC_FAIL_ON_NULL(resp_wifi_set_inactive_time);
+		RPC_ERR_IN_RESP(resp_wifi_set_inactive_time);
+		break;
+	} case RPC_ID__Resp_WifiGetInactiveTime: {
+		RPC_FAIL_ON_NULL(resp_wifi_get_inactive_time);
+		RPC_ERR_IN_RESP(resp_wifi_get_inactive_time);
+		app_resp->u.wifi_inactive_time.sec =
+			rpc_msg->resp_wifi_get_inactive_time->sec;
+		break;
+#if H_WIFI_HE_SUPPORT
+	} case RPC_ID__Resp_WifiStaTwtConfig: {
+		RPC_FAIL_ON_NULL(resp_wifi_sta_twt_config);
+		RPC_ERR_IN_RESP(resp_wifi_sta_twt_config);
+		break;
+	} case RPC_ID__Resp_WifiStaItwtSetup: {
+		RPC_FAIL_ON_NULL(resp_wifi_sta_itwt_setup);
+		RPC_ERR_IN_RESP(resp_wifi_sta_itwt_setup);
+		break;
+	} case RPC_ID__Resp_WifiStaItwtTeardown: {
+		RPC_FAIL_ON_NULL(resp_wifi_sta_itwt_teardown);
+		RPC_ERR_IN_RESP(resp_wifi_sta_itwt_teardown);
+		break;
+	} case RPC_ID__Resp_WifiStaItwtSuspend: {
+		RPC_FAIL_ON_NULL(resp_wifi_sta_itwt_suspend);
+		RPC_ERR_IN_RESP(resp_wifi_sta_itwt_suspend);
+		break;
+	} case RPC_ID__Resp_WifiStaItwtGetFlowIdStatus: {
+		RPC_FAIL_ON_NULL(resp_wifi_sta_itwt_get_flow_id_status);
+		RPC_ERR_IN_RESP(resp_wifi_sta_itwt_get_flow_id_status);
+		app_resp->u.wifi_itwt_flow_id_bitmap =
+			rpc_msg->resp_wifi_sta_itwt_get_flow_id_status->flow_id_bitmap;
+		break;
+	} case RPC_ID__Resp_WifiStaItwtSendProbeReq: {
+		RPC_FAIL_ON_NULL(resp_wifi_sta_itwt_suspend);
+		RPC_ERR_IN_RESP(resp_wifi_sta_itwt_suspend);
+		break;
+	} case RPC_ID__Resp_WifiStaItwtSetTargetWakeTimeOffset: {
+		RPC_FAIL_ON_NULL(resp_wifi_sta_itwt_set_target_wake_time_offset);
+		RPC_ERR_IN_RESP(resp_wifi_sta_itwt_set_target_wake_time_offset);
+		break;
+#endif // H_WIFI_HE_SUPPORT
 #if H_WIFI_DUALBAND_SUPPORT
 	} case RPC_ID__Resp_WifiSetProtocols: {
 		RPC_FAIL_ON_NULL(resp_wifi_set_protocols);
@@ -569,6 +639,260 @@ int rpc_parse_rsp(Rpc *rpc_msg, ctrl_cmd_t *app_resp)
 		RPC_ERR_IN_RESP(resp_wifi_get_bandmode);
 		app_resp->u.wifi_band_mode =
 			rpc_msg->resp_wifi_get_bandmode->bandmode;
+		break;
+#endif // H_WIFI_DUALBAND_SUPPORT
+	} case RPC_ID__Resp_IfaceMacAddrSetGet: {
+		RPC_FAIL_ON_NULL(resp_iface_mac_addr_set_get);
+		RPC_ERR_IN_RESP(resp_iface_mac_addr_set_get);
+		RPC_RSP_COPY_BYTES(app_resp->u.iface_mac.mac, rpc_msg->resp_iface_mac_addr_set_get->mac);
+		break;
+	} case RPC_ID__Resp_IfaceMacAddrLenGet: {
+		RPC_FAIL_ON_NULL(resp_iface_mac_addr_len_get);
+		RPC_ERR_IN_RESP(resp_iface_mac_addr_len_get);
+		app_resp->u.iface_mac_len.type =
+				rpc_msg->resp_iface_mac_addr_len_get->type;
+		app_resp->u.iface_mac_len.len =
+				rpc_msg->resp_iface_mac_addr_len_get->len;
+		break;
+	} case RPC_ID__Resp_FeatureControl: {
+		RPC_FAIL_ON_NULL(resp_feature_control);
+		RPC_ERR_IN_RESP(resp_feature_control);
+		break;
+#ifdef H_PEER_DATA_TRANSFER
+	} case RPC_ID__Resp_CustomRpc: {
+		RPC_FAIL_ON_NULL(resp_custom_rpc);
+		RPC_ERR_IN_RESP(resp_custom_rpc);
+		ESP_LOGD(TAG, "Custom RPC response received: %zu bytes", rpc_msg->resp_custom_rpc->data.len);
+		app_resp->u.custom_rpc.custom_msg_id = rpc_msg->resp_custom_rpc->custom_msg_id;
+		if (rpc_msg->resp_custom_rpc->data.data && rpc_msg->resp_custom_rpc->data.len > 0) {
+			/* Allocate memory for response data */
+			app_resp->u.custom_rpc.data = (uint8_t *)g_h.funcs->_h_malloc(rpc_msg->resp_custom_rpc->data.len);
+
+			RPC_FAIL_ON_NULL_PRINT(app_resp->u.custom_rpc.data, "Malloc Failed");
+
+			if (app_resp->u.custom_rpc.data) {
+				g_h.funcs->_h_memcpy(app_resp->u.custom_rpc.data, rpc_msg->resp_custom_rpc->data.data, rpc_msg->resp_custom_rpc->data.len);
+				app_resp->u.custom_rpc.data_len = rpc_msg->resp_custom_rpc->data.len;
+				app_resp->u.custom_rpc.free_func = g_h.funcs->_h_free; /* Default free function */
+			}
+		}
+		break;
+#endif
+	} case RPC_ID__Resp_AppGetDesc: {
+		RPC_FAIL_ON_NULL(resp_app_get_desc);
+		RPC_ERR_IN_RESP(resp_app_get_desc);
+		RPC_FAIL_ON_NULL(resp_app_get_desc->app_desc);
+		// copy over the app descriptor elements
+		esp_hosted_app_desc_t *p_a = &app_resp->u.app_desc;
+		EspAppDesc *p_c = rpc_msg->resp_app_get_desc->app_desc;
+		p_a->magic_word = p_c->magic_word;
+		p_a->secure_version = p_c->secure_version;
+		RPC_RSP_COPY_BYTES(p_a->version, p_c->version);
+		RPC_RSP_COPY_BYTES(p_a->project_name, p_c->project_name);
+		RPC_RSP_COPY_BYTES(p_a->time, p_c->time);
+		RPC_RSP_COPY_BYTES(p_a->date, p_c->date);
+		RPC_RSP_COPY_BYTES(p_a->idf_ver, p_c->idf_ver);
+		RPC_RSP_COPY_BYTES(p_a->app_elf_sha256, p_c->app_elf_sha256);
+		p_a->min_efuse_blk_rev_full = p_c->min_efuse_blk_rev_full;
+		p_a->max_efuse_blk_rev_full = p_c->max_efuse_blk_rev_full;
+		p_a->mmu_page_size = p_c->mmu_page_size;
+		break;
+	} case RPC_ID__Resp_SetDhcpDnsStatus: {
+		RPC_FAIL_ON_NULL(resp_set_dhcp_dns);
+		RPC_ERR_IN_RESP(resp_set_dhcp_dns);
+		break;
+#if H_MEM_MONITOR
+	} case RPC_ID__Resp_MemMonitor: {
+		RPC_FAIL_ON_NULL(resp_mem_monitor);
+		RPC_ERR_IN_RESP(resp_mem_monitor);
+		RPC_FAIL_ON_NULL(resp_mem_monitor->curr_internal);
+		RPC_FAIL_ON_NULL(resp_mem_monitor->curr_internal->mem_dma);
+		RPC_FAIL_ON_NULL(resp_mem_monitor->curr_internal->mem_8bit);
+		RPC_FAIL_ON_NULL(resp_mem_monitor->curr_external);
+		RPC_FAIL_ON_NULL(resp_mem_monitor->curr_external->mem_dma);
+		RPC_FAIL_ON_NULL(resp_mem_monitor->curr_external->mem_8bit);
+
+		// copy over the response
+		esp_hosted_curr_mem_info_t *p_a = &app_resp->u.curr_mem_info;
+		RpcRespMemMonitor *p_c = rpc_msg->resp_mem_monitor;
+
+		if (p_c->config == RPC__MEM_MONITOR_CONFIG__MEMMONITOR_NO_CHANGE) {
+			p_a->config = ESP_HOSTED_MEMMONITOR_NO_CHANGE;
+		} else if (p_c->config == RPC__MEM_MONITOR_CONFIG__MEMMONITOR_DISABLE) {
+			p_a->config = ESP_HOSTED_MEMMONITOR_DISABLE;
+		} else if (p_c->config == RPC__MEM_MONITOR_CONFIG__MEMMONITOR_ENABLE) {
+			p_a->config = ESP_HOSTED_MEMMONITOR_ENABLE;
+		}
+		p_a->report_always = p_c->report_always;
+		p_a->interval_sec = p_c->interval_sec;
+		p_a->curr_total_heap_size = p_c->curr_total_heap_size;
+		p_a->curr_internal.cap_dma.free_size           = p_c->curr_internal->mem_dma->free_size;
+		p_a->curr_internal.cap_dma.largest_free_block  = p_c->curr_internal->mem_dma->largest_free_block;
+		p_a->curr_internal.cap_8bit.free_size          = p_c->curr_internal->mem_8bit->free_size;
+		p_a->curr_internal.cap_8bit.largest_free_block = p_c->curr_internal->mem_8bit->largest_free_block;
+		p_a->curr_external.cap_dma.free_size           = p_c->curr_external->mem_dma->free_size;
+		p_a->curr_external.cap_dma.largest_free_block  = p_c->curr_external->mem_dma->largest_free_block;
+		p_a->curr_external.cap_8bit.free_size          = p_c->curr_external->mem_8bit->free_size;
+		p_a->curr_external.cap_8bit.largest_free_block = p_c->curr_external->mem_8bit->largest_free_block;
+		break;
+#endif
+#if H_WIFI_ENTERPRISE_SUPPORT
+	} case RPC_ID__Resp_WifiStaEnterpriseEnable: {
+		RPC_FAIL_ON_NULL(resp_wifi_sta_enterprise_enable);
+		RPC_ERR_IN_RESP(resp_wifi_sta_enterprise_enable);
+		break;
+	} case RPC_ID__Resp_WifiStaEnterpriseDisable: {
+		RPC_FAIL_ON_NULL(resp_wifi_sta_enterprise_disable);
+		RPC_ERR_IN_RESP(resp_wifi_sta_enterprise_disable);
+		break;
+	} case RPC_ID__Resp_EapSetIdentity: {
+		RPC_FAIL_ON_NULL(resp_eap_set_identity);
+		RPC_ERR_IN_RESP(resp_eap_set_identity);
+		break;
+	} case RPC_ID__Resp_EapClearIdentity: {
+		RPC_FAIL_ON_NULL(resp_eap_clear_identity);
+		RPC_ERR_IN_RESP(resp_eap_clear_identity);
+		break;
+	} case RPC_ID__Resp_EapSetUsername: {
+		RPC_FAIL_ON_NULL(resp_eap_set_username);
+		RPC_ERR_IN_RESP(resp_eap_set_username);
+		break;
+	} case RPC_ID__Resp_EapClearUsername: {
+		RPC_FAIL_ON_NULL(resp_eap_clear_username);
+		RPC_ERR_IN_RESP(resp_eap_clear_username);
+		break;
+	} case RPC_ID__Resp_EapSetPassword: {
+		RPC_FAIL_ON_NULL(resp_eap_set_password);
+		RPC_ERR_IN_RESP(resp_eap_set_password);
+		break;
+	} case RPC_ID__Resp_EapClearPassword: {
+		RPC_FAIL_ON_NULL(resp_eap_clear_password);
+		RPC_ERR_IN_RESP(resp_eap_clear_password);
+		break;
+	} case RPC_ID__Resp_EapSetNewPassword: {
+		RPC_FAIL_ON_NULL(resp_eap_set_new_password);
+		RPC_ERR_IN_RESP(resp_eap_set_new_password);
+		break;
+	} case RPC_ID__Resp_EapClearNewPassword: {
+		RPC_FAIL_ON_NULL(resp_eap_clear_new_password);
+		RPC_ERR_IN_RESP(resp_eap_clear_new_password);
+		break;
+	} case RPC_ID__Resp_EapSetCaCert: {
+		RPC_FAIL_ON_NULL(resp_eap_set_ca_cert);
+		RPC_ERR_IN_RESP(resp_eap_set_ca_cert);
+		break;
+	} case RPC_ID__Resp_EapClearCaCert: {
+		RPC_FAIL_ON_NULL(resp_eap_clear_ca_cert);
+		RPC_ERR_IN_RESP(resp_eap_clear_ca_cert);
+		break;
+	} case RPC_ID__Resp_EapSetCertificateAndKey: {
+		RPC_FAIL_ON_NULL(resp_eap_set_certificate_and_key);
+		RPC_ERR_IN_RESP(resp_eap_set_certificate_and_key);
+		break;
+	} case RPC_ID__Resp_EapClearCertificateAndKey: {
+		RPC_FAIL_ON_NULL(resp_eap_clear_certificate_and_key);
+		RPC_ERR_IN_RESP(resp_eap_clear_certificate_and_key);
+		break;
+	} case RPC_ID__Resp_EapGetDisableTimeCheck: {
+		RPC_FAIL_ON_NULL(resp_eap_get_disable_time_check);
+		RPC_ERR_IN_RESP(resp_eap_get_disable_time_check);
+		app_resp->u.eap_disable_time_check.disable = rpc_msg->resp_eap_get_disable_time_check->disable;
+		break;
+	} case RPC_ID__Resp_EapSetTtlsPhase2Method: {
+		RPC_FAIL_ON_NULL(resp_eap_set_ttls_phase2_method);
+		RPC_ERR_IN_RESP(resp_eap_set_ttls_phase2_method);
+		break;
+	} case RPC_ID__Resp_EapSetSuitebCertification: {
+		RPC_FAIL_ON_NULL(resp_eap_set_suiteb_certification);
+		RPC_ERR_IN_RESP(resp_eap_set_suiteb_certification);
+		break;
+	} case RPC_ID__Resp_EapSetPacFile: {
+		RPC_FAIL_ON_NULL(resp_eap_set_pac_file);
+		RPC_ERR_IN_RESP(resp_eap_set_pac_file);
+		break;
+	} case RPC_ID__Resp_EapSetFastParams: {
+		RPC_FAIL_ON_NULL(resp_eap_set_fast_params);
+		RPC_ERR_IN_RESP(resp_eap_set_fast_params);
+		break;
+	} case RPC_ID__Resp_EapUseDefaultCertBundle: {
+		RPC_FAIL_ON_NULL(resp_eap_use_default_cert_bundle);
+		RPC_ERR_IN_RESP(resp_eap_use_default_cert_bundle);
+		break;
+	} case RPC_ID__Resp_WifiSetOkcSupport: {
+		RPC_FAIL_ON_NULL(resp_wifi_set_okc_support);
+		RPC_ERR_IN_RESP(resp_wifi_set_okc_support);
+		break;
+	} case RPC_ID__Resp_EapSetDomainName: {
+		RPC_FAIL_ON_NULL(resp_eap_set_domain_name);
+		RPC_ERR_IN_RESP(resp_eap_set_domain_name);
+		break;
+	} case RPC_ID__Resp_EapSetDisableTimeCheck: {
+		RPC_FAIL_ON_NULL(resp_eap_set_disable_time_check);
+		RPC_ERR_IN_RESP(resp_eap_set_disable_time_check);
+		break;
+	} case RPC_ID__Resp_EapSetEapMethods: {
+		RPC_FAIL_ON_NULL(resp_eap_set_eap_methods);
+		RPC_ERR_IN_RESP(resp_eap_set_eap_methods);
+		break;
+#endif
+#if H_DPP_SUPPORT
+	} case RPC_ID__Resp_SuppDppInit: {
+		RPC_FAIL_ON_NULL(resp_supp_dpp_init);
+		RPC_ERR_IN_RESP(resp_supp_dpp_init);
+		break;
+	} case RPC_ID__Resp_SuppDppDeinit: {
+		RPC_FAIL_ON_NULL(resp_supp_dpp_deinit);
+		RPC_ERR_IN_RESP(resp_supp_dpp_deinit);
+		break;
+	} case RPC_ID__Resp_SuppDppBootstrapGen: {
+		RPC_FAIL_ON_NULL(resp_supp_dpp_bootstrap_gen);
+		RPC_ERR_IN_RESP(resp_supp_dpp_bootstrap_gen);
+		break;
+	} case RPC_ID__Resp_SuppDppStartListen: {
+		RPC_FAIL_ON_NULL(resp_supp_dpp_start_listen);
+		RPC_ERR_IN_RESP(resp_supp_dpp_start_listen);
+		break;
+	} case RPC_ID__Resp_SuppDppStopListen: {
+		RPC_FAIL_ON_NULL(resp_supp_dpp_stop_listen);
+		RPC_ERR_IN_RESP(resp_supp_dpp_stop_listen);
+		break;
+#endif
+
+#if H_GPIO_EXPANDER_SUPPORT
+	} case RPC_ID__Resp_GpioConfig: {
+		RPC_FAIL_ON_NULL(resp_gpio_config);
+		RPC_ERR_IN_RESP(resp_gpio_config);
+		break;
+	} case RPC_ID__Resp_GpioResetPin: {
+		RPC_FAIL_ON_NULL(resp_gpio_reset);
+		RPC_ERR_IN_RESP(resp_gpio_reset);
+		break;
+	} case RPC_ID__Resp_GpioSetLevel: {
+		RPC_FAIL_ON_NULL(resp_gpio_set_level);
+		RPC_ERR_IN_RESP(resp_gpio_set_level);
+		break;
+	} case RPC_ID__Resp_GpioGetLevel: {
+		RPC_FAIL_ON_NULL(resp_gpio_get_level);
+		RPC_ERR_IN_RESP(resp_gpio_get_level);
+		app_resp->u.gpio_get_level = rpc_msg->resp_gpio_get_level->level;
+		break;
+	} case RPC_ID__Resp_GpioSetDirection: {
+		RPC_FAIL_ON_NULL(resp_gpio_set_direction);
+		RPC_ERR_IN_RESP(resp_gpio_set_direction);
+		break;
+	} case RPC_ID__Resp_GpioInputEnable: {
+		RPC_FAIL_ON_NULL(resp_gpio_input_enable);
+		RPC_ERR_IN_RESP(resp_gpio_input_enable);
+		break;
+	} case RPC_ID__Resp_GpioSetPullMode: {
+		RPC_FAIL_ON_NULL(resp_gpio_set_pull_mode);
+		RPC_ERR_IN_RESP(resp_gpio_set_pull_mode);
+		break;
+#endif
+#if H_EXT_COEX_SUPPORT
+	} case RPC_ID__Resp_ExtCoex: {
+		RPC_FAIL_ON_NULL(resp_ext_coex);
+		RPC_ERR_IN_RESP(resp_ext_coex);
 		break;
 #endif
 	} default: {

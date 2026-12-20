@@ -29,6 +29,7 @@ This can be any generic microcontroller (MCU). We demonstrate any ESP as host. U
 - Host extends the capabilities of the Hosted co-processor through Remote Procedure Calls (RPCs). The Host MCU sends these RPC commands to the Hosted co-processor using a reliable communication bus, like SPI, SDIO, or UART. The Hosted co-processor then handles the RPC and provides the requested functionality to the Host MCU.
 - The data (network or Bluetooth) is packaged efficiently at the transport layer to minimize overhead and delays when passing between the Host and co-processor.
 - This modular design allows any MCU to be used as the Host, and any ESP chip with Wi-Fi and/or Bluetooth to be used as the Hosted co-processor. The RPC calls can also be extended to provide any function required by the Host, as long as the co-processor can support it.
+- The RPCs implemented are [listed in this document](https://github.com/espressif/esp-hosted-mcu/blob/main/docs/implemented_rpcs.md), including the ESP-Hosted release version that implements the RPCs.
 
 ## 3 Solution Flexibility
 
@@ -44,6 +45,10 @@ This can be any generic microcontroller (MCU). We demonstrate any ESP as host. U
   - The user is not limited to just using the co-processor for wireless connectivity. They have complete control over the co-processor's resources, allowing for a more flexible and powerful system.
 - **Extensible RPC library**
   - The Remote Procedure Call (RPC) used by ESP-Hosted can be extended to provide any function required by the Host, as long as the co-processor can support it. Currently, the essential [ESP-IDF](https://github.com/espressif/esp-idf) Wi-Fi functions have been implemented.
+
+## 3.1 Features Supported by ESP-Hosted
+
+See the [Features](https://github.com/espressif/esp-hosted-mcu/blob/main/docs/features.md) document for features currently supported by ESP-Hosted.
 
 ## 4 Quick Demo with ESP32-P4-Function-EV-Board
 
@@ -96,7 +101,7 @@ ESP-Hosted-MCU Solution is dependent on `ESP-IDF`, `esp_wifi_remote` and `protob
 
 ###### ESP-IDF
   - [`ESP-IDF`](https://github.com/espressif/esp-idf) is the development framework for Espressif SoCs supported on Windows, Linux and macOS
-  - ESP-Hosted-MCU solution is based on ESP-IDF as base software. ESP chipsets as host and slave always tried to design such a way that ESP-IDF components are re-used.
+  - ESP-Hosted-MCU solution is based on ESP-IDF as base software. ESP chipsets as host and slave always tried to design such a way that ESP-IDF components are reused.
   - Although, We totally understand, host MCUs in case of non-ESP chipset may not desire to be dependent on ESP-IDF. The port layer is written to avoid suc dependencies. Some crucial ESP-IDF components could also be just copy-pasted to fast-track the non-ESP host development.
 
 ###### Wi-Fi Remote
@@ -105,22 +110,22 @@ ESP-Hosted-MCU Solution is dependent on `ESP-IDF`, `esp_wifi_remote` and `protob
 
 ###### Protobuf
   - [`protobuf-c`](https://github.com/protobuf-c/protobuf-c) is data serialization framework provided by Google. RPC messages communicated in host and slave are protobuf encoded.
-  - It helps to avoid manual serialization or endien-ness conversion.
+  - It helps to avoid manual serialization or endian-ness conversion.
   - Provides Flexibility for users to port the ESP-Hosted-MCU RPC framework in any protobuf supported programming language
   - Code is checked-out as submodule at `common/protobuf-c`
 
 ##### 5.2.1 How Dependencies Work Together (short explanation)
 - RPC Request - Response
   - Wi-Fi Remote is an API layer or interface that provides the standard ESP-IDF Wi-Fi calls to the application (`esp_wifi_init()`, etc.)
-  - Wi-Fi Remote forwards the Wi-Fi calls to ESP-Hosted, as ESP-Hosted 'implements' tha APIs provided by Wi-Fi Remote interface.
+  - Wi-Fi Remote forwards the Wi-Fi calls to ESP-Hosted, as ESP-Hosted 'implements' the APIs provided by Wi-Fi Remote interface.
   - ESP-Hosted host MCU creates RPC requests which are protobuf encoded and sends over the transport (SPI/SDIO etc) to the slave.
   - Slave de-serialize the protobuf RPC request and response send back to host over transport, again with protobuf serialised.
-  - Responses received at transport returned to Wi-Fi Remote, which returns the reponses to the calling app at host
+  - Responses received at transport returned to Wi-Fi Remote, which returns the responses to the calling app at host
   - To the app, it is as if it made a standard ESP-IDF Wi-Fi API call.
 - RPC Event
   - Asynchronous Wi-Fi events when subscribed, are sent by slave to host.
   - These events terminate in standard ESP-IDF event loop on the host
-- Please note, Only RPC i.e. control packets are serialised. Data Packets are never serialised as they do not need endien conversion.
+- Please note, Only RPC i.e. control packets are serialised. Data Packets are never serialised as they do not need endian conversion.
 
 ## 6 Decide the communication bus in between host and slave
 
@@ -138,45 +143,50 @@ Legends:
 - `BT` : Bluetooth
 - `+2` in column `Num of GPIOs`
   - There are two GPIOs additional applicable for all the transports
-  - (1) Co-Processor reset: Host needs one additional pin to connect to `RST`/`EN` pin of co-processor, to reset on bootup
+  - (1) Co-Processor reset: Host needs one additional pin to connect to `RST`/`EN` pin of co-processor, to reset on boot-up
   - (2) Ground: Grounds of both chipsets need to be connected.
   - If you use jumper cable connections, connect as many grounds as possible in between two boards for better noise cancellation.
 - `Any_Slave`
-  - Co-processor suppored: ESP32, ESP32-C2, ESP32-C3, ESP32-C5, ESP32-C6, ESP32-S2, ESP32-S3
+  - Co-processor supported: ESP32, ESP32-C2, ESP32-C3, ESP32-C5, ESP32-C6, ESP32-S2, ESP32-S3
   - Classic ESP32 supports 'Classic BT', 'BLE 4.2' & 'BTDM'
-  - Rest all chipsets support BLE only. BLE version supported is 5.0+. Exact bluetooth versions could be refered from [ESP Product Selector Page](https://products.espressif.com/#/product-selector)
+  - Rest all chipsets support BLE only. BLE version supported is 5.0+. Exact bluetooth versions could be referred from [ESP Product Selector Page](https://products.espressif.com/#/product-selector)
 - `Dedicated platforms`
   - Bluetooth uses dedicated platform, UART and Wi-Fi uses any other base transport
-  - In other platforms, Bluetooth and Wi-Fi re-use same platform and hence use less GPIOs and less complicated
+  - In other platforms, Bluetooth and Wi-Fi reuse same platform and hence use less GPIOs and less complicated
   - This transport combination allows Bluetooth to use dedicated uart transportt with additional 2 or 4 depending on hardware flow control.
-- (S) : Sheild box reading
-- (O) : Over the air reading
 - TBD : To be determined
-- iperf : iperf2 with test resukts in mbps
+- iperf : iperf2 with test results in Mbits/sec
+
+> [!NOTE]
+> For the shield box readings marked with (S), full network set up explained in [Shield Box Test Setup](shield-box-test-setup.md)
 
 **Host can be any ESP chipset or any non-ESP MCU.**
 
 ###### Hosted Transports table
-
 | Transport | Type | Num of GPIOs | Setup with | Co-processor supported | Host Tx iperf | Host Rx iperf | Remarks |
 |:---------------:|:-----:|:------------:|:----------------:|:--------------:|:------------:|:-----------:|:--------------------------:|
 | Standard SPI | FD | 6 | jumper or PCB | Any_Slave | udp: 24 tcp: 22 | udp: 25 tcp: 22| Simplest solution for quick test |
-| Dual SPI | HD | 5 | jumper or PCB | Any_Slave [1] | udp: 32 tcp: 26 (O) | udp: 33 tcp: 25 (O) | Better throughput, but half duplex |
-| Quad SPI | HD | 7 | PCB only | Any_Slave [1] | udp: 41 tcp: 29 (O) | udp: 42 tcp: 28 (O) | Due to signal integrity, PCB is mandatory |
-| SDIO 1-Bit | HD | 4  | jumper or PCB | ESP32, ESP32-C6 | TBD | TBD | Stepping stone for PCB based SDIO 4-bit |
-| SDIO 4-Bit | HD | 6 | PCB only | ESP32, ESP32-C6 | udp: 79.5 tcp: 53.4 (S) | udp: 68.1 tcp: 44 (S) | Highest performance |
+| 1-bit SPI | HD | 4 | jumper or PCB | Any_Slave <sub>[1]</sub> | udp: 22 tcp: 19 <sub>(O)</sub> | udp: 20 tcp: 17 <sub>(O)</sub> | 1-bit, half duplex |
+| Dual SPI | HD | 5 | jumper or PCB | Any_Slave <sub>[1]</sub> | udp: 32 tcp: 26 <sub>(O)</sub> | udp: 33 tcp: 25 <sub>(O)</sub> | Better throughput, but half duplex |
+| Quad SPI | HD | 7 | PCB only | Any_Slave <sub>[1]</sub> | udp: 41 tcp: 29 <sub>(O)</sub> | udp: 42 tcp: 28 <sub>(O)</sub> | Due to signal integrity, PCB is mandatory |
+| SDIO 1-Bit | HD | 4  | jumper or PCB | ESP32, ESP32-C6, ESP32-C5, ESP32-C61 | TBD | TBD | Stepping stone for PCB based SDIO 4-bit |
+| SDIO 4-Bit | HD | 6 | PCB only | ESP32, ESP32-C6, ESP32-C5, ESP32-C61 <sub>[3]</sub> | udp: 79.5 tcp: 53.4 <sub>(S)</sub> | udp: 68.1 tcp: 44 <sub>(S)</sub> | Highest performance |
 | Only BT over UART | FD | 2 or 4 | jumper or PCB | Any_Slave | NA | NA | Dedicated Bluetooth over UART pins |
-| UART | FD | 2 | jumper or PCB | Any_Slave | udp: 0.68 tcp: 0.67 (O) | udp: 0.68 tcp: 0.60 (O) | UART dedicated for BT & Wi-Fi [2] |
+| UART | FD | 2 | jumper or PCB | Any_Slave | udp: 0.68 tcp: 0.67 <sub>(O)</sub> | udp: 0.68 tcp: 0.60 <sub>(O)</sub> | UART dedicated for BT & Wi-Fi <sub>[2]</sub> |
 | Dedicated platforms | FD | Extra 2 or 4 | jumper or PCB | Any_Slave | NA | NA | UART dedicated for BT & Wi-Fi on any other transport |
 
 > [!NOTE]
-> - [1] Dual/Quad SPI is not supported on ESP32
->
-> - [2] UART is only suitable for low throughput environments
+> - [1] 1-bit/Dual/Quad SPI is not supported on ESP32
+> - [2] UART is suitable only for low throughput environments. Throughput was obtained with a baud rate of 921600. On the ESP32-P4 + C6 development board, a baud rate of 4 Mbits/s can be achieved, giving TCP/UDP throughput of around 3.3 MBits/s.
+> - [3] SDIO 4-Bit performance figures are measured with ESP32-C6 in shield box with 40MHz bandwidth
+> - (S) Shield box measurements
+> - (O) Over-the-air measurements
+> - FD Full duplex interface
+> - HD Half duplex interface
 
 With jumper cables, 'Standard SPI' and 'Dual SPI' solutions are easiest to evaluate, without much of hardware dependencies. SDIO 1-Bit can be tested with jumper cables, but it needs some additional hardware config, such as installation of external pull-up registers.
 
-In case case of dedicated platforms, Blutooth uses standard HCI over UART. In rest of cases, Bluetooth and Wi-Fi uses same transport and hence less GPIOs and less complicated. In shared mode, bluetooth runs as Hosted HCI (multiplexed mode)
+In case case of dedicated platforms, Bluetooth uses standard HCI over UART. In rest of cases, Bluetooth and Wi-Fi uses same transport and hence less GPIOs and less complicated. In shared mode, bluetooth runs as Hosted HCI (multiplexed mode)
 
 ## 7 ESP-Hosted-MCU Header
 
@@ -184,42 +194,41 @@ In case case of dedicated platforms, Blutooth uses standard HCI over UART. In re
 
 Host and slave always populate below header at the start of every frame, irrespective of actual or dummy data in payload.
 
-| Field          | Type     | Bits | Mandatory? | Description                                                                 |
-|----------------|----------|------|------------|-----------------------------------------------------------------------------|
-| if_type        | uint8_t  | 4    | M          | Interface type                                                              |
-| if_num         | uint8_t  | 4    | M          | Interface number                                                            |
-| flags          | uint8_t  | 8    | M          | Flags for additional information                                            |
-| len            | uint16_t | 16   | M          | Length of the payload                                                       |
-| offset         | uint16_t | 16   | M          | Offset for the payload                                                      |
-| checksum       | uint16_t | 16   | M          | Checksum for error detection  (0 if checksum disabled)                      |
-| seq_num        | uint16_t | 16   | O          | Sequence number for tracking packets (Useful in debugging)                  |
-| throttle_cmd   | uint8_t  | 0 or 2    | O          | Flow control command                                                            |
-| reserved2      | uint8_t  | 6 or 8    | M          | Reserved bits                                                               |
-| reserved3      | uint8_t  | 8    | M          | Reserved byte (union field)                                                 |
-| hci\_pkt\_type or priv\_pkt\_type   | uint8_t  | 8    | M          | Packet type for HCI interface (union field)                                 |
+| Field                             | Type     | Bits   | Mandatory? | Description                                                |
+|-----------------------------------|----------|--------|------------|------------------------------------------------------------|
+| if_type                           | uint8_t  | 4      | M          | Interface type                                             |
+| if_num                            | uint8_t  | 4      | M          | Interface number                                           |
+| flags                             | uint8_t  | 8      | M          | Flags for additional information                           |
+| len                               | uint16_t | 16     | M          | Length of the payload                                      |
+| offset                            | uint16_t | 16     | M          | Offset for the payload                                     |
+| checksum                          | uint16_t | 16     | M          | Checksum for error detection  (0 if checksum disabled)     |
+| seq_num                           | uint16_t | 16     | O          | Sequence number for tracking packets (Useful in debugging) |
+| throttle_cmd                      | uint8_t  | 0 or 2 | O          | Flow control command                                       |
+| reserved2                         | uint8_t  | 6 or 8 | M          | Reserved bits                                              |
+| reserved3                         | uint8_t  | 8      | M          | Reserved byte (union field)                                |
+| hci\_pkt\_type or priv\_pkt\_type | uint8_t  | 8      | M          | Packet type for HCI interface (union field)                |
 
 ### 7.2 Interface Types
 
 Start of header states which type of frame is being carried.
 
-| Interface Type       | Value | Description                                      |
-|----------------------|-------|--------------------------------------------------|
-| ESP\_INVALID\_IF       | 0     | Invalid interface                                |
-| ESP\_STA\_IF           | 1     | Station frame                                    |
-| ESP\_AP\_IF            | 2     | SoftAP frame                                     |
-| ESP\_SERIAL\_IF        | 3     | Control frame                                    |
-| ESP\_HCI\_IF           | 4     | Bluetooth Hosted HCI frame                       |
-| ESP\_PRIV\_IF          | 5     | Private communication between slave and host     |
-| ESP\_TEST\_IF          | 6     | Transport throughput test                        |
-| ESP\_ETH\_IF           | 7     | Invalid                                          |
-| ESP\_MAX\_IF           | 8     | type mentioned in dummy or empty frame           |
+| Interface Type   | Value | Description                                  |
+|------------------|-------|----------------------------------------------|
+| ESP\_INVALID\_IF | 0     | Invalid interface                            |
+| ESP\_STA\_IF     | 1     | Station frame                                |
+| ESP\_AP\_IF      | 2     | SoftAP frame                                 |
+| ESP\_SERIAL\_IF  | 3     | Control frame                                |
+| ESP\_HCI\_IF     | 4     | Bluetooth Hosted HCI frame                   |
+| ESP\_PRIV\_IF    | 5     | Private communication between slave and host |
+| ESP\_TEST\_IF    | 6     | Transport throughput test                    |
+| ESP\_ETH\_IF     | 7     | Invalid                                      |
+| ESP\_MAX\_IF     | 8     | type mentioned in dummy or empty frame       |
 
 ## 8 Detailed Setup
 
 Once you decided the transport to use, this section should guide how to set this transport, with hardware connections, configurations and verification. Users can evaluate one transport first and then move to other.
 
 > [!IMPORTANT]
->
 > [Design Considerations](https://github.com/espressif/esp-hosted-mcu/blob/main/docs/design_consideration.md) that could be referred to, before you stick to any transport option. Referring to these consideration would help to get you faster to solution, make your design stable and less error-prone.
 
 
@@ -261,6 +270,8 @@ Check [examples](https://github.com/espressif/esp-hosted-mcu/tree/main/examples)
 If you encounter issues with using ESP-Hosted, see the following guide:
 
 - [Troubleshooting Guide](https://github.com/espressif/esp-hosted-mcu/blob/main/docs/troubleshooting.md)
+- [Migration Guide](https://github.com/espressif/esp-hosted-mcu/blob/main/docs/migration_guide.md)
+- if you are upgrading to ESP-Hosted version V2.5.2 (or later) from an earlier version, there has been a change in the operation of the Bluetooth Controller on the co-processor. See [Migrating to V2.5.2](https://github.com/espressif/esp-hosted-mcu/blob/main/docs/migration_guide.md#migrating-to-v252) in the Migration Guide for more information.
 
 ## 11 References
 
