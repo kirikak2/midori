@@ -19,11 +19,14 @@ typedef struct WifiInitConfig WifiInitConfig;
 typedef struct WifiCountry WifiCountry;
 typedef struct WifiActiveScanTime WifiActiveScanTime;
 typedef struct WifiScanTime WifiScanTime;
+typedef struct WifiScanChannelBitmap WifiScanChannelBitmap;
 typedef struct WifiScanConfig WifiScanConfig;
+typedef struct WifiScanDefaultParams WifiScanDefaultParams;
 typedef struct WifiHeApInfo WifiHeApInfo;
 typedef struct WifiApRecord WifiApRecord;
 typedef struct WifiScanThreshold WifiScanThreshold;
 typedef struct WifiPmfConfig WifiPmfConfig;
+typedef struct WifiBssMaxIdleConfig WifiBssMaxIdleConfig;
 typedef struct WifiApConfig WifiApConfig;
 typedef struct WifiStaConfig WifiStaConfig;
 typedef struct WifiConfig WifiConfig;
@@ -57,7 +60,14 @@ typedef struct WifiEventApWpsRgFailReason WifiEventApWpsRgFailReason;
 typedef struct WifiEventApWpsRgSuccess WifiEventApWpsRgSuccess;
 typedef struct WifiProtocols WifiProtocols;
 typedef struct WifiBandwidths WifiBandwidths;
+typedef struct WifiItwtSetupConfig WifiItwtSetupConfig;
+typedef struct WifiTwtConfig WifiTwtConfig;
+typedef struct EspAppDesc EspAppDesc;
+typedef struct HeapSizeThreshold HeapSizeThreshold;
+typedef struct MemInfo MemInfo;
+typedef struct HeapInfo HeapInfo;
 typedef struct ConnectedSTAList ConnectedSTAList;
+typedef struct EapFastConfig EapFastConfig;
 typedef struct RpcReqGetMacAddress RpcReqGetMacAddress;
 typedef struct RpcRespGetMacAddress RpcRespGetMacAddress;
 typedef struct RpcReqGetMode RpcReqGetMode;
@@ -76,6 +86,10 @@ typedef struct RpcReqOTAWrite RpcReqOTAWrite;
 typedef struct RpcRespOTAWrite RpcRespOTAWrite;
 typedef struct RpcReqOTAEnd RpcReqOTAEnd;
 typedef struct RpcRespOTAEnd RpcRespOTAEnd;
+typedef struct RpcReqOTAActivate RpcReqOTAActivate;
+typedef struct RpcRespOTAActivate RpcRespOTAActivate;
+typedef struct RpcReqAppGetDesc RpcReqAppGetDesc;
+typedef struct RpcRespAppGetDesc RpcRespAppGetDesc;
 typedef struct RpcReqWifiSetMaxTxPower RpcReqWifiSetMaxTxPower;
 typedef struct RpcRespWifiSetMaxTxPower RpcRespWifiSetMaxTxPower;
 typedef struct RpcReqWifiGetMaxTxPower RpcReqWifiGetMaxTxPower;
@@ -148,6 +162,8 @@ typedef struct RpcRespWifiStaGetNegotiatedPhymode RpcRespWifiStaGetNegotiatedPhy
 typedef struct RpcRespWifiApGetStaAid RpcRespWifiApGetStaAid;
 typedef struct RpcReqWifiStaGetRssi RpcReqWifiStaGetRssi;
 typedef struct RpcRespWifiStaGetRssi RpcRespWifiStaGetRssi;
+typedef struct RpcReqWifiScanParams RpcReqWifiScanParams;
+typedef struct RpcRespWifiScanParams RpcRespWifiScanParams;
 typedef struct RpcReqWifiStaGetAid RpcReqWifiStaGetAid;
 typedef struct RpcRespWifiStaGetAid RpcRespWifiStaGetAid;
 typedef struct RpcReqWifiSetProtocols RpcReqWifiSetProtocols;
@@ -166,8 +182,48 @@ typedef struct RpcReqWifiSetBandMode RpcReqWifiSetBandMode;
 typedef struct RpcRespWifiSetBandMode RpcRespWifiSetBandMode;
 typedef struct RpcReqWifiGetBandMode RpcReqWifiGetBandMode;
 typedef struct RpcRespWifiGetBandMode RpcRespWifiGetBandMode;
+typedef struct RpcReqWifiSetInactiveTime RpcReqWifiSetInactiveTime;
+typedef struct RpcRespWifiSetInactiveTime RpcRespWifiSetInactiveTime;
+typedef struct RpcReqWifiGetInactiveTime RpcReqWifiGetInactiveTime;
+typedef struct RpcRespWifiGetInactiveTime RpcRespWifiGetInactiveTime;
+typedef struct RpcReqWifiStaItwtSetup RpcReqWifiStaItwtSetup;
+typedef struct RpcRespWifiStaItwtSetup RpcRespWifiStaItwtSetup;
+typedef struct RpcReqWifiStaItwtTeardown RpcReqWifiStaItwtTeardown;
+typedef struct RpcRespWifiStaItwtTeardown RpcRespWifiStaItwtTeardown;
+typedef struct RpcReqWifiStaItwtSuspend RpcReqWifiStaItwtSuspend;
+typedef struct RpcRespWifiStaItwtSuspend RpcRespWifiStaItwtSuspend;
+typedef struct RpcReqWifiStaItwtGetFlowIdStatus RpcReqWifiStaItwtGetFlowIdStatus;
+typedef struct RpcRespWifiStaItwtGetFlowIdStatus RpcRespWifiStaItwtGetFlowIdStatus;
+typedef struct RpcReqWifiStaItwtSendProbeReq RpcReqWifiStaItwtSendProbeReq;
+typedef struct RpcRespWifiStaItwtSendProbeReq RpcRespWifiStaItwtSendProbeReq;
+typedef struct RpcReqWifiStaItwtSetTargetWakeTimeOffset RpcReqWifiStaItwtSetTargetWakeTimeOffset;
+typedef struct RpcRespWifiStaItwtSetTargetWakeTimeOffset RpcRespWifiStaItwtSetTargetWakeTimeOffset;
+typedef struct RpcReqWifiStaTwtConfig RpcReqWifiStaTwtConfig;
+typedef struct RpcRespWifiStaTwtConfig RpcRespWifiStaTwtConfig;
 typedef struct RpcReqGetCoprocessorFwVersion RpcReqGetCoprocessorFwVersion;
 typedef struct RpcRespGetCoprocessorFwVersion RpcRespGetCoprocessorFwVersion;
+typedef struct RpcReqSetDhcpDnsStatus RpcReqSetDhcpDnsStatus;
+typedef struct RpcRespSetDhcpDnsStatus RpcRespSetDhcpDnsStatus;
+typedef struct RpcReqGetDhcpDnsStatus RpcReqGetDhcpDnsStatus;
+typedef struct RpcRespGetDhcpDnsStatus RpcRespGetDhcpDnsStatus;
+typedef struct RpcReqSuppDppInit RpcReqSuppDppInit;
+typedef struct RpcRespSuppDppInit RpcRespSuppDppInit;
+typedef struct RpcReqSuppDppDeinit RpcReqSuppDppDeinit;
+typedef struct RpcRespSuppDppDeinit RpcRespSuppDppDeinit;
+typedef struct RpcReqSuppDppBootstrapGen RpcReqSuppDppBootstrapGen;
+typedef struct RpcRespSuppDppBootstrapGen RpcRespSuppDppBootstrapGen;
+typedef struct RpcReqSuppDppStartListen RpcReqSuppDppStartListen;
+typedef struct RpcRespSuppDppStartListen RpcRespSuppDppStartListen;
+typedef struct RpcReqSuppDppStopListen RpcReqSuppDppStopListen;
+typedef struct RpcRespSuppDppStopListen RpcRespSuppDppStopListen;
+typedef struct RpcReqIfaceMacAddrSetGet RpcReqIfaceMacAddrSetGet;
+typedef struct RpcRespIfaceMacAddrSetGet RpcRespIfaceMacAddrSetGet;
+typedef struct RpcReqIfaceMacAddrLenGet RpcReqIfaceMacAddrLenGet;
+typedef struct RpcRespIfaceMacAddrLenGet RpcRespIfaceMacAddrLenGet;
+typedef struct RpcReqFeatureControl RpcReqFeatureControl;
+typedef struct RpcRespFeatureControl RpcRespFeatureControl;
+typedef struct RpcReqMemMonitor RpcReqMemMonitor;
+typedef struct RpcRespMemMonitor RpcRespMemMonitor;
 typedef struct RpcEventWifiEventNoArgs RpcEventWifiEventNoArgs;
 typedef struct RpcEventESPInit RpcEventESPInit;
 typedef struct RpcEventHeartbeat RpcEventHeartbeat;
@@ -176,6 +232,86 @@ typedef struct RpcEventAPStaConnected RpcEventAPStaConnected;
 typedef struct RpcEventStaScanDone RpcEventStaScanDone;
 typedef struct RpcEventStaConnected RpcEventStaConnected;
 typedef struct RpcEventStaDisconnected RpcEventStaDisconnected;
+typedef struct RpcGpioConfig RpcGpioConfig;
+typedef struct RpcReqGpioConfig RpcReqGpioConfig;
+typedef struct RpcRespGpioConfig RpcRespGpioConfig;
+typedef struct RpcReqGpioResetPin RpcReqGpioResetPin;
+typedef struct RpcRespGpioResetPin RpcRespGpioResetPin;
+typedef struct RpcReqGpioSetLevel RpcReqGpioSetLevel;
+typedef struct RpcRespGpioSetLevel RpcRespGpioSetLevel;
+typedef struct RpcReqGpioGetLevel RpcReqGpioGetLevel;
+typedef struct RpcRespGpioGetLevel RpcRespGpioGetLevel;
+typedef struct RpcReqGpioSetDirection RpcReqGpioSetDirection;
+typedef struct RpcRespGpioSetDirection RpcRespGpioSetDirection;
+typedef struct RpcReqGpioInputEnable RpcReqGpioInputEnable;
+typedef struct RpcRespGpioInputEnable RpcRespGpioInputEnable;
+typedef struct RpcReqGpioSetPullMode RpcReqGpioSetPullMode;
+typedef struct RpcRespGpioSetPullMode RpcRespGpioSetPullMode;
+typedef struct RpcReqExtCoex RpcReqExtCoex;
+typedef struct RpcRespExtCoex RpcRespExtCoex;
+typedef struct RpcEventDhcpDnsStatus RpcEventDhcpDnsStatus;
+typedef struct RpcEventStaItwtSetup RpcEventStaItwtSetup;
+typedef struct RpcEventStaItwtTeardown RpcEventStaItwtTeardown;
+typedef struct RpcEventStaItwtSuspend RpcEventStaItwtSuspend;
+typedef struct RpcEventStaItwtProbe RpcEventStaItwtProbe;
+typedef struct RpcReqWifiStaEnterpriseEnable RpcReqWifiStaEnterpriseEnable;
+typedef struct RpcRespWifiStaEnterpriseEnable RpcRespWifiStaEnterpriseEnable;
+typedef struct RpcReqWifiStaEnterpriseDisable RpcReqWifiStaEnterpriseDisable;
+typedef struct RpcRespWifiStaEnterpriseDisable RpcRespWifiStaEnterpriseDisable;
+typedef struct RpcReqEapSetIdentity RpcReqEapSetIdentity;
+typedef struct RpcRespEapSetIdentity RpcRespEapSetIdentity;
+typedef struct RpcReqEapClearIdentity RpcReqEapClearIdentity;
+typedef struct RpcRespEapClearIdentity RpcRespEapClearIdentity;
+typedef struct RpcReqEapSetUsername RpcReqEapSetUsername;
+typedef struct RpcRespEapSetUsername RpcRespEapSetUsername;
+typedef struct RpcReqEapClearUsername RpcReqEapClearUsername;
+typedef struct RpcRespEapClearUsername RpcRespEapClearUsername;
+typedef struct RpcReqEapSetPassword RpcReqEapSetPassword;
+typedef struct RpcRespEapSetPassword RpcRespEapSetPassword;
+typedef struct RpcReqEapClearPassword RpcReqEapClearPassword;
+typedef struct RpcRespEapClearPassword RpcRespEapClearPassword;
+typedef struct RpcReqEapSetNewPassword RpcReqEapSetNewPassword;
+typedef struct RpcRespEapSetNewPassword RpcRespEapSetNewPassword;
+typedef struct RpcReqEapClearNewPassword RpcReqEapClearNewPassword;
+typedef struct RpcRespEapClearNewPassword RpcRespEapClearNewPassword;
+typedef struct RpcReqEapSetCaCert RpcReqEapSetCaCert;
+typedef struct RpcRespEapSetCaCert RpcRespEapSetCaCert;
+typedef struct RpcReqEapClearCaCert RpcReqEapClearCaCert;
+typedef struct RpcRespEapClearCaCert RpcRespEapClearCaCert;
+typedef struct RpcReqEapSetCertificateAndKey RpcReqEapSetCertificateAndKey;
+typedef struct RpcRespEapSetCertificateAndKey RpcRespEapSetCertificateAndKey;
+typedef struct RpcReqEapClearCertificateAndKey RpcReqEapClearCertificateAndKey;
+typedef struct RpcRespEapClearCertificateAndKey RpcRespEapClearCertificateAndKey;
+typedef struct RpcReqEapSetDisableTimeCheck RpcReqEapSetDisableTimeCheck;
+typedef struct RpcRespEapSetDisableTimeCheck RpcRespEapSetDisableTimeCheck;
+typedef struct RpcReqEapGetDisableTimeCheck RpcReqEapGetDisableTimeCheck;
+typedef struct RpcRespEapGetDisableTimeCheck RpcRespEapGetDisableTimeCheck;
+typedef struct RpcReqEapSetTtlsPhase2Method RpcReqEapSetTtlsPhase2Method;
+typedef struct RpcRespEapSetTtlsPhase2Method RpcRespEapSetTtlsPhase2Method;
+typedef struct RpcReqEapSetSuiteb192bitCertification RpcReqEapSetSuiteb192bitCertification;
+typedef struct RpcRespEapSetSuiteb192bitCertification RpcRespEapSetSuiteb192bitCertification;
+typedef struct RpcReqEapSetPacFile RpcReqEapSetPacFile;
+typedef struct RpcRespEapSetPacFile RpcRespEapSetPacFile;
+typedef struct RpcReqEapSetFastParams RpcReqEapSetFastParams;
+typedef struct RpcRespEapSetFastParams RpcRespEapSetFastParams;
+typedef struct RpcReqEapUseDefaultCertBundle RpcReqEapUseDefaultCertBundle;
+typedef struct RpcRespEapUseDefaultCertBundle RpcRespEapUseDefaultCertBundle;
+typedef struct RpcReqWifiSetOkcSupport RpcReqWifiSetOkcSupport;
+typedef struct RpcRespWifiSetOkcSupport RpcRespWifiSetOkcSupport;
+typedef struct RpcReqEapSetDomainName RpcReqEapSetDomainName;
+typedef struct RpcRespEapSetDomainName RpcRespEapSetDomainName;
+typedef struct RpcReqEapSetEapMethods RpcReqEapSetEapMethods;
+typedef struct RpcRespEapSetEapMethods RpcRespEapSetEapMethods;
+typedef struct RpcEventSuppDppUriReady RpcEventSuppDppUriReady;
+typedef struct RpcEventSuppDppCfgRecvd RpcEventSuppDppCfgRecvd;
+typedef struct RpcEventSuppDppFail RpcEventSuppDppFail;
+typedef struct RpcEventWifiDppUriReady RpcEventWifiDppUriReady;
+typedef struct RpcEventWifiDppCfgRecvd RpcEventWifiDppCfgRecvd;
+typedef struct RpcEventWifiDppFail RpcEventWifiDppFail;
+typedef struct RpcReqCustomRpc RpcReqCustomRpc;
+typedef struct RpcRespCustomRpc RpcRespCustomRpc;
+typedef struct RpcEventCustomRpc RpcEventCustomRpc;
+typedef struct RpcEventMemMonitor RpcEventMemMonitor;
 typedef struct Rpc Rpc;
 
 
@@ -216,6 +352,12 @@ typedef enum _RpcStatus {
   RPC__STATUS__Out_Of_Range = 5
     PROTOBUF_C__FORCE_ENUM_TO_BE_INT_SIZE(RPC__STATUS)
 } RpcStatus;
+typedef enum _RpcCmd {
+  RPC_CMD__Invalid = 0,
+  RPC_CMD__Get = 1,
+  RPC_CMD__Set = 2
+    PROTOBUF_C__FORCE_ENUM_TO_BE_INT_SIZE(RPC_CMD)
+} RpcCmd;
 typedef enum _RpcType {
   RPC_TYPE__MsgType_Invalid = 0,
   RPC_TYPE__Req = 1,
@@ -224,6 +366,75 @@ typedef enum _RpcType {
   RPC_TYPE__MsgType_Max = 4
     PROTOBUF_C__FORCE_ENUM_TO_BE_INT_SIZE(RPC_TYPE)
 } RpcType;
+typedef enum _RpcFeature {
+  RPC_FEATURE__Feature_None = 0,
+  /*
+   * Bluetooth (BT) Feature
+   */
+  RPC_FEATURE__Feature_Bluetooth = 1,
+  /*
+   * OpenThread RCP (Radio Co-processor) Feature
+   */
+  /*
+   * add additional features here
+   */
+  RPC_FEATURE__Feature_Openthread_Rcp = 2
+    PROTOBUF_C__FORCE_ENUM_TO_BE_INT_SIZE(RPC_FEATURE)
+} RpcFeature;
+typedef enum _RpcFeatureCommand {
+  RPC_FEATURE_COMMAND__Feature_Command_None = 0,
+  /*
+   * Bluetooth (BT) Feature Commands
+   */
+  RPC_FEATURE_COMMAND__Feature_Command_BT_Init = 1,
+  RPC_FEATURE_COMMAND__Feature_Command_BT_Deinit = 2,
+  RPC_FEATURE_COMMAND__Feature_Command_BT_Enable = 3,
+  RPC_FEATURE_COMMAND__Feature_Command_BT_Disable = 4,
+  /*
+   * Generic Feature Commands. Currently used for:
+   * - OpenThread (OT)
+   */
+  RPC_FEATURE_COMMAND__Feature_Command_Init = 5,
+  RPC_FEATURE_COMMAND__Feature_Command_Deinit = 6,
+  RPC_FEATURE_COMMAND__Feature_Command_Enable = 7,
+  RPC_FEATURE_COMMAND__Feature_Command_Disable = 8,
+  /*
+   * add additional feature commands here
+   */
+  RPC_FEATURE_COMMAND__Feature_Command_Query = 9
+    PROTOBUF_C__FORCE_ENUM_TO_BE_INT_SIZE(RPC_FEATURE_COMMAND)
+} RpcFeatureCommand;
+typedef enum _RpcFeatureOption {
+  RPC_FEATURE_OPTION__Feature_Option_None = 0,
+  /*
+   * Bluetooth (BT) Feature Options
+   */
+  /*
+   * release memory when deinit BT
+   */
+  RPC_FEATURE_OPTION__Feature_Option_BT_Deinit_Release_Memory = 1,
+  /*
+   * Generic Queries. Currently used for:
+   * - OpenThread (OT)
+   */
+  /*
+   * is the feature configured (via Kconfig)
+   */
+  RPC_FEATURE_OPTION__Feature_Option_Query_Configured = 2,
+  /*
+   * is the feature initialised
+   */
+  RPC_FEATURE_OPTION__Feature_Option_Query_Inited = 3,
+  /*
+   * is the feature enabled
+   */
+  RPC_FEATURE_OPTION__Feature_Option_Query_Enabled = 4,
+  /*
+   * is the feature ready
+   */
+  RPC_FEATURE_OPTION__Feature_Option_Query_Ready = 5
+    PROTOBUF_C__FORCE_ENUM_TO_BE_INT_SIZE(RPC_FEATURE_OPTION)
+} RpcFeatureOption;
 typedef enum _RpcId {
   RPC_ID__MsgId_Invalid = 0,
   /*
@@ -249,6 +460,42 @@ typedef enum _RpcId {
    *0x104
    */
   RPC_ID__Req_SetWifiMode = 260,
+  /*
+   *0x105
+   */
+  RPC_ID__Req_SuppDppInit = 261,
+  /*
+   *0x106
+   */
+  RPC_ID__Req_SuppDppDeinit = 262,
+  /*
+   *0x107
+   */
+  RPC_ID__Req_SuppDppBootstrapGen = 263,
+  /*
+   *0x108
+   */
+  RPC_ID__Req_SuppDppStartListen = 264,
+  /*
+   *0x109
+   */
+  RPC_ID__Req_SuppDppStopListen = 265,
+  /*
+   *0x10a
+   */
+  RPC_ID__Req_OTAActivate = 266,
+  /*
+   *0x10b
+   */
+  RPC_ID__Req_AppGetDesc = 267,
+  /*
+   *0x10c
+   */
+  RPC_ID__Req_MemMonitor = 268,
+  /*
+   *0x10d
+   */
+  RPC_ID__Req_WifiScanParams = 269,
   /*
    *0x10e
    */
@@ -583,13 +830,201 @@ typedef enum _RpcId {
    */
   RPC_ID__Req_WifiScanGetApRecord = 351,
   /*
+   *0x160
+   */
+  RPC_ID__Req_SetDhcpDnsStatus = 352,
+  /*
+   *0x161
+   */
+  RPC_ID__Req_GetDhcpDnsStatus = 353,
+  /*
+   *0x162
+   */
+  RPC_ID__Req_WifiStaTwtConfig = 354,
+  /*
+   *0x163
+   */
+  RPC_ID__Req_WifiStaItwtSetup = 355,
+  /*
+   *0x164
+   */
+  RPC_ID__Req_WifiStaItwtTeardown = 356,
+  /*
+   *0x165
+   */
+  RPC_ID__Req_WifiStaItwtSuspend = 357,
+  /*
+   *0x166
+   */
+  RPC_ID__Req_WifiStaItwtGetFlowIdStatus = 358,
+  /*
+   *0x167
+   */
+  RPC_ID__Req_WifiStaItwtSendProbeReq = 359,
+  /*
+   *0x168
+   */
+  RPC_ID__Req_WifiStaItwtSetTargetWakeTimeOffset = 360,
+  /*
+   *0x169
+   */
+  RPC_ID__Req_WifiStaEnterpriseEnable = 361,
+  /*
+   *0x16A
+   */
+  RPC_ID__Req_WifiStaEnterpriseDisable = 362,
+  /*
+   *0x16B
+   */
+  RPC_ID__Req_EapSetIdentity = 363,
+  /*
+   *0x16C
+   */
+  RPC_ID__Req_EapClearIdentity = 364,
+  /*
+   *0x16D
+   */
+  RPC_ID__Req_EapSetUsername = 365,
+  /*
+   *0x16E
+   */
+  RPC_ID__Req_EapClearUsername = 366,
+  /*
+   *0x16F
+   */
+  RPC_ID__Req_EapSetPassword = 367,
+  /*
+   *0x170
+   */
+  RPC_ID__Req_EapClearPassword = 368,
+  /*
+   *0x171
+   */
+  RPC_ID__Req_EapSetNewPassword = 369,
+  /*
+   *0x172
+   */
+  RPC_ID__Req_EapClearNewPassword = 370,
+  /*
+   *0x173
+   */
+  RPC_ID__Req_EapSetCaCert = 371,
+  /*
+   *0x174
+   */
+  RPC_ID__Req_EapClearCaCert = 372,
+  /*
+   *0x175
+   */
+  RPC_ID__Req_EapSetCertificateAndKey = 373,
+  /*
+   *0x176
+   */
+  RPC_ID__Req_EapClearCertificateAndKey = 374,
+  /*
+   *0x177
+   */
+  RPC_ID__Req_EapGetDisableTimeCheck = 375,
+  /*
+   *0x178
+   */
+  RPC_ID__Req_EapSetTtlsPhase2Method = 376,
+  /*
+   *0x179
+   */
+  RPC_ID__Req_EapSetSuitebCertification = 377,
+  /*
+   *0x17A
+   */
+  RPC_ID__Req_EapSetPacFile = 378,
+  /*
+   *0x17B
+   */
+  RPC_ID__Req_EapSetFastParams = 379,
+  /*
+   *0x17C
+   */
+  RPC_ID__Req_EapUseDefaultCertBundle = 380,
+  /*
+   *0x17D
+   */
+  RPC_ID__Req_WifiSetOkcSupport = 381,
+  /*
+   *0x17E
+   */
+  RPC_ID__Req_EapSetDomainName = 382,
+  /*
+   *0x17F
+   */
+  RPC_ID__Req_EapSetDisableTimeCheck = 383,
+  /*
+   *0x180
+   */
+  RPC_ID__Req_EapSetEapMethods = 384,
+  /*
+   *0x181
+   */
+  RPC_ID__Req_IfaceMacAddrSetGet = 385,
+  /*
+   *0x182
+   */
+  RPC_ID__Req_IfaceMacAddrLenGet = 386,
+  /*
+   * Common RPC to handle simple feature control with one optional parameter
+   * Supported Features:
+   * - BT Init/Deinit/Enable/Disable
+   */
+  /*
+   *0x183
+   */
+  RPC_ID__Req_FeatureControl = 387,
+  /*
+   * Custom RPC for user-defined packed structures 
+   */
+  /*
+   *0x184
+   */
+  RPC_ID__Req_CustomRpc = 388,
+  /*
+   * 0x185
+   */
+  RPC_ID__Req_GpioConfig = 389,
+  /*
+   * 0x186
+   */
+  RPC_ID__Req_GpioResetPin = 390,
+  /*
+   * 0x187
+   */
+  RPC_ID__Req_GpioSetLevel = 391,
+  /*
+   * 0x188
+   */
+  RPC_ID__Req_GpioGetLevel = 392,
+  /*
+   * 0x189
+   */
+  RPC_ID__Req_GpioSetDirection = 393,
+  /*
+   * 0x18a
+   */
+  RPC_ID__Req_GpioInputEnable = 394,
+  /*
+   * 0x18B
+   */
+  RPC_ID__Req_GpioSetPullMode = 395,
+  /*
+   * 0x18C
+   */
+  RPC_ID__Req_ExtCoex = 396,
+  /*
    * Add new control path command response before Req_Max
    * and update Req_Max 
    */
   /*
-   *0x160
+   *0x18D
    */
-  RPC_ID__Req_Max = 352,
+  RPC_ID__Req_Max = 397,
   /*
    ** Response Msgs *
    */
@@ -598,6 +1033,21 @@ typedef enum _RpcId {
   RPC_ID__Resp_SetMacAddress = 514,
   RPC_ID__Resp_GetWifiMode = 515,
   RPC_ID__Resp_SetWifiMode = 516,
+  RPC_ID__Resp_SuppDppInit = 517,
+  RPC_ID__Resp_SuppDppDeinit = 518,
+  RPC_ID__Resp_SuppDppBootstrapGen = 519,
+  RPC_ID__Resp_SuppDppStartListen = 520,
+  RPC_ID__Resp_SuppDppStopListen = 521,
+  /*
+   *Resp_SetSoftAPVendorSpecificIE    = 522;
+   *Resp_StartSoftAP                  = 523;
+   *Resp_GetSoftAPConnectedSTAList    = 524;
+   *Resp_StopSoftAP                   = 525;
+   */
+  RPC_ID__Resp_OTAActivate = 522,
+  RPC_ID__Resp_AppGetDesc = 523,
+  RPC_ID__Resp_MemMonitor = 524,
+  RPC_ID__Resp_WifiScanParams = 525,
   RPC_ID__Resp_WifiSetPs = 526,
   RPC_ID__Resp_WifiGetPs = 527,
   RPC_ID__Resp_OTABegin = 528,
@@ -691,11 +1141,56 @@ typedef enum _RpcId {
   RPC_ID__Resp_WifiGetBandMode = 605,
   RPC_ID__Resp_GetCoprocessorFwVersion = 606,
   RPC_ID__Resp_WifiScanGetApRecord = 607,
+  RPC_ID__Resp_SetDhcpDnsStatus = 608,
+  RPC_ID__Resp_GetDhcpDnsStatus = 609,
+  RPC_ID__Resp_WifiStaTwtConfig = 610,
+  RPC_ID__Resp_WifiStaItwtSetup = 611,
+  RPC_ID__Resp_WifiStaItwtTeardown = 612,
+  RPC_ID__Resp_WifiStaItwtSuspend = 613,
+  RPC_ID__Resp_WifiStaItwtGetFlowIdStatus = 614,
+  RPC_ID__Resp_WifiStaItwtSendProbeReq = 615,
+  RPC_ID__Resp_WifiStaItwtSetTargetWakeTimeOffset = 616,
+  RPC_ID__Resp_WifiStaEnterpriseEnable = 617,
+  RPC_ID__Resp_WifiStaEnterpriseDisable = 618,
+  RPC_ID__Resp_EapSetIdentity = 619,
+  RPC_ID__Resp_EapClearIdentity = 620,
+  RPC_ID__Resp_EapSetUsername = 621,
+  RPC_ID__Resp_EapClearUsername = 622,
+  RPC_ID__Resp_EapSetPassword = 623,
+  RPC_ID__Resp_EapClearPassword = 624,
+  RPC_ID__Resp_EapSetNewPassword = 625,
+  RPC_ID__Resp_EapClearNewPassword = 626,
+  RPC_ID__Resp_EapSetCaCert = 627,
+  RPC_ID__Resp_EapClearCaCert = 628,
+  RPC_ID__Resp_EapSetCertificateAndKey = 629,
+  RPC_ID__Resp_EapClearCertificateAndKey = 630,
+  RPC_ID__Resp_EapGetDisableTimeCheck = 631,
+  RPC_ID__Resp_EapSetTtlsPhase2Method = 632,
+  RPC_ID__Resp_EapSetSuitebCertification = 633,
+  RPC_ID__Resp_EapSetPacFile = 634,
+  RPC_ID__Resp_EapSetFastParams = 635,
+  RPC_ID__Resp_EapUseDefaultCertBundle = 636,
+  RPC_ID__Resp_WifiSetOkcSupport = 637,
+  RPC_ID__Resp_EapSetDomainName = 638,
+  RPC_ID__Resp_EapSetDisableTimeCheck = 639,
+  RPC_ID__Resp_EapSetEapMethods = 640,
+  RPC_ID__Resp_IfaceMacAddrSetGet = 641,
+  RPC_ID__Resp_IfaceMacAddrLenGet = 642,
+  RPC_ID__Resp_FeatureControl = 643,
+  RPC_ID__Resp_CustomRpc = 644,
+  RPC_ID__Resp_GpioConfig = 645,
+  RPC_ID__Resp_GpioResetPin = 646,
+  RPC_ID__Resp_GpioSetLevel = 647,
+  RPC_ID__Resp_GpioGetLevel = 648,
+  RPC_ID__Resp_GpioSetDirection = 649,
+  RPC_ID__Resp_GpioInputEnable = 650,
+  RPC_ID__Resp_GpioSetPullMode = 651,
+  RPC_ID__Resp_ExtCoex = 652,
   /*
    * Add new control path command response before Resp_Max
    * and update Resp_Max 
    */
-  RPC_ID__Resp_Max = 608,
+  RPC_ID__Resp_Max = 653,
   /*
    ** Event Msgs *
    */
@@ -708,13 +1203,77 @@ typedef enum _RpcId {
   RPC_ID__Event_StaScanDone = 774,
   RPC_ID__Event_StaConnected = 775,
   RPC_ID__Event_StaDisconnected = 776,
+  RPC_ID__Event_DhcpDnsStatus = 777,
+  RPC_ID__Event_StaItwtSetup = 778,
+  RPC_ID__Event_StaItwtTeardown = 779,
+  RPC_ID__Event_StaItwtSuspend = 780,
+  RPC_ID__Event_StaItwtProbe = 781,
+  /*
+   * Supplicant DPP Events received by dpp callback on host
+   */
+  RPC_ID__Event_SuppDppUriReady = 782,
+  RPC_ID__Event_SuppDppCfgRecvd = 783,
+  RPC_ID__Event_SuppDppFail = 784,
+  /*
+   * Wifi DPP Events
+   */
+  RPC_ID__Event_WifiDppUriReady = 785,
+  RPC_ID__Event_WifiDppCfgRecvd = 786,
+  RPC_ID__Event_WifiDppFail = 787,
+  /*
+   * Custom RPC event for user-defined packed structures 
+   */
+  RPC_ID__Event_CustomRpc = 788,
+  RPC_ID__Event_MemMonitor = 789,
   /*
    * Add new control path command notification before Event_Max
    * and update Event_Max 
    */
-  RPC_ID__Event_Max = 777
+  RPC_ID__Event_Max = 790
     PROTOBUF_C__FORCE_ENUM_TO_BE_INT_SIZE(RPC_ID)
 } RpcId;
+typedef enum _RpcGpioMode {
+  RPC__GPIO_MODE__GPIO_MODE_DISABLE = 0,
+  RPC__GPIO_MODE__GPIO_MODE_INPUT = 1,
+  RPC__GPIO_MODE__GPIO_MODE_OUTPUT = 2,
+  RPC__GPIO_MODE__GPIO_MODE_INPUT_OUTPUT = 3
+    PROTOBUF_C__FORCE_ENUM_TO_BE_INT_SIZE(RPC__GPIO_MODE)
+} RpcGpioMode;
+typedef enum _RpcGpioPullMode {
+  RPC__GPIO_PULL_MODE__GPIO_PULL_NONE = 0,
+  RPC__GPIO_PULL_MODE__GPIO_PULL_UP = 1,
+  RPC__GPIO_PULL_MODE__GPIO_PULL_DOWN = 2
+    PROTOBUF_C__FORCE_ENUM_TO_BE_INT_SIZE(RPC__GPIO_PULL_MODE)
+} RpcGpioPullMode;
+typedef enum _RpcMemMonitorConfig {
+  /*
+   * don't change the monitor configuration
+   */
+  RPC__MEM_MONITOR_CONFIG__MEMMONITOR_NO_CHANGE = 0,
+  /*
+   * - to get current memory values without modifying config
+   */
+  /*
+   * disable the monitor
+   */
+  RPC__MEM_MONITOR_CONFIG__MEMMONITOR_DISABLE = 1,
+  /*
+   * (re)enable the monitor with new configuration
+   */
+  RPC__MEM_MONITOR_CONFIG__MEMMONITOR_ENABLE = 2
+    PROTOBUF_C__FORCE_ENUM_TO_BE_INT_SIZE(RPC__MEM_MONITOR_CONFIG)
+} RpcMemMonitorConfig;
+/*
+ * Single RPC for external coex: cmd determines which fields are used 
+ */
+typedef enum _RpcExtCoexCmd {
+  RPC__EXT_COEX_CMD__SetGpioPin = 0,
+  RPC__EXT_COEX_CMD__Disable = 1,
+  RPC__EXT_COEX_CMD__SetWorkMode = 2,
+  RPC__EXT_COEX_CMD__SetGrantDelay = 3,
+  RPC__EXT_COEX_CMD__SetValidateHigh = 4
+    PROTOBUF_C__FORCE_ENUM_TO_BE_INT_SIZE(RPC__EXT_COEX_CMD)
+} RpcExtCoexCmd;
 
 /* --- messages --- */
 
@@ -801,10 +1360,26 @@ struct  WifiInitConfig
    **< WiFi init magic number, it should be the last field 
    */
   int32_t magic;
+  /*
+   **< WiFi RX MGMT buffer type 
+   */
+  int32_t rx_mgmt_buf_type;
+  /*
+   **< WiFi RX MGMT buffer number 
+   */
+  int32_t rx_mgmt_buf_num;
+  /*
+   **< WiFi TX HE TB QUEUE number for STA HE TB PPDU transmission 
+   */
+  int32_t tx_hetb_queue_num;
+  /*
+   **< enable dump sigb field 
+   */
+  int32_t dump_hesigb_enable;
 };
 #define WIFI_INIT_CONFIG__INIT \
  { PROTOBUF_C_MESSAGE_INIT (&wifi_init_config__descriptor) \
-    , 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }
+    , 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }
 
 
 struct  WifiCountry
@@ -873,6 +1448,23 @@ struct  WifiScanTime
     , NULL, 0 }
 
 
+struct  WifiScanChannelBitmap
+{
+  ProtobufCMessage base;
+  /*
+   **< Represents 2.4 GHz channels, that bits can be set as wifi_2g_channel_bit_t shown. 
+   */
+  uint32_t ghz_2_channels;
+  /*
+   **< Represents 5 GHz channels, that bits can be set as wifi_5g_channel_bit_t shown. 
+   */
+  uint32_t ghz_5_channels;
+};
+#define WIFI_SCAN_CHANNEL_BITMAP__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&wifi_scan_channel_bitmap__descriptor) \
+    , 0, 0 }
+
+
 struct  WifiScanConfig
 {
   ProtobufCMessage base;
@@ -904,10 +1496,33 @@ struct  WifiScanConfig
    **< time spent at home channel between scanning consecutive channels.
    */
   uint32_t home_chan_dwell_time;
+  /*
+   **< Channel bitmap for setting specific channels to be scanned.
+   *Please note that the 'channel' parameter above needs to be set to 0 to allow scanning by bitmap.
+   *Also, note that only allowed channels configured by wifi_country_t can be scanned. 
+   */
+  WifiScanChannelBitmap *channel_bitmap;
 };
 #define WIFI_SCAN_CONFIG__INIT \
  { PROTOBUF_C_MESSAGE_INIT (&wifi_scan_config__descriptor) \
-    , {0,NULL}, {0,NULL}, 0, 0, 0, NULL, 0 }
+    , {0,NULL}, {0,NULL}, 0, 0, 0, NULL, 0, NULL }
+
+
+struct  WifiScanDefaultParams
+{
+  ProtobufCMessage base;
+  /*
+   **< Scan time per channel 
+   */
+  WifiScanTime *scan_time;
+  /*
+   **< Time spent at home channel between scanning consecutive channels.
+   */
+  uint32_t home_chan_dwell_time;
+};
+#define WIFI_SCAN_DEFAULT_PARAMS__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&wifi_scan_default_params__descriptor) \
+    , NULL, 0 }
 
 
 struct  WifiHeApInfo
@@ -1022,31 +1637,52 @@ struct  WifiScanThreshold
   int32_t rssi;
   /*
    **< The weakest authmode to accept in the fast scan mode
-   *Note: Incase this value is not set and password is set as per WPA2 standards(password len >= 8),
+   *Note: In case this value is not set and password is set as per WPA2 standards(password len >= 8),
    *it will be defaulted to WPA2 and device won't connect to deprecated WEP/WPA networks.
    *Please set authmode threshold as WIFI_AUTH_WEP/WIFI_AUTH_WPA_PSK to connect to WEP/WPA networks 
    */
   int32_t authmode;
+  /*
+   **< The RSSI value of the 5G AP is within the rssi_5g_adjustment range compared to the 2G AP, the 5G AP will be given priority for connection. 
+   */
+  uint32_t rssi_5g_adjustment;
 };
 #define WIFI_SCAN_THRESHOLD__INIT \
  { PROTOBUF_C_MESSAGE_INIT (&wifi_scan_threshold__descriptor) \
-    , 0, 0 }
+    , 0, 0, 0 }
 
 
 struct  WifiPmfConfig
 {
   ProtobufCMessage base;
   /*
-   **< Deprecated variable. Device will always connect in PMF mode if other device also advertizes PMF capability. 
+   **< Deprecated variable. Device will always connect in PMF mode if other device also advertises PMF capability. 
    */
   protobuf_c_boolean capable;
   /*
-   **< Advertizes that Protected Management Frame is required. Device will not associate to non-PMF capable devices. 
+   **< Advertises that Protected Management Frame is required. Device will not associate to non-PMF capable devices. 
    */
   protobuf_c_boolean required;
 };
 #define WIFI_PMF_CONFIG__INIT \
  { PROTOBUF_C_MESSAGE_INIT (&wifi_pmf_config__descriptor) \
+    , 0, 0 }
+
+
+struct  WifiBssMaxIdleConfig
+{
+  ProtobufCMessage base;
+  /*
+   **< Sets BSS Max idle period (1 Unit = 1000TUs OR 1.024 Seconds). If there are no frames for this period from a STA, SoftAP will disassociate due to inactivity. Setting it to 0 disables the feature 
+   */
+  uint32_t period;
+  /*
+   **< Requires clients to use protected keep alive frames for BSS Max Idle period 
+   */
+  protobuf_c_boolean protected_keep_alive;
+};
+#define WIFI_BSS_MAX_IDLE_CONFIG__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&wifi_bss_max_idle_config__descriptor) \
     , 0, 0 }
 
 
@@ -1103,10 +1739,34 @@ struct  WifiApConfig
    **< Configuration for SAE PWE derivation method 
    */
   int32_t sae_pwe_h2e;
+  /*
+   **< Channel Switch Announcement Count. Notify the station that the channel will switch after the csa_count beacon intervals. Default value: 3 
+   */
+  uint32_t csa_count;
+  /*
+   **< Dtim period of soft-AP. Range: 1 ~ 10. Default value: 1 
+   */
+  uint32_t dtim_period;
+  /*
+   **< Whether to enable transition disable feature 
+   */
+  uint32_t transition_disable;
+  /*
+   **< Enable SAE EXT feature. SOC_GCMP_SUPPORT is required for this feature. 
+   */
+  uint32_t sae_ext;
+  /*
+   **< Configuration for bss max idle, effective if CONFIG_WIFI_BSS_MAX_IDLE_SUPPORT is enabled 
+   */
+  WifiBssMaxIdleConfig *bss_max_idle_cfg;
+  /*
+   **< GTK rekeying interval in seconds. If set to 0, GTK rekeying is disabled. Range: 60 ~ 65535 including 0. 
+   */
+  uint32_t gtk_rekey_interval;
 };
 #define WIFI_AP_CONFIG__INIT \
  { PROTOBUF_C_MESSAGE_INIT (&wifi_ap_config__descriptor) \
-    , {0,NULL}, {0,NULL}, 0, 0, 0, 0, 0, 0, 0, 0, NULL, 0 }
+    , {0,NULL}, {0,NULL}, 0, 0, 0, 0, 0, 0, 0, 0, NULL, 0, 0, 0, 0, 0, NULL, 0 }
 
 
 struct  WifiStaConfig
@@ -1153,7 +1813,7 @@ struct  WifiStaConfig
    */
   WifiScanThreshold *threshold;
   /*
-   **< Configuration for Protected Management Frame. Will be advertized in RSN Capabilities in RSN IE. 
+   **< Configuration for Protected Management Frame. Will be advertised in RSN Capabilities in RSN IE. 
    */
   WifiPmfConfig *pmf_cfg;
   /*
@@ -1173,7 +1833,7 @@ struct  WifiStaConfig
   /*
    **< Number of connection retries station will do before moving to next AP.
    *scan_method should be set as WIFI_ALL_CHANNEL_SCAN to use this config.
-   *Note: Enabling this may cause connection time to increase incase best AP doesn't behave properly. 
+   *Note: Enabling this may cause connection time to increase in case best AP doesn't behave properly. 
    */
   uint32_t failure_retry_cnt;
   /*
@@ -1185,17 +1845,24 @@ struct  WifiStaConfig
    *uint32_t he_trig_su_bmforming_feedback_disabled:1;             **< Whether to disable support the transmission of SU feedback in an HE TB sounding sequence. * 
    *uint32_t he_trig_mu_bmforming_partial_feedback_disabled:1;     **< Whether to disable support the transmission of partial-bandwidth MU feedback in an HE TB sounding sequence. * 
    * uint32_t he_trig_cqi_feedback_disabled:1;                      **< Whether to disable support the transmission of CQI feedback in an HE TB sounding sequence. * 
-   * uint32_t he_reserved:22;                                       **< Reserved for future feature set * 
+   * uint32_t vht_su_beamformee_disabled: 1;                        **< Whether to disable support for operation as an VHT SU beamformee. * 
+   * uint32_t vht_mu_beamformee_disabled: 1;                        **< Whether to disable support for operation as an VHT MU beamformee. * 
+   * uint32_t vht_mcs8_enabled: 1;                                  **< Whether to support VHT-MCS8. The default value is 0. * 
+   * uint32_t he_reserved:19;                                       **< Reserved for future feature set * 
    */
   uint32_t he_bitmask;
   /*
    **< Password identifier for H2E. this needs to be null terminated string. SAE_H2E_IDENTIFIER_LEN chars 
    */
   ProtobufCBinaryData sae_h2e_identifier;
+  /*
+   **< Configuration for SAE-PK (Public Key) Authentication method 
+   */
+  uint32_t sae_pk_mode;
 };
 #define WIFI_STA_CONFIG__INIT \
  { PROTOBUF_C_MESSAGE_INIT (&wifi_sta_config__descriptor) \
-    , {0,NULL}, {0,NULL}, 0, 0, {0,NULL}, 0, 0, 0, NULL, NULL, 0, 0, 0, 0, {0,NULL} }
+    , {0,NULL}, {0,NULL}, 0, 0, {0,NULL}, 0, 0, 0, NULL, NULL, 0, 0, 0, 0, {0,NULL}, 0 }
 
 
 typedef enum {
@@ -1974,6 +2641,158 @@ struct  WifiBandwidths
     , 0, 0 }
 
 
+struct  WifiItwtSetupConfig
+{
+  ProtobufCMessage base;
+  uint32_t setup_cmd;
+  /*
+   * uint16_t trigger : 1;                **< 1: a trigger-enabled individual TWT, 0: a non-trigger-enabled individual TWT * 
+   * uint16_t flow_type : 1;              **< 0: an announced individual TWT, 1: an unannounced individual TWT * 
+   * uint16_t flow_id : 3;                 **< When set up an individual TWT agreement, the flow id will be assigned by AP after a successful agreement setup.
+   *                                          flow_id could be specified to a value in the range of [0, 7], but it might be changed by AP in the response.
+   *                                          When change TWT parameters of the existing TWT agreement, flow_id should be an existing one. The value range is [0, 7]. * 
+   * uint16_t wake_invl_expn : 5;         **< Individual TWT Wake Interval Exponent. The value range is [0, 31]. * 
+   * uint16_t wake_duration_unit : 1;     **< Individual TWT Wake duration unit, 0: 256us 1: TU (TU = 1024us)* 
+   * uint16_t reserved : 5;               **< bit: 11.15 reserved * 
+   */
+  uint32_t bitmask_1;
+  uint32_t min_wake_dura;
+  uint32_t wake_invl_mant;
+  uint32_t twt_id;
+  uint32_t timeout_time_ms;
+};
+#define WIFI_ITWT_SETUP_CONFIG__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&wifi_itwt_setup_config__descriptor) \
+    , 0, 0, 0, 0, 0, 0 }
+
+
+struct  WifiTwtConfig
+{
+  ProtobufCMessage base;
+  /*
+   **< post twt wakeup event 
+   */
+  protobuf_c_boolean post_wakeup_event;
+  /*
+   **< twt enable send qos null to keep alive 
+   */
+  protobuf_c_boolean twt_enable_keep_alive;
+};
+#define WIFI_TWT_CONFIG__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&wifi_twt_config__descriptor) \
+    , 0, 0 }
+
+
+struct  EspAppDesc
+{
+  ProtobufCMessage base;
+  /*
+   *!< Magic word ESP_APP_DESC_MAGIC_WORD 
+   */
+  uint32_t magic_word;
+  /*
+   *!< Secure version 
+   */
+  uint32_t secure_version;
+  /*
+   *!< reserv1 
+   */
+  ProtobufCBinaryData reserv1;
+  /*
+   *!< Application version 
+   */
+  ProtobufCBinaryData version;
+  /*
+   *!< Project name 
+   */
+  ProtobufCBinaryData project_name;
+  /*
+   *!< Compile time 
+   */
+  ProtobufCBinaryData time;
+  /*
+   *!< Compile date
+   */
+  ProtobufCBinaryData date;
+  /*
+   *!< Version IDF 
+   */
+  ProtobufCBinaryData idf_ver;
+  /*
+   *!< sha256 of elf file 
+   */
+  ProtobufCBinaryData app_elf_sha256;
+  /*
+   *!< Minimal eFuse block revision supported by image, in format: major * 100 + minor 
+   */
+  uint32_t min_efuse_blk_rev_full;
+  /*
+   *!< Maximal eFuse block revision supported by image, in format: major * 100 + minor 
+   */
+  uint32_t max_efuse_blk_rev_full;
+  /*
+   *!< MMU page size in log base 2 format 
+   */
+  uint32_t mmu_page_size;
+  /*
+   *!< reserv3 
+   */
+  ProtobufCBinaryData reserv3;
+  /*
+   *!< reserv2 
+   */
+  ProtobufCBinaryData reserv2;
+};
+#define ESP_APP_DESC__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&esp_app_desc__descriptor) \
+    , 0, 0, {0,NULL}, {0,NULL}, {0,NULL}, {0,NULL}, {0,NULL}, {0,NULL}, {0,NULL}, 0, 0, 0, {0,NULL}, {0,NULL} }
+
+
+/*
+ * heap size threshold based on memory capability
+ */
+struct  HeapSizeThreshold
+{
+  ProtobufCMessage base;
+  uint32_t threshold_mem_dma;
+  uint32_t threshold_mem_8bit;
+};
+#define HEAP_SIZE_THRESHOLD__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&heap_size_threshold__descriptor) \
+    , 0, 0 }
+
+
+struct  MemInfo
+{
+  ProtobufCMessage base;
+  /*
+   * current heap free size
+   */
+  uint32_t free_size;
+  /*
+   * largest free block of memory able to be allocated
+   */
+  uint32_t largest_free_block;
+};
+#define MEM_INFO__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&mem_info__descriptor) \
+    , 0, 0 }
+
+
+/*
+ * heap info based on capability
+ */
+struct  HeapInfo
+{
+  ProtobufCMessage base;
+  MemInfo *mem_dma;
+  MemInfo *mem_8bit;
+};
+#define HEAP_INFO__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&heap_info__descriptor) \
+    , NULL, NULL }
+
+
 struct  ConnectedSTAList
 {
   ProtobufCMessage base;
@@ -1983,6 +2802,27 @@ struct  ConnectedSTAList
 #define CONNECTED_STALIST__INIT \
  { PROTOBUF_C_MESSAGE_INIT (&connected_stalist__descriptor) \
     , {0,NULL}, 0 }
+
+
+struct  EapFastConfig
+{
+  ProtobufCMessage base;
+  /*
+   * Enable or disable Fast Provisioning in EAP-FAST (0 = disabled, 1 = enabled)
+   */
+  int32_t fast_provisioning;
+  /*
+   * Maximum length of the PAC (Protected Access Credential) list
+   */
+  int32_t fast_max_pac_list_len;
+  /*
+   * Set to true for binary format PAC, false for ASCII format PAC
+   */
+  protobuf_c_boolean fast_pac_format_binary;
+};
+#define EAP_FAST_CONFIG__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&eap_fast_config__descriptor) \
+    , 0, 0, 0 }
 
 
 /*
@@ -2166,6 +3006,45 @@ struct  RpcRespOTAEnd
 #define RPC__RESP__OTAEND__INIT \
  { PROTOBUF_C_MESSAGE_INIT (&rpc__resp__otaend__descriptor) \
     , 0 }
+
+
+struct  RpcReqOTAActivate
+{
+  ProtobufCMessage base;
+};
+#define RPC__REQ__OTAACTIVATE__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__req__otaactivate__descriptor) \
+     }
+
+
+struct  RpcRespOTAActivate
+{
+  ProtobufCMessage base;
+  int32_t resp;
+};
+#define RPC__RESP__OTAACTIVATE__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__resp__otaactivate__descriptor) \
+    , 0 }
+
+
+struct  RpcReqAppGetDesc
+{
+  ProtobufCMessage base;
+};
+#define RPC__REQ__APP_GET_DESC__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__req__app_get_desc__descriptor) \
+     }
+
+
+struct  RpcRespAppGetDesc
+{
+  ProtobufCMessage base;
+  int32_t resp;
+  EspAppDesc *app_desc;
+};
+#define RPC__RESP__APP_GET_DESC__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__resp__app_get_desc__descriptor) \
+    , 0, NULL }
 
 
 struct  RpcReqWifiSetMaxTxPower
@@ -2897,6 +3776,29 @@ struct  RpcRespWifiStaGetRssi
     , 0, 0 }
 
 
+struct  RpcReqWifiScanParams
+{
+  ProtobufCMessage base;
+  RpcCmd cmd;
+  WifiScanDefaultParams *config;
+  protobuf_c_boolean is_config_null;
+};
+#define RPC__REQ__WIFI_SCAN_PARAMS__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__req__wifi_scan_params__descriptor) \
+    , RPC_CMD__Invalid, NULL, 0 }
+
+
+struct  RpcRespWifiScanParams
+{
+  ProtobufCMessage base;
+  int32_t resp;
+  WifiScanDefaultParams *config;
+};
+#define RPC__RESP__WIFI_SCAN_PARAMS__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__resp__wifi_scan_params__descriptor) \
+    , 0, NULL }
+
+
 struct  RpcReqWifiStaGetAid
 {
   ProtobufCMessage base;
@@ -3085,6 +3987,189 @@ struct  RpcRespWifiGetBandMode
     , 0, 0 }
 
 
+struct  RpcReqWifiSetInactiveTime
+{
+  ProtobufCMessage base;
+  uint32_t ifx;
+  uint32_t sec;
+};
+#define RPC__REQ__WIFI_SET_INACTIVE_TIME__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__req__wifi_set_inactive_time__descriptor) \
+    , 0, 0 }
+
+
+struct  RpcRespWifiSetInactiveTime
+{
+  ProtobufCMessage base;
+  int32_t resp;
+};
+#define RPC__RESP__WIFI_SET_INACTIVE_TIME__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__resp__wifi_set_inactive_time__descriptor) \
+    , 0 }
+
+
+struct  RpcReqWifiGetInactiveTime
+{
+  ProtobufCMessage base;
+  uint32_t ifx;
+};
+#define RPC__REQ__WIFI_GET_INACTIVE_TIME__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__req__wifi_get_inactive_time__descriptor) \
+    , 0 }
+
+
+struct  RpcRespWifiGetInactiveTime
+{
+  ProtobufCMessage base;
+  int32_t resp;
+  uint32_t sec;
+};
+#define RPC__RESP__WIFI_GET_INACTIVE_TIME__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__resp__wifi_get_inactive_time__descriptor) \
+    , 0, 0 }
+
+
+struct  RpcReqWifiStaItwtSetup
+{
+  ProtobufCMessage base;
+  WifiItwtSetupConfig *setup_config;
+};
+#define RPC__REQ__WIFI_STA_ITWT_SETUP__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__req__wifi_sta_itwt_setup__descriptor) \
+    , NULL }
+
+
+struct  RpcRespWifiStaItwtSetup
+{
+  ProtobufCMessage base;
+  int32_t resp;
+};
+#define RPC__RESP__WIFI_STA_ITWT_SETUP__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__resp__wifi_sta_itwt_setup__descriptor) \
+    , 0 }
+
+
+struct  RpcReqWifiStaItwtTeardown
+{
+  ProtobufCMessage base;
+  int32_t flow_id;
+};
+#define RPC__REQ__WIFI_STA_ITWT_TEARDOWN__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__req__wifi_sta_itwt_teardown__descriptor) \
+    , 0 }
+
+
+struct  RpcRespWifiStaItwtTeardown
+{
+  ProtobufCMessage base;
+  int32_t resp;
+};
+#define RPC__RESP__WIFI_STA_ITWT_TEARDOWN__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__resp__wifi_sta_itwt_teardown__descriptor) \
+    , 0 }
+
+
+struct  RpcReqWifiStaItwtSuspend
+{
+  ProtobufCMessage base;
+  int32_t flow_id;
+  int32_t suspend_time_ms;
+};
+#define RPC__REQ__WIFI_STA_ITWT_SUSPEND__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__req__wifi_sta_itwt_suspend__descriptor) \
+    , 0, 0 }
+
+
+struct  RpcRespWifiStaItwtSuspend
+{
+  ProtobufCMessage base;
+  int32_t resp;
+};
+#define RPC__RESP__WIFI_STA_ITWT_SUSPEND__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__resp__wifi_sta_itwt_suspend__descriptor) \
+    , 0 }
+
+
+struct  RpcReqWifiStaItwtGetFlowIdStatus
+{
+  ProtobufCMessage base;
+};
+#define RPC__REQ__WIFI_STA_ITWT_GET_FLOW_ID_STATUS__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__req__wifi_sta_itwt_get_flow_id_status__descriptor) \
+     }
+
+
+struct  RpcRespWifiStaItwtGetFlowIdStatus
+{
+  ProtobufCMessage base;
+  int32_t resp;
+  int32_t flow_id_bitmap;
+};
+#define RPC__RESP__WIFI_STA_ITWT_GET_FLOW_ID_STATUS__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__resp__wifi_sta_itwt_get_flow_id_status__descriptor) \
+    , 0, 0 }
+
+
+struct  RpcReqWifiStaItwtSendProbeReq
+{
+  ProtobufCMessage base;
+  int32_t timeout_ms;
+};
+#define RPC__REQ__WIFI_STA_ITWT_SEND_PROBE_REQ__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__req__wifi_sta_itwt_send_probe_req__descriptor) \
+    , 0 }
+
+
+struct  RpcRespWifiStaItwtSendProbeReq
+{
+  ProtobufCMessage base;
+  int32_t resp;
+};
+#define RPC__RESP__WIFI_STA_ITWT_SEND_PROBE_REQ__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__resp__wifi_sta_itwt_send_probe_req__descriptor) \
+    , 0 }
+
+
+struct  RpcReqWifiStaItwtSetTargetWakeTimeOffset
+{
+  ProtobufCMessage base;
+  int32_t offset_us;
+};
+#define RPC__REQ__WIFI_STA_ITWT_SET_TARGET_WAKE_TIME_OFFSET__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__req__wifi_sta_itwt_set_target_wake_time_offset__descriptor) \
+    , 0 }
+
+
+struct  RpcRespWifiStaItwtSetTargetWakeTimeOffset
+{
+  ProtobufCMessage base;
+  int32_t resp;
+};
+#define RPC__RESP__WIFI_STA_ITWT_SET_TARGET_WAKE_TIME_OFFSET__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__resp__wifi_sta_itwt_set_target_wake_time_offset__descriptor) \
+    , 0 }
+
+
+struct  RpcReqWifiStaTwtConfig
+{
+  ProtobufCMessage base;
+  WifiTwtConfig *config;
+};
+#define RPC__REQ__WIFI_STA_TWT_CONFIG__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__req__wifi_sta_twt_config__descriptor) \
+    , NULL }
+
+
+struct  RpcRespWifiStaTwtConfig
+{
+  ProtobufCMessage base;
+  int32_t resp;
+};
+#define RPC__RESP__WIFI_STA_TWT_CONFIG__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__resp__wifi_sta_twt_config__descriptor) \
+    , 0 }
+
+
 struct  RpcReqGetCoprocessorFwVersion
 {
   ProtobufCMessage base;
@@ -3101,10 +4186,326 @@ struct  RpcRespGetCoprocessorFwVersion
   uint32_t major1;
   uint32_t minor1;
   uint32_t patch1;
+  int32_t revision;
+  int32_t prerelease;
+  int32_t build;
+  /*
+   * from sdkconfig->CONFIG_IDF_FIRMWARE_CHIP_ID
+   */
+  uint32_t chip_id;
+  /*
+   * from sdkconfig->CONFIG_IDF_TARGET
+   */
+  ProtobufCBinaryData idf_target;
 };
 #define RPC__RESP__GET_COPROCESSOR_FW_VERSION__INIT \
  { PROTOBUF_C_MESSAGE_INIT (&rpc__resp__get_coprocessor_fw_version__descriptor) \
-    , 0, 0, 0, 0 }
+    , 0, 0, 0, 0, 0, 0, 0, 0, {0,NULL} }
+
+
+struct  RpcReqSetDhcpDnsStatus
+{
+  ProtobufCMessage base;
+  int32_t iface;
+  int32_t net_link_up;
+  int32_t dhcp_up;
+  ProtobufCBinaryData dhcp_ip;
+  ProtobufCBinaryData dhcp_nm;
+  ProtobufCBinaryData dhcp_gw;
+  int32_t dns_up;
+  ProtobufCBinaryData dns_ip;
+  int32_t dns_type;
+};
+#define RPC__REQ__SET_DHCP_DNS_STATUS__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__req__set_dhcp_dns_status__descriptor) \
+    , 0, 0, 0, {0,NULL}, {0,NULL}, {0,NULL}, 0, {0,NULL}, 0 }
+
+
+struct  RpcRespSetDhcpDnsStatus
+{
+  ProtobufCMessage base;
+  int32_t resp;
+};
+#define RPC__RESP__SET_DHCP_DNS_STATUS__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__resp__set_dhcp_dns_status__descriptor) \
+    , 0 }
+
+
+struct  RpcReqGetDhcpDnsStatus
+{
+  ProtobufCMessage base;
+  int32_t iface;
+};
+#define RPC__REQ__GET_DHCP_DNS_STATUS__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__req__get_dhcp_dns_status__descriptor) \
+    , 0 }
+
+
+struct  RpcRespGetDhcpDnsStatus
+{
+  ProtobufCMessage base;
+  int32_t iface;
+  int32_t net_link_up;
+  int32_t dhcp_up;
+  ProtobufCBinaryData dhcp_ip;
+  ProtobufCBinaryData dhcp_nm;
+  ProtobufCBinaryData dhcp_gw;
+  int32_t dns_up;
+  ProtobufCBinaryData dns_ip;
+  int32_t dns_type;
+  int32_t resp;
+};
+#define RPC__RESP__GET_DHCP_DNS_STATUS__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__resp__get_dhcp_dns_status__descriptor) \
+    , 0, 0, 0, {0,NULL}, {0,NULL}, {0,NULL}, 0, {0,NULL}, 0, 0 }
+
+
+struct  RpcReqSuppDppInit
+{
+  ProtobufCMessage base;
+  /*
+   * enables sending of Event_SuppDpp to host via callback
+   */
+  protobuf_c_boolean cb;
+};
+#define RPC__REQ__SUPP_DPP_INIT__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__req__supp_dpp_init__descriptor) \
+    , 0 }
+
+
+struct  RpcRespSuppDppInit
+{
+  ProtobufCMessage base;
+  int32_t resp;
+};
+#define RPC__RESP__SUPP_DPP_INIT__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__resp__supp_dpp_init__descriptor) \
+    , 0 }
+
+
+struct  RpcReqSuppDppDeinit
+{
+  ProtobufCMessage base;
+};
+#define RPC__REQ__SUPP_DPP_DEINIT__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__req__supp_dpp_deinit__descriptor) \
+     }
+
+
+struct  RpcRespSuppDppDeinit
+{
+  ProtobufCMessage base;
+  int32_t resp;
+};
+#define RPC__RESP__SUPP_DPP_DEINIT__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__resp__supp_dpp_deinit__descriptor) \
+    , 0 }
+
+
+struct  RpcReqSuppDppBootstrapGen
+{
+  ProtobufCMessage base;
+  /*
+   * DPP Bootstrapping listen channels separated by commas
+   */
+  ProtobufCBinaryData chan_list;
+  /*
+   * Bootstrap method type, only QR Code method is supported for now.
+   */
+  int32_t type;
+  /*
+   * (Optional) 32 byte Raw Private Key for generating a Bootstrapping Public Key
+   */
+  ProtobufCBinaryData key;
+  /*
+   * (Optional) Ancillary Device Information like Serial Number
+   */
+  ProtobufCBinaryData info;
+};
+#define RPC__REQ__SUPP_DPP_BOOTSTRAP_GEN__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__req__supp_dpp_bootstrap_gen__descriptor) \
+    , {0,NULL}, 0, {0,NULL}, {0,NULL} }
+
+
+struct  RpcRespSuppDppBootstrapGen
+{
+  ProtobufCMessage base;
+  int32_t resp;
+};
+#define RPC__RESP__SUPP_DPP_BOOTSTRAP_GEN__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__resp__supp_dpp_bootstrap_gen__descriptor) \
+    , 0 }
+
+
+struct  RpcReqSuppDppStartListen
+{
+  ProtobufCMessage base;
+};
+#define RPC__REQ__SUPP_DPP_START_LISTEN__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__req__supp_dpp_start_listen__descriptor) \
+     }
+
+
+struct  RpcRespSuppDppStartListen
+{
+  ProtobufCMessage base;
+  int32_t resp;
+};
+#define RPC__RESP__SUPP_DPP_START_LISTEN__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__resp__supp_dpp_start_listen__descriptor) \
+    , 0 }
+
+
+struct  RpcReqSuppDppStopListen
+{
+  ProtobufCMessage base;
+};
+#define RPC__REQ__SUPP_DPP_STOP_LISTEN__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__req__supp_dpp_stop_listen__descriptor) \
+     }
+
+
+struct  RpcRespSuppDppStopListen
+{
+  ProtobufCMessage base;
+  int32_t resp;
+};
+#define RPC__RESP__SUPP_DPP_STOP_LISTEN__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__resp__supp_dpp_stop_listen__descriptor) \
+    , 0 }
+
+
+struct  RpcReqIfaceMacAddrSetGet
+{
+  ProtobufCMessage base;
+  protobuf_c_boolean set;
+  uint32_t type;
+  /*
+   * only valid for set
+   */
+  ProtobufCBinaryData mac;
+};
+#define RPC__REQ__IFACE_MAC_ADDR_SET_GET__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__req__iface_mac_addr_set_get__descriptor) \
+    , 0, 0, {0,NULL} }
+
+
+struct  RpcRespIfaceMacAddrSetGet
+{
+  ProtobufCMessage base;
+  int32_t resp;
+  protobuf_c_boolean set;
+  uint32_t type;
+  ProtobufCBinaryData mac;
+};
+#define RPC__RESP__IFACE_MAC_ADDR_SET_GET__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__resp__iface_mac_addr_set_get__descriptor) \
+    , 0, 0, 0, {0,NULL} }
+
+
+struct  RpcReqIfaceMacAddrLenGet
+{
+  ProtobufCMessage base;
+  uint32_t type;
+};
+#define RPC__REQ__IFACE_MAC_ADDR_LEN_GET__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__req__iface_mac_addr_len_get__descriptor) \
+    , 0 }
+
+
+struct  RpcRespIfaceMacAddrLenGet
+{
+  ProtobufCMessage base;
+  int32_t resp;
+  uint32_t type;
+  uint32_t len;
+};
+#define RPC__RESP__IFACE_MAC_ADDR_LEN_GET__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__resp__iface_mac_addr_len_get__descriptor) \
+    , 0, 0, 0 }
+
+
+struct  RpcReqFeatureControl
+{
+  ProtobufCMessage base;
+  RpcFeature feature;
+  RpcFeatureCommand command;
+  RpcFeatureOption option;
+};
+#define RPC__REQ__FEATURE_CONTROL__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__req__feature_control__descriptor) \
+    , RPC_FEATURE__Feature_None, RPC_FEATURE_COMMAND__Feature_Command_None, RPC_FEATURE_OPTION__Feature_Option_None }
+
+
+struct  RpcRespFeatureControl
+{
+  ProtobufCMessage base;
+  int32_t resp;
+  RpcFeature feature;
+  RpcFeatureCommand command;
+  RpcFeatureOption option;
+};
+#define RPC__RESP__FEATURE_CONTROL__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__resp__feature_control__descriptor) \
+    , 0, RPC_FEATURE__Feature_None, RPC_FEATURE_COMMAND__Feature_Command_None, RPC_FEATURE_OPTION__Feature_Option_None }
+
+
+/*
+ * Configures the memory threshold for heap space monitoring for both internal and external ram
+ *Set values to 0 to disable
+ */
+struct  RpcReqMemMonitor
+{
+  ProtobufCMessage base;
+  /*
+   * configure monitor
+   */
+  RpcMemMonitorConfig config;
+  /*
+   * report the memory used based on the set interval. When disabled, report only when heap memory falls below a set value
+   */
+  protobuf_c_boolean report_always;
+  /*
+   * interval between heap checks, periodic reports (if enabled)
+   */
+  uint32_t interval_sec;
+  /*
+   * minimum reporting threshold for internal memory
+   */
+  HeapSizeThreshold *internal;
+  /*
+   * minimum reporting threshold for external memory
+   */
+  HeapSizeThreshold *external;
+};
+#define RPC__REQ__MEM_MONITOR__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__req__mem_monitor__descriptor) \
+    , RPC__MEM_MONITOR_CONFIG__MEMMONITOR_NO_CHANGE, 0, 0, NULL, NULL }
+
+
+struct  RpcRespMemMonitor
+{
+  ProtobufCMessage base;
+  int32_t resp;
+  RpcMemMonitorConfig config;
+  protobuf_c_boolean report_always;
+  uint32_t interval_sec;
+  /*
+   * current total free heap size
+   */
+  uint32_t curr_total_heap_size;
+  /*
+   * current heap sizes for internal memory
+   */
+  HeapInfo *curr_internal;
+  /*
+   * current heap sizes for external memory
+   */
+  HeapInfo *curr_external;
+};
+#define RPC__RESP__MEM_MONITOR__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__resp__mem_monitor__descriptor) \
+    , 0, RPC__MEM_MONITOR_CONFIG__MEMMONITOR_NO_CHANGE, 0, 0, 0, NULL, NULL }
 
 
 struct  RpcEventWifiEventNoArgs
@@ -3121,11 +4522,15 @@ struct  RpcEventWifiEventNoArgs
 struct  RpcEventESPInit
 {
   ProtobufCMessage base;
+  /*
+   * reserved
+   */
   ProtobufCBinaryData init_data;
+  uint32_t cp_reset_reason;
 };
 #define RPC__EVENT__ESPINIT__INIT \
  { PROTOBUF_C_MESSAGE_INIT (&rpc__event__espinit__descriptor) \
-    , {0,NULL} }
+    , {0,NULL}, 0 }
 
 
 struct  RpcEventHeartbeat
@@ -3198,12 +4603,936 @@ struct  RpcEventStaDisconnected
     , 0, NULL }
 
 
+struct  RpcGpioConfig
+{
+  ProtobufCMessage base;
+  uint64_t pin_bit_mask;
+  RpcGpioMode mode;
+  protobuf_c_boolean pull_up_en;
+  protobuf_c_boolean pull_down_en;
+  int32_t intr_type;
+};
+#define RPC__GPIO_CONFIG__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__gpio_config__descriptor) \
+    , 0, RPC__GPIO_MODE__GPIO_MODE_DISABLE, 0, 0, 0 }
+
+
+struct  RpcReqGpioConfig
+{
+  ProtobufCMessage base;
+  RpcGpioConfig *config;
+};
+#define RPC__REQ__GPIO_CONFIG__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__req__gpio_config__descriptor) \
+    , NULL }
+
+
+struct  RpcRespGpioConfig
+{
+  ProtobufCMessage base;
+  int32_t resp;
+};
+#define RPC__RESP__GPIO_CONFIG__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__resp__gpio_config__descriptor) \
+    , 0 }
+
+
+struct  RpcReqGpioResetPin
+{
+  ProtobufCMessage base;
+  int32_t gpio_num;
+};
+#define RPC__REQ__GPIO_RESET_PIN__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__req__gpio_reset_pin__descriptor) \
+    , 0 }
+
+
+struct  RpcRespGpioResetPin
+{
+  ProtobufCMessage base;
+  int32_t resp;
+};
+#define RPC__RESP__GPIO_RESET_PIN__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__resp__gpio_reset_pin__descriptor) \
+    , 0 }
+
+
+struct  RpcReqGpioSetLevel
+{
+  ProtobufCMessage base;
+  int32_t gpio_num;
+  /*
+   * 0 or 1
+   */
+  uint32_t level;
+};
+#define RPC__REQ__GPIO_SET_LEVEL__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__req__gpio_set_level__descriptor) \
+    , 0, 0 }
+
+
+struct  RpcRespGpioSetLevel
+{
+  ProtobufCMessage base;
+  int32_t resp;
+};
+#define RPC__RESP__GPIO_SET_LEVEL__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__resp__gpio_set_level__descriptor) \
+    , 0 }
+
+
+struct  RpcReqGpioGetLevel
+{
+  ProtobufCMessage base;
+  int32_t gpio_num;
+};
+#define RPC__REQ__GPIO_GET_LEVEL__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__req__gpio_get_level__descriptor) \
+    , 0 }
+
+
+struct  RpcRespGpioGetLevel
+{
+  ProtobufCMessage base;
+  int32_t resp;
+  uint32_t level;
+};
+#define RPC__RESP__GPIO_GET_LEVEL__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__resp__gpio_get_level__descriptor) \
+    , 0, 0 }
+
+
+struct  RpcReqGpioSetDirection
+{
+  ProtobufCMessage base;
+  int32_t gpio_num;
+  RpcGpioMode mode;
+};
+#define RPC__REQ__GPIO_SET_DIRECTION__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__req__gpio_set_direction__descriptor) \
+    , 0, RPC__GPIO_MODE__GPIO_MODE_DISABLE }
+
+
+struct  RpcRespGpioSetDirection
+{
+  ProtobufCMessage base;
+  int32_t resp;
+};
+#define RPC__RESP__GPIO_SET_DIRECTION__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__resp__gpio_set_direction__descriptor) \
+    , 0 }
+
+
+struct  RpcReqGpioInputEnable
+{
+  ProtobufCMessage base;
+  int32_t gpio_num;
+};
+#define RPC__REQ__GPIO_INPUT_ENABLE__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__req__gpio_input_enable__descriptor) \
+    , 0 }
+
+
+struct  RpcRespGpioInputEnable
+{
+  ProtobufCMessage base;
+  int32_t resp;
+};
+#define RPC__RESP__GPIO_INPUT_ENABLE__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__resp__gpio_input_enable__descriptor) \
+    , 0 }
+
+
+struct  RpcReqGpioSetPullMode
+{
+  ProtobufCMessage base;
+  int32_t gpio_num;
+  RpcGpioPullMode pull;
+};
+#define RPC__REQ__GPIO_SET_PULL_MODE__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__req__gpio_set_pull_mode__descriptor) \
+    , 0, RPC__GPIO_PULL_MODE__GPIO_PULL_NONE }
+
+
+struct  RpcRespGpioSetPullMode
+{
+  ProtobufCMessage base;
+  int32_t resp;
+};
+#define RPC__RESP__GPIO_SET_PULL_MODE__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__resp__gpio_set_pull_mode__descriptor) \
+    , 0 }
+
+
+struct  RpcReqExtCoex
+{
+  ProtobufCMessage base;
+  uint32_t cmd;
+  uint32_t set_gpio_wire_type;
+  int32_t set_gpio_request_pin;
+  int32_t set_gpio_priority_pin;
+  int32_t set_gpio_grant_pin;
+  int32_t set_gpio_tx_line_pin;
+  uint32_t set_work_mode;
+  uint32_t set_grant_delay_us;
+  protobuf_c_boolean set_validate_high;
+};
+#define RPC__REQ__EXT_COEX__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__req__ext_coex__descriptor) \
+    , 0, 0, 0, 0, 0, 0, 0, 0, 0 }
+
+
+struct  RpcRespExtCoex
+{
+  ProtobufCMessage base;
+  int32_t resp;
+};
+#define RPC__RESP__EXT_COEX__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__resp__ext_coex__descriptor) \
+    , 0 }
+
+
+struct  RpcEventDhcpDnsStatus
+{
+  ProtobufCMessage base;
+  int32_t iface;
+  int32_t net_link_up;
+  int32_t dhcp_up;
+  ProtobufCBinaryData dhcp_ip;
+  ProtobufCBinaryData dhcp_nm;
+  ProtobufCBinaryData dhcp_gw;
+  int32_t dns_up;
+  ProtobufCBinaryData dns_ip;
+  int32_t dns_type;
+  int32_t resp;
+};
+#define RPC__EVENT__DHCP_DNS_STATUS__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__event__dhcp_dns_status__descriptor) \
+    , 0, 0, 0, {0,NULL}, {0,NULL}, {0,NULL}, 0, {0,NULL}, 0, 0 }
+
+
+struct  RpcEventStaItwtSetup
+{
+  ProtobufCMessage base;
+  int32_t resp;
+  WifiItwtSetupConfig *config;
+  int32_t status;
+  uint32_t reason;
+  uint64_t target_wake_time;
+};
+#define RPC__EVENT__STA_ITWT_SETUP__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__event__sta_itwt_setup__descriptor) \
+    , 0, NULL, 0, 0, 0 }
+
+
+struct  RpcEventStaItwtTeardown
+{
+  ProtobufCMessage base;
+  int32_t resp;
+  uint32_t flow_id;
+  uint32_t status;
+};
+#define RPC__EVENT__STA_ITWT_TEARDOWN__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__event__sta_itwt_teardown__descriptor) \
+    , 0, 0, 0 }
+
+
+struct  RpcEventStaItwtSuspend
+{
+  ProtobufCMessage base;
+  int32_t resp;
+  int32_t status;
+  uint32_t flow_id_bitmap;
+  /*
+   * represents uint32_t actual_suspend_time_ms[]
+   */
+  size_t n_actual_suspend_time_ms;
+  uint32_t *actual_suspend_time_ms;
+};
+#define RPC__EVENT__STA_ITWT_SUSPEND__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__event__sta_itwt_suspend__descriptor) \
+    , 0, 0, 0, 0,NULL }
+
+
+struct  RpcEventStaItwtProbe
+{
+  ProtobufCMessage base;
+  int32_t resp;
+  int32_t status;
+  uint32_t reason;
+};
+#define RPC__EVENT__STA_ITWT_PROBE__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__event__sta_itwt_probe__descriptor) \
+    , 0, 0, 0 }
+
+
+struct  RpcReqWifiStaEnterpriseEnable
+{
+  ProtobufCMessage base;
+};
+#define RPC__REQ__WIFI_STA_ENTERPRISE_ENABLE__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__req__wifi_sta_enterprise_enable__descriptor) \
+     }
+
+
+struct  RpcRespWifiStaEnterpriseEnable
+{
+  ProtobufCMessage base;
+  int32_t resp;
+};
+#define RPC__RESP__WIFI_STA_ENTERPRISE_ENABLE__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__resp__wifi_sta_enterprise_enable__descriptor) \
+    , 0 }
+
+
+struct  RpcReqWifiStaEnterpriseDisable
+{
+  ProtobufCMessage base;
+};
+#define RPC__REQ__WIFI_STA_ENTERPRISE_DISABLE__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__req__wifi_sta_enterprise_disable__descriptor) \
+     }
+
+
+struct  RpcRespWifiStaEnterpriseDisable
+{
+  ProtobufCMessage base;
+  int32_t resp;
+};
+#define RPC__RESP__WIFI_STA_ENTERPRISE_DISABLE__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__resp__wifi_sta_enterprise_disable__descriptor) \
+    , 0 }
+
+
+struct  RpcReqEapSetIdentity
+{
+  ProtobufCMessage base;
+  ProtobufCBinaryData identity;
+  int32_t len;
+};
+#define RPC__REQ__EAP_SET_IDENTITY__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__req__eap_set_identity__descriptor) \
+    , {0,NULL}, 0 }
+
+
+struct  RpcRespEapSetIdentity
+{
+  ProtobufCMessage base;
+  int32_t resp;
+};
+#define RPC__RESP__EAP_SET_IDENTITY__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__resp__eap_set_identity__descriptor) \
+    , 0 }
+
+
+struct  RpcReqEapClearIdentity
+{
+  ProtobufCMessage base;
+};
+#define RPC__REQ__EAP_CLEAR_IDENTITY__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__req__eap_clear_identity__descriptor) \
+     }
+
+
+struct  RpcRespEapClearIdentity
+{
+  ProtobufCMessage base;
+  int32_t resp;
+};
+#define RPC__RESP__EAP_CLEAR_IDENTITY__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__resp__eap_clear_identity__descriptor) \
+    , 0 }
+
+
+struct  RpcReqEapSetUsername
+{
+  ProtobufCMessage base;
+  ProtobufCBinaryData username;
+  int32_t len;
+};
+#define RPC__REQ__EAP_SET_USERNAME__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__req__eap_set_username__descriptor) \
+    , {0,NULL}, 0 }
+
+
+struct  RpcRespEapSetUsername
+{
+  ProtobufCMessage base;
+  int32_t resp;
+};
+#define RPC__RESP__EAP_SET_USERNAME__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__resp__eap_set_username__descriptor) \
+    , 0 }
+
+
+struct  RpcReqEapClearUsername
+{
+  ProtobufCMessage base;
+};
+#define RPC__REQ__EAP_CLEAR_USERNAME__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__req__eap_clear_username__descriptor) \
+     }
+
+
+struct  RpcRespEapClearUsername
+{
+  ProtobufCMessage base;
+  int32_t resp;
+};
+#define RPC__RESP__EAP_CLEAR_USERNAME__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__resp__eap_clear_username__descriptor) \
+    , 0 }
+
+
+struct  RpcReqEapSetPassword
+{
+  ProtobufCMessage base;
+  ProtobufCBinaryData password;
+  int32_t len;
+};
+#define RPC__REQ__EAP_SET_PASSWORD__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__req__eap_set_password__descriptor) \
+    , {0,NULL}, 0 }
+
+
+struct  RpcRespEapSetPassword
+{
+  ProtobufCMessage base;
+  int32_t resp;
+};
+#define RPC__RESP__EAP_SET_PASSWORD__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__resp__eap_set_password__descriptor) \
+    , 0 }
+
+
+struct  RpcReqEapClearPassword
+{
+  ProtobufCMessage base;
+};
+#define RPC__REQ__EAP_CLEAR_PASSWORD__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__req__eap_clear_password__descriptor) \
+     }
+
+
+struct  RpcRespEapClearPassword
+{
+  ProtobufCMessage base;
+  int32_t resp;
+};
+#define RPC__RESP__EAP_CLEAR_PASSWORD__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__resp__eap_clear_password__descriptor) \
+    , 0 }
+
+
+struct  RpcReqEapSetNewPassword
+{
+  ProtobufCMessage base;
+  ProtobufCBinaryData new_password;
+  int32_t len;
+};
+#define RPC__REQ__EAP_SET_NEW_PASSWORD__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__req__eap_set_new_password__descriptor) \
+    , {0,NULL}, 0 }
+
+
+struct  RpcRespEapSetNewPassword
+{
+  ProtobufCMessage base;
+  int32_t resp;
+};
+#define RPC__RESP__EAP_SET_NEW_PASSWORD__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__resp__eap_set_new_password__descriptor) \
+    , 0 }
+
+
+struct  RpcReqEapClearNewPassword
+{
+  ProtobufCMessage base;
+};
+#define RPC__REQ__EAP_CLEAR_NEW_PASSWORD__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__req__eap_clear_new_password__descriptor) \
+     }
+
+
+struct  RpcRespEapClearNewPassword
+{
+  ProtobufCMessage base;
+  int32_t resp;
+};
+#define RPC__RESP__EAP_CLEAR_NEW_PASSWORD__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__resp__eap_clear_new_password__descriptor) \
+    , 0 }
+
+
+struct  RpcReqEapSetCaCert
+{
+  ProtobufCMessage base;
+  ProtobufCBinaryData ca_cert;
+  int32_t ca_cert_len;
+};
+#define RPC__REQ__EAP_SET_CA_CERT__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__req__eap_set_ca_cert__descriptor) \
+    , {0,NULL}, 0 }
+
+
+struct  RpcRespEapSetCaCert
+{
+  ProtobufCMessage base;
+  int32_t resp;
+};
+#define RPC__RESP__EAP_SET_CA_CERT__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__resp__eap_set_ca_cert__descriptor) \
+    , 0 }
+
+
+struct  RpcReqEapClearCaCert
+{
+  ProtobufCMessage base;
+};
+#define RPC__REQ__EAP_CLEAR_CA_CERT__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__req__eap_clear_ca_cert__descriptor) \
+     }
+
+
+struct  RpcRespEapClearCaCert
+{
+  ProtobufCMessage base;
+  int32_t resp;
+};
+#define RPC__RESP__EAP_CLEAR_CA_CERT__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__resp__eap_clear_ca_cert__descriptor) \
+    , 0 }
+
+
+struct  RpcReqEapSetCertificateAndKey
+{
+  ProtobufCMessage base;
+  ProtobufCBinaryData client_cert;
+  int32_t client_cert_len;
+  ProtobufCBinaryData private_key;
+  int32_t private_key_len;
+  ProtobufCBinaryData private_key_password;
+  int32_t private_key_passwd_len;
+};
+#define RPC__REQ__EAP_SET_CERTIFICATE_AND_KEY__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__req__eap_set_certificate_and_key__descriptor) \
+    , {0,NULL}, 0, {0,NULL}, 0, {0,NULL}, 0 }
+
+
+struct  RpcRespEapSetCertificateAndKey
+{
+  ProtobufCMessage base;
+  int32_t resp;
+};
+#define RPC__RESP__EAP_SET_CERTIFICATE_AND_KEY__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__resp__eap_set_certificate_and_key__descriptor) \
+    , 0 }
+
+
+struct  RpcReqEapClearCertificateAndKey
+{
+  ProtobufCMessage base;
+};
+#define RPC__REQ__EAP_CLEAR_CERTIFICATE_AND_KEY__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__req__eap_clear_certificate_and_key__descriptor) \
+     }
+
+
+struct  RpcRespEapClearCertificateAndKey
+{
+  ProtobufCMessage base;
+  int32_t resp;
+};
+#define RPC__RESP__EAP_CLEAR_CERTIFICATE_AND_KEY__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__resp__eap_clear_certificate_and_key__descriptor) \
+    , 0 }
+
+
+struct  RpcReqEapSetDisableTimeCheck
+{
+  ProtobufCMessage base;
+  protobuf_c_boolean disable;
+};
+#define RPC__REQ__EAP_SET_DISABLE_TIME_CHECK__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__req__eap_set_disable_time_check__descriptor) \
+    , 0 }
+
+
+struct  RpcRespEapSetDisableTimeCheck
+{
+  ProtobufCMessage base;
+  int32_t resp;
+};
+#define RPC__RESP__EAP_SET_DISABLE_TIME_CHECK__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__resp__eap_set_disable_time_check__descriptor) \
+    , 0 }
+
+
+struct  RpcReqEapGetDisableTimeCheck
+{
+  ProtobufCMessage base;
+};
+#define RPC__REQ__EAP_GET_DISABLE_TIME_CHECK__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__req__eap_get_disable_time_check__descriptor) \
+     }
+
+
+struct  RpcRespEapGetDisableTimeCheck
+{
+  ProtobufCMessage base;
+  int32_t resp;
+  protobuf_c_boolean disable;
+};
+#define RPC__RESP__EAP_GET_DISABLE_TIME_CHECK__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__resp__eap_get_disable_time_check__descriptor) \
+    , 0, 0 }
+
+
+struct  RpcReqEapSetTtlsPhase2Method
+{
+  ProtobufCMessage base;
+  int32_t type;
+};
+#define RPC__REQ__EAP_SET_TTLS_PHASE2_METHOD__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__req__eap_set_ttls_phase2_method__descriptor) \
+    , 0 }
+
+
+struct  RpcRespEapSetTtlsPhase2Method
+{
+  ProtobufCMessage base;
+  int32_t resp;
+};
+#define RPC__RESP__EAP_SET_TTLS_PHASE2_METHOD__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__resp__eap_set_ttls_phase2_method__descriptor) \
+    , 0 }
+
+
+struct  RpcReqEapSetSuiteb192bitCertification
+{
+  ProtobufCMessage base;
+  protobuf_c_boolean enable;
+};
+#define RPC__REQ__EAP_SET_SUITEB192BIT_CERTIFICATION__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__req__eap_set_suiteb192bit_certification__descriptor) \
+    , 0 }
+
+
+struct  RpcRespEapSetSuiteb192bitCertification
+{
+  ProtobufCMessage base;
+  int32_t resp;
+};
+#define RPC__RESP__EAP_SET_SUITEB192BIT_CERTIFICATION__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__resp__eap_set_suiteb192bit_certification__descriptor) \
+    , 0 }
+
+
+struct  RpcReqEapSetPacFile
+{
+  ProtobufCMessage base;
+  ProtobufCBinaryData pac_file;
+  int32_t pac_file_len;
+};
+#define RPC__REQ__EAP_SET_PAC_FILE__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__req__eap_set_pac_file__descriptor) \
+    , {0,NULL}, 0 }
+
+
+struct  RpcRespEapSetPacFile
+{
+  ProtobufCMessage base;
+  int32_t resp;
+};
+#define RPC__RESP__EAP_SET_PAC_FILE__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__resp__eap_set_pac_file__descriptor) \
+    , 0 }
+
+
+struct  RpcReqEapSetFastParams
+{
+  ProtobufCMessage base;
+  EapFastConfig *eap_fast_config;
+};
+#define RPC__REQ__EAP_SET_FAST_PARAMS__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__req__eap_set_fast_params__descriptor) \
+    , NULL }
+
+
+struct  RpcRespEapSetFastParams
+{
+  ProtobufCMessage base;
+  int32_t resp;
+};
+#define RPC__RESP__EAP_SET_FAST_PARAMS__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__resp__eap_set_fast_params__descriptor) \
+    , 0 }
+
+
+struct  RpcReqEapUseDefaultCertBundle
+{
+  ProtobufCMessage base;
+  protobuf_c_boolean use_default_bundle;
+};
+#define RPC__REQ__EAP_USE_DEFAULT_CERT_BUNDLE__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__req__eap_use_default_cert_bundle__descriptor) \
+    , 0 }
+
+
+struct  RpcRespEapUseDefaultCertBundle
+{
+  ProtobufCMessage base;
+  int32_t resp;
+};
+#define RPC__RESP__EAP_USE_DEFAULT_CERT_BUNDLE__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__resp__eap_use_default_cert_bundle__descriptor) \
+    , 0 }
+
+
+struct  RpcReqWifiSetOkcSupport
+{
+  ProtobufCMessage base;
+  protobuf_c_boolean enable;
+};
+#define RPC__REQ__WIFI_SET_OKC_SUPPORT__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__req__wifi_set_okc_support__descriptor) \
+    , 0 }
+
+
+struct  RpcRespWifiSetOkcSupport
+{
+  ProtobufCMessage base;
+  int32_t resp;
+};
+#define RPC__RESP__WIFI_SET_OKC_SUPPORT__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__resp__wifi_set_okc_support__descriptor) \
+    , 0 }
+
+
+struct  RpcReqEapSetDomainName
+{
+  ProtobufCMessage base;
+  ProtobufCBinaryData domain_name;
+};
+#define RPC__REQ__EAP_SET_DOMAIN_NAME__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__req__eap_set_domain_name__descriptor) \
+    , {0,NULL} }
+
+
+struct  RpcRespEapSetDomainName
+{
+  ProtobufCMessage base;
+  int32_t resp;
+};
+#define RPC__RESP__EAP_SET_DOMAIN_NAME__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__resp__eap_set_domain_name__descriptor) \
+    , 0 }
+
+
+struct  RpcReqEapSetEapMethods
+{
+  ProtobufCMessage base;
+  int32_t methods;
+};
+#define RPC__REQ__EAP_SET_EAP_METHODS__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__req__eap_set_eap_methods__descriptor) \
+    , 0 }
+
+
+struct  RpcRespEapSetEapMethods
+{
+  ProtobufCMessage base;
+  int32_t resp;
+};
+#define RPC__RESP__EAP_SET_EAP_METHODS__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__resp__eap_set_eap_methods__descriptor) \
+    , 0 }
+
+
+struct  RpcEventSuppDppUriReady
+{
+  ProtobufCMessage base;
+  int32_t resp;
+  /*
+   * QR Code to configure the enrollee
+   */
+  ProtobufCBinaryData qrcode;
+};
+#define RPC__EVENT__SUPP_DPP_URI_READY__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__event__supp_dpp_uri_ready__descriptor) \
+    , 0, {0,NULL} }
+
+
+struct  RpcEventSuppDppCfgRecvd
+{
+  ProtobufCMessage base;
+  int32_t resp;
+  WifiConfig *cfg;
+};
+#define RPC__EVENT__SUPP_DPP_CFG_RECVD__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__event__supp_dpp_cfg_recvd__descriptor) \
+    , 0, NULL }
+
+
+struct  RpcEventSuppDppFail
+{
+  ProtobufCMessage base;
+  int32_t resp;
+  /*
+   * failure reason
+   */
+  int32_t reason;
+};
+#define RPC__EVENT__SUPP_DPP_FAIL__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__event__supp_dpp_fail__descriptor) \
+    , 0, 0 }
+
+
+struct  RpcEventWifiDppUriReady
+{
+  ProtobufCMessage base;
+  int32_t resp;
+  /*
+   * QR Code to configure the enrollee
+   */
+  ProtobufCBinaryData qrcode;
+};
+#define RPC__EVENT__WIFI_DPP_URI_READY__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__event__wifi_dpp_uri_ready__descriptor) \
+    , 0, {0,NULL} }
+
+
+struct  RpcEventWifiDppCfgRecvd
+{
+  ProtobufCMessage base;
+  int32_t resp;
+  WifiConfig *cfg;
+};
+#define RPC__EVENT__WIFI_DPP_CFG_RECVD__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__event__wifi_dpp_cfg_recvd__descriptor) \
+    , 0, NULL }
+
+
+struct  RpcEventWifiDppFail
+{
+  ProtobufCMessage base;
+  int32_t resp;
+  /*
+   * failure reason
+   */
+  int32_t reason;
+};
+#define RPC__EVENT__WIFI_DPP_FAIL__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__event__wifi_dpp_fail__descriptor) \
+    , 0, 0 }
+
+
+/*
+ * Custom RPC messages for user-defined packed structures 
+ */
+struct  RpcReqCustomRpc
+{
+  ProtobufCMessage base;
+  /*
+   * User-defined message ID 
+   */
+  uint32_t custom_msg_id;
+  /*
+   * Raw packed data 
+   */
+  ProtobufCBinaryData data;
+};
+#define RPC__REQ__CUSTOM_RPC__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__req__custom_rpc__descriptor) \
+    , 0, {0,NULL} }
+
+
+struct  RpcRespCustomRpc
+{
+  ProtobufCMessage base;
+  /*
+   * Response status 
+   */
+  int32_t resp;
+  /*
+   * User-defined message ID (echoed from request) 
+   */
+  uint32_t custom_msg_id;
+  /*
+   * Raw packed response data 
+   */
+  ProtobufCBinaryData data;
+};
+#define RPC__RESP__CUSTOM_RPC__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__resp__custom_rpc__descriptor) \
+    , 0, 0, {0,NULL} }
+
+
+struct  RpcEventCustomRpc
+{
+  ProtobufCMessage base;
+  /*
+   * Event status 
+   */
+  int32_t resp;
+  /*
+   * User-defined event ID 
+   */
+  uint32_t custom_event_id;
+  /*
+   * Raw packed event data 
+   */
+  ProtobufCBinaryData data;
+};
+#define RPC__EVENT__CUSTOM_RPC__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__event__custom_rpc__descriptor) \
+    , 0, 0, {0,NULL} }
+
+
+/*
+ * Sent when heap size is below a set low level marks 
+ */
+struct  RpcEventMemMonitor
+{
+  ProtobufCMessage base;
+  int32_t resp;
+  /*
+   * current total heap size
+   */
+  uint32_t curr_total_free_heap_size;
+  /*
+   * current minimum heap size
+   */
+  uint32_t curr_min_free_heap_size;
+  /*
+   * current heap levels for internal memory
+   */
+  HeapInfo *curr_internal;
+  /*
+   * current heap levels for external memory
+   */
+  HeapInfo *curr_external;
+};
+#define RPC__EVENT__MEM_MONITOR__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&rpc__event__mem_monitor__descriptor) \
+    , 0, 0, 0, NULL, NULL }
+
+
 typedef enum {
   RPC__PAYLOAD__NOT_SET = 0,
   RPC__PAYLOAD_REQ_GET_MAC_ADDRESS = 257,
   RPC__PAYLOAD_REQ_SET_MAC_ADDRESS = 258,
   RPC__PAYLOAD_REQ_GET_WIFI_MODE = 259,
   RPC__PAYLOAD_REQ_SET_WIFI_MODE = 260,
+  RPC__PAYLOAD_REQ_SUPP_DPP_INIT = 261,
+  RPC__PAYLOAD_REQ_SUPP_DPP_DEINIT = 262,
+  RPC__PAYLOAD_REQ_SUPP_DPP_BOOTSTRAP_GEN = 263,
+  RPC__PAYLOAD_REQ_SUPP_DPP_START_LISTEN = 264,
+  RPC__PAYLOAD_REQ_SUPP_DPP_STOP_LISTEN = 265,
+  RPC__PAYLOAD_REQ_OTA_ACTIVATE = 266,
+  RPC__PAYLOAD_REQ_APP_GET_DESC = 267,
+  RPC__PAYLOAD_REQ_MEM_MONITOR = 268,
+  RPC__PAYLOAD_REQ_WIFI_SCAN_PARAMS = 269,
   RPC__PAYLOAD_REQ_WIFI_SET_PS = 270,
   RPC__PAYLOAD_REQ_WIFI_GET_PS = 271,
   RPC__PAYLOAD_REQ_OTA_BEGIN = 272,
@@ -3240,6 +5569,8 @@ typedef enum {
   RPC__PAYLOAD_REQ_WIFI_AP_GET_STA_LIST = 311,
   RPC__PAYLOAD_REQ_WIFI_AP_GET_STA_AID = 312,
   RPC__PAYLOAD_REQ_WIFI_SET_STORAGE = 313,
+  RPC__PAYLOAD_REQ_WIFI_SET_INACTIVE_TIME = 325,
+  RPC__PAYLOAD_REQ_WIFI_GET_INACTIVE_TIME = 326,
   RPC__PAYLOAD_REQ_WIFI_SET_COUNTRY_CODE = 334,
   RPC__PAYLOAD_REQ_WIFI_GET_COUNTRY_CODE = 335,
   RPC__PAYLOAD_REQ_WIFI_STA_GET_AID = 338,
@@ -3255,10 +5586,64 @@ typedef enum {
   RPC__PAYLOAD_REQ_WIFI_GET_BANDMODE = 349,
   RPC__PAYLOAD_REQ_GET_COPROCESSOR_FWVERSION = 350,
   RPC__PAYLOAD_REQ_WIFI_SCAN_GET_AP_RECORD = 351,
+  RPC__PAYLOAD_REQ_SET_DHCP_DNS = 352,
+  RPC__PAYLOAD_REQ_GET_DHCP_DNS = 353,
+  RPC__PAYLOAD_REQ_WIFI_STA_TWT_CONFIG = 354,
+  RPC__PAYLOAD_REQ_WIFI_STA_ITWT_SETUP = 355,
+  RPC__PAYLOAD_REQ_WIFI_STA_ITWT_TEARDOWN = 356,
+  RPC__PAYLOAD_REQ_WIFI_STA_ITWT_SUSPEND = 357,
+  RPC__PAYLOAD_REQ_WIFI_STA_ITWT_GET_FLOW_ID_STATUS = 358,
+  RPC__PAYLOAD_REQ_WIFI_STA_ITWT_SEND_PROBE_REQ = 359,
+  RPC__PAYLOAD_REQ_WIFI_STA_ITWT_SET_TARGET_WAKE_TIME_OFFSET = 360,
+  RPC__PAYLOAD_REQ_WIFI_STA_ENTERPRISE_ENABLE = 361,
+  RPC__PAYLOAD_REQ_WIFI_STA_ENTERPRISE_DISABLE = 362,
+  RPC__PAYLOAD_REQ_EAP_SET_IDENTITY = 363,
+  RPC__PAYLOAD_REQ_EAP_CLEAR_IDENTITY = 364,
+  RPC__PAYLOAD_REQ_EAP_SET_USERNAME = 365,
+  RPC__PAYLOAD_REQ_EAP_CLEAR_USERNAME = 366,
+  RPC__PAYLOAD_REQ_EAP_SET_PASSWORD = 367,
+  RPC__PAYLOAD_REQ_EAP_CLEAR_PASSWORD = 368,
+  RPC__PAYLOAD_REQ_EAP_SET_NEW_PASSWORD = 369,
+  RPC__PAYLOAD_REQ_EAP_CLEAR_NEW_PASSWORD = 370,
+  RPC__PAYLOAD_REQ_EAP_SET_CA_CERT = 371,
+  RPC__PAYLOAD_REQ_EAP_CLEAR_CA_CERT = 372,
+  RPC__PAYLOAD_REQ_EAP_SET_CERTIFICATE_AND_KEY = 373,
+  RPC__PAYLOAD_REQ_EAP_CLEAR_CERTIFICATE_AND_KEY = 374,
+  RPC__PAYLOAD_REQ_EAP_GET_DISABLE_TIME_CHECK = 375,
+  RPC__PAYLOAD_REQ_EAP_SET_TTLS_PHASE2_METHOD = 376,
+  RPC__PAYLOAD_REQ_EAP_SET_SUITEB_CERTIFICATION = 377,
+  RPC__PAYLOAD_REQ_EAP_SET_PAC_FILE = 378,
+  RPC__PAYLOAD_REQ_EAP_SET_FAST_PARAMS = 379,
+  RPC__PAYLOAD_REQ_EAP_USE_DEFAULT_CERT_BUNDLE = 380,
+  RPC__PAYLOAD_REQ_WIFI_SET_OKC_SUPPORT = 381,
+  RPC__PAYLOAD_REQ_EAP_SET_DOMAIN_NAME = 382,
+  RPC__PAYLOAD_REQ_EAP_SET_DISABLE_TIME_CHECK = 383,
+  RPC__PAYLOAD_REQ_EAP_SET_EAP_METHODS = 384,
+  RPC__PAYLOAD_REQ_IFACE_MAC_ADDR_SET_GET = 385,
+  RPC__PAYLOAD_REQ_IFACE_MAC_ADDR_LEN_GET = 386,
+  RPC__PAYLOAD_REQ_FEATURE_CONTROL = 387,
+  RPC__PAYLOAD_REQ_CUSTOM_RPC = 388,
+  RPC__PAYLOAD_REQ_GPIO_CONFIG = 389,
+  RPC__PAYLOAD_REQ_GPIO_RESET_PIN = 390,
+  RPC__PAYLOAD_REQ_GPIO_SET_LEVEL = 391,
+  RPC__PAYLOAD_REQ_GPIO_GET_LEVEL = 392,
+  RPC__PAYLOAD_REQ_GPIO_SET_DIRECTION = 393,
+  RPC__PAYLOAD_REQ_GPIO_INPUT_ENABLE = 394,
+  RPC__PAYLOAD_REQ_GPIO_SET_PULL_MODE = 395,
+  RPC__PAYLOAD_REQ_EXT_COEX = 396,
   RPC__PAYLOAD_RESP_GET_MAC_ADDRESS = 513,
   RPC__PAYLOAD_RESP_SET_MAC_ADDRESS = 514,
   RPC__PAYLOAD_RESP_GET_WIFI_MODE = 515,
   RPC__PAYLOAD_RESP_SET_WIFI_MODE = 516,
+  RPC__PAYLOAD_RESP_SUPP_DPP_INIT = 517,
+  RPC__PAYLOAD_RESP_SUPP_DPP_DEINIT = 518,
+  RPC__PAYLOAD_RESP_SUPP_DPP_BOOTSTRAP_GEN = 519,
+  RPC__PAYLOAD_RESP_SUPP_DPP_START_LISTEN = 520,
+  RPC__PAYLOAD_RESP_SUPP_DPP_STOP_LISTEN = 521,
+  RPC__PAYLOAD_RESP_OTA_ACTIVATE = 522,
+  RPC__PAYLOAD_RESP_APP_GET_DESC = 523,
+  RPC__PAYLOAD_RESP_MEM_MONITOR = 524,
+  RPC__PAYLOAD_RESP_WIFI_SCAN_PARAMS = 525,
   RPC__PAYLOAD_RESP_WIFI_SET_PS = 526,
   RPC__PAYLOAD_RESP_WIFI_GET_PS = 527,
   RPC__PAYLOAD_RESP_OTA_BEGIN = 528,
@@ -3295,6 +5680,8 @@ typedef enum {
   RPC__PAYLOAD_RESP_WIFI_AP_GET_STA_LIST = 567,
   RPC__PAYLOAD_RESP_WIFI_AP_GET_STA_AID = 568,
   RPC__PAYLOAD_RESP_WIFI_SET_STORAGE = 569,
+  RPC__PAYLOAD_RESP_WIFI_SET_INACTIVE_TIME = 581,
+  RPC__PAYLOAD_RESP_WIFI_GET_INACTIVE_TIME = 582,
   RPC__PAYLOAD_RESP_WIFI_SET_COUNTRY_CODE = 590,
   RPC__PAYLOAD_RESP_WIFI_GET_COUNTRY_CODE = 591,
   RPC__PAYLOAD_RESP_WIFI_STA_GET_AID = 594,
@@ -3310,6 +5697,51 @@ typedef enum {
   RPC__PAYLOAD_RESP_WIFI_GET_BANDMODE = 605,
   RPC__PAYLOAD_RESP_GET_COPROCESSOR_FWVERSION = 606,
   RPC__PAYLOAD_RESP_WIFI_SCAN_GET_AP_RECORD = 607,
+  RPC__PAYLOAD_RESP_SET_DHCP_DNS = 608,
+  RPC__PAYLOAD_RESP_GET_DHCP_DNS = 609,
+  RPC__PAYLOAD_RESP_WIFI_STA_TWT_CONFIG = 610,
+  RPC__PAYLOAD_RESP_WIFI_STA_ITWT_SETUP = 611,
+  RPC__PAYLOAD_RESP_WIFI_STA_ITWT_TEARDOWN = 612,
+  RPC__PAYLOAD_RESP_WIFI_STA_ITWT_SUSPEND = 613,
+  RPC__PAYLOAD_RESP_WIFI_STA_ITWT_GET_FLOW_ID_STATUS = 614,
+  RPC__PAYLOAD_RESP_WIFI_STA_ITWT_SEND_PROBE_REQ = 615,
+  RPC__PAYLOAD_RESP_WIFI_STA_ITWT_SET_TARGET_WAKE_TIME_OFFSET = 616,
+  RPC__PAYLOAD_RESP_WIFI_STA_ENTERPRISE_ENABLE = 617,
+  RPC__PAYLOAD_RESP_WIFI_STA_ENTERPRISE_DISABLE = 618,
+  RPC__PAYLOAD_RESP_EAP_SET_IDENTITY = 619,
+  RPC__PAYLOAD_RESP_EAP_CLEAR_IDENTITY = 620,
+  RPC__PAYLOAD_RESP_EAP_SET_USERNAME = 621,
+  RPC__PAYLOAD_RESP_EAP_CLEAR_USERNAME = 622,
+  RPC__PAYLOAD_RESP_EAP_SET_PASSWORD = 623,
+  RPC__PAYLOAD_RESP_EAP_CLEAR_PASSWORD = 624,
+  RPC__PAYLOAD_RESP_EAP_SET_NEW_PASSWORD = 625,
+  RPC__PAYLOAD_RESP_EAP_CLEAR_NEW_PASSWORD = 626,
+  RPC__PAYLOAD_RESP_EAP_SET_CA_CERT = 627,
+  RPC__PAYLOAD_RESP_EAP_CLEAR_CA_CERT = 628,
+  RPC__PAYLOAD_RESP_EAP_SET_CERTIFICATE_AND_KEY = 629,
+  RPC__PAYLOAD_RESP_EAP_CLEAR_CERTIFICATE_AND_KEY = 630,
+  RPC__PAYLOAD_RESP_EAP_GET_DISABLE_TIME_CHECK = 631,
+  RPC__PAYLOAD_RESP_EAP_SET_TTLS_PHASE2_METHOD = 632,
+  RPC__PAYLOAD_RESP_EAP_SET_SUITEB_CERTIFICATION = 633,
+  RPC__PAYLOAD_RESP_EAP_SET_PAC_FILE = 634,
+  RPC__PAYLOAD_RESP_EAP_SET_FAST_PARAMS = 635,
+  RPC__PAYLOAD_RESP_EAP_USE_DEFAULT_CERT_BUNDLE = 636,
+  RPC__PAYLOAD_RESP_WIFI_SET_OKC_SUPPORT = 637,
+  RPC__PAYLOAD_RESP_EAP_SET_DOMAIN_NAME = 638,
+  RPC__PAYLOAD_RESP_EAP_SET_DISABLE_TIME_CHECK = 639,
+  RPC__PAYLOAD_RESP_EAP_SET_EAP_METHODS = 640,
+  RPC__PAYLOAD_RESP_IFACE_MAC_ADDR_SET_GET = 641,
+  RPC__PAYLOAD_RESP_IFACE_MAC_ADDR_LEN_GET = 642,
+  RPC__PAYLOAD_RESP_FEATURE_CONTROL = 643,
+  RPC__PAYLOAD_RESP_CUSTOM_RPC = 644,
+  RPC__PAYLOAD_RESP_GPIO_CONFIG = 645,
+  RPC__PAYLOAD_RESP_GPIO_RESET = 646,
+  RPC__PAYLOAD_RESP_GPIO_SET_LEVEL = 647,
+  RPC__PAYLOAD_RESP_GPIO_GET_LEVEL = 648,
+  RPC__PAYLOAD_RESP_GPIO_SET_DIRECTION = 649,
+  RPC__PAYLOAD_RESP_GPIO_INPUT_ENABLE = 650,
+  RPC__PAYLOAD_RESP_GPIO_SET_PULL_MODE = 651,
+  RPC__PAYLOAD_RESP_EXT_COEX = 652,
   RPC__PAYLOAD_EVENT_ESP_INIT = 769,
   RPC__PAYLOAD_EVENT_HEARTBEAT = 770,
   RPC__PAYLOAD_EVENT_AP_STA_CONNECTED = 771,
@@ -3317,7 +5749,20 @@ typedef enum {
   RPC__PAYLOAD_EVENT_WIFI_EVENT_NO_ARGS = 773,
   RPC__PAYLOAD_EVENT_STA_SCAN_DONE = 774,
   RPC__PAYLOAD_EVENT_STA_CONNECTED = 775,
-  RPC__PAYLOAD_EVENT_STA_DISCONNECTED = 776
+  RPC__PAYLOAD_EVENT_STA_DISCONNECTED = 776,
+  RPC__PAYLOAD_EVENT_DHCP_DNS = 777,
+  RPC__PAYLOAD_EVENT_STA_ITWT_SETUP = 778,
+  RPC__PAYLOAD_EVENT_STA_ITWT_TEARDOWN = 779,
+  RPC__PAYLOAD_EVENT_STA_ITWT_SUSPEND = 780,
+  RPC__PAYLOAD_EVENT_STA_ITWT_PROBE = 781,
+  RPC__PAYLOAD_EVENT_SUPP_DPP_URI_READY = 782,
+  RPC__PAYLOAD_EVENT_SUPP_DPP_CFG_RECVD = 783,
+  RPC__PAYLOAD_EVENT_SUPP_DPP_FAIL = 784,
+  RPC__PAYLOAD_EVENT_WIFI_DPP_URI_READY = 785,
+  RPC__PAYLOAD_EVENT_WIFI_DPP_CFG_RECVD = 786,
+  RPC__PAYLOAD_EVENT_WIFI_DPP_FAIL = 787,
+  RPC__PAYLOAD_EVENT_CUSTOM_RPC = 788,
+  RPC__PAYLOAD_EVENT_MEM_MONITOR = 789
     PROTOBUF_C__FORCE_ENUM_TO_BE_INT_SIZE(RPC__PAYLOAD__CASE)
 } Rpc__PayloadCase;
 
@@ -3345,6 +5790,15 @@ struct  Rpc
     RpcReqSetMacAddress *req_set_mac_address;
     RpcReqGetMode *req_get_wifi_mode;
     RpcReqSetMode *req_set_wifi_mode;
+    RpcReqSuppDppInit *req_supp_dpp_init;
+    RpcReqSuppDppDeinit *req_supp_dpp_deinit;
+    RpcReqSuppDppBootstrapGen *req_supp_dpp_bootstrap_gen;
+    RpcReqSuppDppStartListen *req_supp_dpp_start_listen;
+    RpcReqSuppDppStopListen *req_supp_dpp_stop_listen;
+    RpcReqOTAActivate *req_ota_activate;
+    RpcReqAppGetDesc *req_app_get_desc;
+    RpcReqMemMonitor *req_mem_monitor;
+    RpcReqWifiScanParams *req_wifi_scan_params;
     RpcReqSetPs *req_wifi_set_ps;
     RpcReqGetPs *req_wifi_get_ps;
     RpcReqOTABegin *req_ota_begin;
@@ -3381,6 +5835,8 @@ struct  Rpc
     RpcReqWifiApGetStaList *req_wifi_ap_get_sta_list;
     RpcReqWifiApGetStaAid *req_wifi_ap_get_sta_aid;
     RpcReqWifiSetStorage *req_wifi_set_storage;
+    RpcReqWifiSetInactiveTime *req_wifi_set_inactive_time;
+    RpcReqWifiGetInactiveTime *req_wifi_get_inactive_time;
     RpcReqWifiSetCountryCode *req_wifi_set_country_code;
     RpcReqWifiGetCountryCode *req_wifi_get_country_code;
     RpcReqWifiStaGetAid *req_wifi_sta_get_aid;
@@ -3396,6 +5852,51 @@ struct  Rpc
     RpcReqWifiGetBandMode *req_wifi_get_bandmode;
     RpcReqGetCoprocessorFwVersion *req_get_coprocessor_fwversion;
     RpcReqWifiScanGetApRecord *req_wifi_scan_get_ap_record;
+    RpcReqSetDhcpDnsStatus *req_set_dhcp_dns;
+    RpcReqGetDhcpDnsStatus *req_get_dhcp_dns;
+    RpcReqWifiStaTwtConfig *req_wifi_sta_twt_config;
+    RpcReqWifiStaItwtSetup *req_wifi_sta_itwt_setup;
+    RpcReqWifiStaItwtTeardown *req_wifi_sta_itwt_teardown;
+    RpcReqWifiStaItwtSuspend *req_wifi_sta_itwt_suspend;
+    RpcReqWifiStaItwtGetFlowIdStatus *req_wifi_sta_itwt_get_flow_id_status;
+    RpcReqWifiStaItwtSendProbeReq *req_wifi_sta_itwt_send_probe_req;
+    RpcReqWifiStaItwtSetTargetWakeTimeOffset *req_wifi_sta_itwt_set_target_wake_time_offset;
+    RpcReqWifiStaEnterpriseEnable *req_wifi_sta_enterprise_enable;
+    RpcReqWifiStaEnterpriseDisable *req_wifi_sta_enterprise_disable;
+    RpcReqEapSetIdentity *req_eap_set_identity;
+    RpcReqEapClearIdentity *req_eap_clear_identity;
+    RpcReqEapSetUsername *req_eap_set_username;
+    RpcReqEapClearUsername *req_eap_clear_username;
+    RpcReqEapSetPassword *req_eap_set_password;
+    RpcReqEapClearPassword *req_eap_clear_password;
+    RpcReqEapSetNewPassword *req_eap_set_new_password;
+    RpcReqEapClearNewPassword *req_eap_clear_new_password;
+    RpcReqEapSetCaCert *req_eap_set_ca_cert;
+    RpcReqEapClearCaCert *req_eap_clear_ca_cert;
+    RpcReqEapSetCertificateAndKey *req_eap_set_certificate_and_key;
+    RpcReqEapClearCertificateAndKey *req_eap_clear_certificate_and_key;
+    RpcReqEapGetDisableTimeCheck *req_eap_get_disable_time_check;
+    RpcReqEapSetTtlsPhase2Method *req_eap_set_ttls_phase2_method;
+    RpcReqEapSetSuiteb192bitCertification *req_eap_set_suiteb_certification;
+    RpcReqEapSetPacFile *req_eap_set_pac_file;
+    RpcReqEapSetFastParams *req_eap_set_fast_params;
+    RpcReqEapUseDefaultCertBundle *req_eap_use_default_cert_bundle;
+    RpcReqWifiSetOkcSupport *req_wifi_set_okc_support;
+    RpcReqEapSetDomainName *req_eap_set_domain_name;
+    RpcReqEapSetDisableTimeCheck *req_eap_set_disable_time_check;
+    RpcReqEapSetEapMethods *req_eap_set_eap_methods;
+    RpcReqIfaceMacAddrSetGet *req_iface_mac_addr_set_get;
+    RpcReqIfaceMacAddrLenGet *req_iface_mac_addr_len_get;
+    RpcReqFeatureControl *req_feature_control;
+    RpcReqCustomRpc *req_custom_rpc;
+    RpcReqGpioConfig *req_gpio_config;
+    RpcReqGpioResetPin *req_gpio_reset_pin;
+    RpcReqGpioSetLevel *req_gpio_set_level;
+    RpcReqGpioGetLevel *req_gpio_get_level;
+    RpcReqGpioSetDirection *req_gpio_set_direction;
+    RpcReqGpioInputEnable *req_gpio_input_enable;
+    RpcReqGpioSetPullMode *req_gpio_set_pull_mode;
+    RpcReqExtCoex *req_ext_coex;
     /*
      ** Responses *
      */
@@ -3403,6 +5904,15 @@ struct  Rpc
     RpcRespSetMacAddress *resp_set_mac_address;
     RpcRespGetMode *resp_get_wifi_mode;
     RpcRespSetMode *resp_set_wifi_mode;
+    RpcRespSuppDppInit *resp_supp_dpp_init;
+    RpcRespSuppDppDeinit *resp_supp_dpp_deinit;
+    RpcRespSuppDppBootstrapGen *resp_supp_dpp_bootstrap_gen;
+    RpcRespSuppDppStartListen *resp_supp_dpp_start_listen;
+    RpcRespSuppDppStopListen *resp_supp_dpp_stop_listen;
+    RpcRespOTAActivate *resp_ota_activate;
+    RpcRespAppGetDesc *resp_app_get_desc;
+    RpcRespMemMonitor *resp_mem_monitor;
+    RpcRespWifiScanParams *resp_wifi_scan_params;
     RpcRespSetPs *resp_wifi_set_ps;
     RpcRespGetPs *resp_wifi_get_ps;
     RpcRespOTABegin *resp_ota_begin;
@@ -3439,6 +5949,8 @@ struct  Rpc
     RpcRespWifiApGetStaList *resp_wifi_ap_get_sta_list;
     RpcRespWifiApGetStaAid *resp_wifi_ap_get_sta_aid;
     RpcRespWifiSetStorage *resp_wifi_set_storage;
+    RpcRespWifiSetInactiveTime *resp_wifi_set_inactive_time;
+    RpcRespWifiGetInactiveTime *resp_wifi_get_inactive_time;
     RpcRespWifiSetCountryCode *resp_wifi_set_country_code;
     RpcRespWifiGetCountryCode *resp_wifi_get_country_code;
     RpcRespWifiStaGetAid *resp_wifi_sta_get_aid;
@@ -3454,6 +5966,51 @@ struct  Rpc
     RpcRespWifiGetBandMode *resp_wifi_get_bandmode;
     RpcRespGetCoprocessorFwVersion *resp_get_coprocessor_fwversion;
     RpcRespWifiScanGetApRecord *resp_wifi_scan_get_ap_record;
+    RpcRespSetDhcpDnsStatus *resp_set_dhcp_dns;
+    RpcRespGetDhcpDnsStatus *resp_get_dhcp_dns;
+    RpcRespWifiStaTwtConfig *resp_wifi_sta_twt_config;
+    RpcRespWifiStaItwtSetup *resp_wifi_sta_itwt_setup;
+    RpcRespWifiStaItwtTeardown *resp_wifi_sta_itwt_teardown;
+    RpcRespWifiStaItwtSuspend *resp_wifi_sta_itwt_suspend;
+    RpcRespWifiStaItwtGetFlowIdStatus *resp_wifi_sta_itwt_get_flow_id_status;
+    RpcRespWifiStaItwtSendProbeReq *resp_wifi_sta_itwt_send_probe_req;
+    RpcRespWifiStaItwtSetTargetWakeTimeOffset *resp_wifi_sta_itwt_set_target_wake_time_offset;
+    RpcRespWifiStaEnterpriseEnable *resp_wifi_sta_enterprise_enable;
+    RpcRespWifiStaEnterpriseDisable *resp_wifi_sta_enterprise_disable;
+    RpcRespEapSetIdentity *resp_eap_set_identity;
+    RpcRespEapClearIdentity *resp_eap_clear_identity;
+    RpcRespEapSetUsername *resp_eap_set_username;
+    RpcRespEapClearUsername *resp_eap_clear_username;
+    RpcRespEapSetPassword *resp_eap_set_password;
+    RpcRespEapClearPassword *resp_eap_clear_password;
+    RpcRespEapSetNewPassword *resp_eap_set_new_password;
+    RpcRespEapClearNewPassword *resp_eap_clear_new_password;
+    RpcRespEapSetCaCert *resp_eap_set_ca_cert;
+    RpcRespEapClearCaCert *resp_eap_clear_ca_cert;
+    RpcRespEapSetCertificateAndKey *resp_eap_set_certificate_and_key;
+    RpcRespEapClearCertificateAndKey *resp_eap_clear_certificate_and_key;
+    RpcRespEapGetDisableTimeCheck *resp_eap_get_disable_time_check;
+    RpcRespEapSetTtlsPhase2Method *resp_eap_set_ttls_phase2_method;
+    RpcRespEapSetSuiteb192bitCertification *resp_eap_set_suiteb_certification;
+    RpcRespEapSetPacFile *resp_eap_set_pac_file;
+    RpcRespEapSetFastParams *resp_eap_set_fast_params;
+    RpcRespEapUseDefaultCertBundle *resp_eap_use_default_cert_bundle;
+    RpcRespWifiSetOkcSupport *resp_wifi_set_okc_support;
+    RpcRespEapSetDomainName *resp_eap_set_domain_name;
+    RpcRespEapSetDisableTimeCheck *resp_eap_set_disable_time_check;
+    RpcRespEapSetEapMethods *resp_eap_set_eap_methods;
+    RpcRespIfaceMacAddrSetGet *resp_iface_mac_addr_set_get;
+    RpcRespIfaceMacAddrLenGet *resp_iface_mac_addr_len_get;
+    RpcRespFeatureControl *resp_feature_control;
+    RpcRespCustomRpc *resp_custom_rpc;
+    RpcRespGpioConfig *resp_gpio_config;
+    RpcRespGpioResetPin *resp_gpio_reset;
+    RpcRespGpioSetLevel *resp_gpio_set_level;
+    RpcRespGpioGetLevel *resp_gpio_get_level;
+    RpcRespGpioSetDirection *resp_gpio_set_direction;
+    RpcRespGpioInputEnable *resp_gpio_input_enable;
+    RpcRespGpioSetPullMode *resp_gpio_set_pull_mode;
+    RpcRespExtCoex *resp_ext_coex;
     /*
      ** Notifications *
      */
@@ -3465,6 +6022,19 @@ struct  Rpc
     RpcEventStaScanDone *event_sta_scan_done;
     RpcEventStaConnected *event_sta_connected;
     RpcEventStaDisconnected *event_sta_disconnected;
+    RpcEventDhcpDnsStatus *event_dhcp_dns;
+    RpcEventStaItwtSetup *event_sta_itwt_setup;
+    RpcEventStaItwtTeardown *event_sta_itwt_teardown;
+    RpcEventStaItwtSuspend *event_sta_itwt_suspend;
+    RpcEventStaItwtProbe *event_sta_itwt_probe;
+    RpcEventSuppDppUriReady *event_supp_dpp_uri_ready;
+    RpcEventSuppDppCfgRecvd *event_supp_dpp_cfg_recvd;
+    RpcEventSuppDppFail *event_supp_dpp_fail;
+    RpcEventWifiDppUriReady *event_wifi_dpp_uri_ready;
+    RpcEventWifiDppCfgRecvd *event_wifi_dpp_cfg_recvd;
+    RpcEventWifiDppFail *event_wifi_dpp_fail;
+    RpcEventCustomRpc *event_custom_rpc;
+    RpcEventMemMonitor *event_mem_monitor;
   };
 };
 #define RPC__INIT \
@@ -3548,6 +6118,25 @@ WifiScanTime *
 void   wifi_scan_time__free_unpacked
                      (WifiScanTime *message,
                       ProtobufCAllocator *allocator);
+/* WifiScanChannelBitmap methods */
+void   wifi_scan_channel_bitmap__init
+                     (WifiScanChannelBitmap         *message);
+size_t wifi_scan_channel_bitmap__get_packed_size
+                     (const WifiScanChannelBitmap   *message);
+size_t wifi_scan_channel_bitmap__pack
+                     (const WifiScanChannelBitmap   *message,
+                      uint8_t             *out);
+size_t wifi_scan_channel_bitmap__pack_to_buffer
+                     (const WifiScanChannelBitmap   *message,
+                      ProtobufCBuffer     *buffer);
+WifiScanChannelBitmap *
+       wifi_scan_channel_bitmap__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   wifi_scan_channel_bitmap__free_unpacked
+                     (WifiScanChannelBitmap *message,
+                      ProtobufCAllocator *allocator);
 /* WifiScanConfig methods */
 void   wifi_scan_config__init
                      (WifiScanConfig         *message);
@@ -3566,6 +6155,25 @@ WifiScanConfig *
                       const uint8_t       *data);
 void   wifi_scan_config__free_unpacked
                      (WifiScanConfig *message,
+                      ProtobufCAllocator *allocator);
+/* WifiScanDefaultParams methods */
+void   wifi_scan_default_params__init
+                     (WifiScanDefaultParams         *message);
+size_t wifi_scan_default_params__get_packed_size
+                     (const WifiScanDefaultParams   *message);
+size_t wifi_scan_default_params__pack
+                     (const WifiScanDefaultParams   *message,
+                      uint8_t             *out);
+size_t wifi_scan_default_params__pack_to_buffer
+                     (const WifiScanDefaultParams   *message,
+                      ProtobufCBuffer     *buffer);
+WifiScanDefaultParams *
+       wifi_scan_default_params__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   wifi_scan_default_params__free_unpacked
+                     (WifiScanDefaultParams *message,
                       ProtobufCAllocator *allocator);
 /* WifiHeApInfo methods */
 void   wifi_he_ap_info__init
@@ -3642,6 +6250,25 @@ WifiPmfConfig *
                       const uint8_t       *data);
 void   wifi_pmf_config__free_unpacked
                      (WifiPmfConfig *message,
+                      ProtobufCAllocator *allocator);
+/* WifiBssMaxIdleConfig methods */
+void   wifi_bss_max_idle_config__init
+                     (WifiBssMaxIdleConfig         *message);
+size_t wifi_bss_max_idle_config__get_packed_size
+                     (const WifiBssMaxIdleConfig   *message);
+size_t wifi_bss_max_idle_config__pack
+                     (const WifiBssMaxIdleConfig   *message,
+                      uint8_t             *out);
+size_t wifi_bss_max_idle_config__pack_to_buffer
+                     (const WifiBssMaxIdleConfig   *message,
+                      ProtobufCBuffer     *buffer);
+WifiBssMaxIdleConfig *
+       wifi_bss_max_idle_config__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   wifi_bss_max_idle_config__free_unpacked
+                     (WifiBssMaxIdleConfig *message,
                       ProtobufCAllocator *allocator);
 /* WifiApConfig methods */
 void   wifi_ap_config__init
@@ -4270,6 +6897,120 @@ WifiBandwidths *
 void   wifi_bandwidths__free_unpacked
                      (WifiBandwidths *message,
                       ProtobufCAllocator *allocator);
+/* WifiItwtSetupConfig methods */
+void   wifi_itwt_setup_config__init
+                     (WifiItwtSetupConfig         *message);
+size_t wifi_itwt_setup_config__get_packed_size
+                     (const WifiItwtSetupConfig   *message);
+size_t wifi_itwt_setup_config__pack
+                     (const WifiItwtSetupConfig   *message,
+                      uint8_t             *out);
+size_t wifi_itwt_setup_config__pack_to_buffer
+                     (const WifiItwtSetupConfig   *message,
+                      ProtobufCBuffer     *buffer);
+WifiItwtSetupConfig *
+       wifi_itwt_setup_config__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   wifi_itwt_setup_config__free_unpacked
+                     (WifiItwtSetupConfig *message,
+                      ProtobufCAllocator *allocator);
+/* WifiTwtConfig methods */
+void   wifi_twt_config__init
+                     (WifiTwtConfig         *message);
+size_t wifi_twt_config__get_packed_size
+                     (const WifiTwtConfig   *message);
+size_t wifi_twt_config__pack
+                     (const WifiTwtConfig   *message,
+                      uint8_t             *out);
+size_t wifi_twt_config__pack_to_buffer
+                     (const WifiTwtConfig   *message,
+                      ProtobufCBuffer     *buffer);
+WifiTwtConfig *
+       wifi_twt_config__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   wifi_twt_config__free_unpacked
+                     (WifiTwtConfig *message,
+                      ProtobufCAllocator *allocator);
+/* EspAppDesc methods */
+void   esp_app_desc__init
+                     (EspAppDesc         *message);
+size_t esp_app_desc__get_packed_size
+                     (const EspAppDesc   *message);
+size_t esp_app_desc__pack
+                     (const EspAppDesc   *message,
+                      uint8_t             *out);
+size_t esp_app_desc__pack_to_buffer
+                     (const EspAppDesc   *message,
+                      ProtobufCBuffer     *buffer);
+EspAppDesc *
+       esp_app_desc__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   esp_app_desc__free_unpacked
+                     (EspAppDesc *message,
+                      ProtobufCAllocator *allocator);
+/* HeapSizeThreshold methods */
+void   heap_size_threshold__init
+                     (HeapSizeThreshold         *message);
+size_t heap_size_threshold__get_packed_size
+                     (const HeapSizeThreshold   *message);
+size_t heap_size_threshold__pack
+                     (const HeapSizeThreshold   *message,
+                      uint8_t             *out);
+size_t heap_size_threshold__pack_to_buffer
+                     (const HeapSizeThreshold   *message,
+                      ProtobufCBuffer     *buffer);
+HeapSizeThreshold *
+       heap_size_threshold__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   heap_size_threshold__free_unpacked
+                     (HeapSizeThreshold *message,
+                      ProtobufCAllocator *allocator);
+/* MemInfo methods */
+void   mem_info__init
+                     (MemInfo         *message);
+size_t mem_info__get_packed_size
+                     (const MemInfo   *message);
+size_t mem_info__pack
+                     (const MemInfo   *message,
+                      uint8_t             *out);
+size_t mem_info__pack_to_buffer
+                     (const MemInfo   *message,
+                      ProtobufCBuffer     *buffer);
+MemInfo *
+       mem_info__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   mem_info__free_unpacked
+                     (MemInfo *message,
+                      ProtobufCAllocator *allocator);
+/* HeapInfo methods */
+void   heap_info__init
+                     (HeapInfo         *message);
+size_t heap_info__get_packed_size
+                     (const HeapInfo   *message);
+size_t heap_info__pack
+                     (const HeapInfo   *message,
+                      uint8_t             *out);
+size_t heap_info__pack_to_buffer
+                     (const HeapInfo   *message,
+                      ProtobufCBuffer     *buffer);
+HeapInfo *
+       heap_info__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   heap_info__free_unpacked
+                     (HeapInfo *message,
+                      ProtobufCAllocator *allocator);
 /* ConnectedSTAList methods */
 void   connected_stalist__init
                      (ConnectedSTAList         *message);
@@ -4288,6 +7029,25 @@ ConnectedSTAList *
                       const uint8_t       *data);
 void   connected_stalist__free_unpacked
                      (ConnectedSTAList *message,
+                      ProtobufCAllocator *allocator);
+/* EapFastConfig methods */
+void   eap_fast_config__init
+                     (EapFastConfig         *message);
+size_t eap_fast_config__get_packed_size
+                     (const EapFastConfig   *message);
+size_t eap_fast_config__pack
+                     (const EapFastConfig   *message,
+                      uint8_t             *out);
+size_t eap_fast_config__pack_to_buffer
+                     (const EapFastConfig   *message,
+                      ProtobufCBuffer     *buffer);
+EapFastConfig *
+       eap_fast_config__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   eap_fast_config__free_unpacked
+                     (EapFastConfig *message,
                       ProtobufCAllocator *allocator);
 /* RpcReqGetMacAddress methods */
 void   rpc__req__get_mac_address__init
@@ -4630,6 +7390,82 @@ RpcRespOTAEnd *
                       const uint8_t       *data);
 void   rpc__resp__otaend__free_unpacked
                      (RpcRespOTAEnd *message,
+                      ProtobufCAllocator *allocator);
+/* RpcReqOTAActivate methods */
+void   rpc__req__otaactivate__init
+                     (RpcReqOTAActivate         *message);
+size_t rpc__req__otaactivate__get_packed_size
+                     (const RpcReqOTAActivate   *message);
+size_t rpc__req__otaactivate__pack
+                     (const RpcReqOTAActivate   *message,
+                      uint8_t             *out);
+size_t rpc__req__otaactivate__pack_to_buffer
+                     (const RpcReqOTAActivate   *message,
+                      ProtobufCBuffer     *buffer);
+RpcReqOTAActivate *
+       rpc__req__otaactivate__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__req__otaactivate__free_unpacked
+                     (RpcReqOTAActivate *message,
+                      ProtobufCAllocator *allocator);
+/* RpcRespOTAActivate methods */
+void   rpc__resp__otaactivate__init
+                     (RpcRespOTAActivate         *message);
+size_t rpc__resp__otaactivate__get_packed_size
+                     (const RpcRespOTAActivate   *message);
+size_t rpc__resp__otaactivate__pack
+                     (const RpcRespOTAActivate   *message,
+                      uint8_t             *out);
+size_t rpc__resp__otaactivate__pack_to_buffer
+                     (const RpcRespOTAActivate   *message,
+                      ProtobufCBuffer     *buffer);
+RpcRespOTAActivate *
+       rpc__resp__otaactivate__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__resp__otaactivate__free_unpacked
+                     (RpcRespOTAActivate *message,
+                      ProtobufCAllocator *allocator);
+/* RpcReqAppGetDesc methods */
+void   rpc__req__app_get_desc__init
+                     (RpcReqAppGetDesc         *message);
+size_t rpc__req__app_get_desc__get_packed_size
+                     (const RpcReqAppGetDesc   *message);
+size_t rpc__req__app_get_desc__pack
+                     (const RpcReqAppGetDesc   *message,
+                      uint8_t             *out);
+size_t rpc__req__app_get_desc__pack_to_buffer
+                     (const RpcReqAppGetDesc   *message,
+                      ProtobufCBuffer     *buffer);
+RpcReqAppGetDesc *
+       rpc__req__app_get_desc__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__req__app_get_desc__free_unpacked
+                     (RpcReqAppGetDesc *message,
+                      ProtobufCAllocator *allocator);
+/* RpcRespAppGetDesc methods */
+void   rpc__resp__app_get_desc__init
+                     (RpcRespAppGetDesc         *message);
+size_t rpc__resp__app_get_desc__get_packed_size
+                     (const RpcRespAppGetDesc   *message);
+size_t rpc__resp__app_get_desc__pack
+                     (const RpcRespAppGetDesc   *message,
+                      uint8_t             *out);
+size_t rpc__resp__app_get_desc__pack_to_buffer
+                     (const RpcRespAppGetDesc   *message,
+                      ProtobufCBuffer     *buffer);
+RpcRespAppGetDesc *
+       rpc__resp__app_get_desc__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__resp__app_get_desc__free_unpacked
+                     (RpcRespAppGetDesc *message,
                       ProtobufCAllocator *allocator);
 /* RpcReqWifiSetMaxTxPower methods */
 void   rpc__req__wifi_set_max_tx_power__init
@@ -5999,6 +8835,44 @@ RpcRespWifiStaGetRssi *
 void   rpc__resp__wifi_sta_get_rssi__free_unpacked
                      (RpcRespWifiStaGetRssi *message,
                       ProtobufCAllocator *allocator);
+/* RpcReqWifiScanParams methods */
+void   rpc__req__wifi_scan_params__init
+                     (RpcReqWifiScanParams         *message);
+size_t rpc__req__wifi_scan_params__get_packed_size
+                     (const RpcReqWifiScanParams   *message);
+size_t rpc__req__wifi_scan_params__pack
+                     (const RpcReqWifiScanParams   *message,
+                      uint8_t             *out);
+size_t rpc__req__wifi_scan_params__pack_to_buffer
+                     (const RpcReqWifiScanParams   *message,
+                      ProtobufCBuffer     *buffer);
+RpcReqWifiScanParams *
+       rpc__req__wifi_scan_params__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__req__wifi_scan_params__free_unpacked
+                     (RpcReqWifiScanParams *message,
+                      ProtobufCAllocator *allocator);
+/* RpcRespWifiScanParams methods */
+void   rpc__resp__wifi_scan_params__init
+                     (RpcRespWifiScanParams         *message);
+size_t rpc__resp__wifi_scan_params__get_packed_size
+                     (const RpcRespWifiScanParams   *message);
+size_t rpc__resp__wifi_scan_params__pack
+                     (const RpcRespWifiScanParams   *message,
+                      uint8_t             *out);
+size_t rpc__resp__wifi_scan_params__pack_to_buffer
+                     (const RpcRespWifiScanParams   *message,
+                      ProtobufCBuffer     *buffer);
+RpcRespWifiScanParams *
+       rpc__resp__wifi_scan_params__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__resp__wifi_scan_params__free_unpacked
+                     (RpcRespWifiScanParams *message,
+                      ProtobufCAllocator *allocator);
 /* RpcReqWifiStaGetAid methods */
 void   rpc__req__wifi_sta_get_aid__init
                      (RpcReqWifiStaGetAid         *message);
@@ -6341,6 +9215,348 @@ RpcRespWifiGetBandMode *
 void   rpc__resp__wifi_get_band_mode__free_unpacked
                      (RpcRespWifiGetBandMode *message,
                       ProtobufCAllocator *allocator);
+/* RpcReqWifiSetInactiveTime methods */
+void   rpc__req__wifi_set_inactive_time__init
+                     (RpcReqWifiSetInactiveTime         *message);
+size_t rpc__req__wifi_set_inactive_time__get_packed_size
+                     (const RpcReqWifiSetInactiveTime   *message);
+size_t rpc__req__wifi_set_inactive_time__pack
+                     (const RpcReqWifiSetInactiveTime   *message,
+                      uint8_t             *out);
+size_t rpc__req__wifi_set_inactive_time__pack_to_buffer
+                     (const RpcReqWifiSetInactiveTime   *message,
+                      ProtobufCBuffer     *buffer);
+RpcReqWifiSetInactiveTime *
+       rpc__req__wifi_set_inactive_time__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__req__wifi_set_inactive_time__free_unpacked
+                     (RpcReqWifiSetInactiveTime *message,
+                      ProtobufCAllocator *allocator);
+/* RpcRespWifiSetInactiveTime methods */
+void   rpc__resp__wifi_set_inactive_time__init
+                     (RpcRespWifiSetInactiveTime         *message);
+size_t rpc__resp__wifi_set_inactive_time__get_packed_size
+                     (const RpcRespWifiSetInactiveTime   *message);
+size_t rpc__resp__wifi_set_inactive_time__pack
+                     (const RpcRespWifiSetInactiveTime   *message,
+                      uint8_t             *out);
+size_t rpc__resp__wifi_set_inactive_time__pack_to_buffer
+                     (const RpcRespWifiSetInactiveTime   *message,
+                      ProtobufCBuffer     *buffer);
+RpcRespWifiSetInactiveTime *
+       rpc__resp__wifi_set_inactive_time__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__resp__wifi_set_inactive_time__free_unpacked
+                     (RpcRespWifiSetInactiveTime *message,
+                      ProtobufCAllocator *allocator);
+/* RpcReqWifiGetInactiveTime methods */
+void   rpc__req__wifi_get_inactive_time__init
+                     (RpcReqWifiGetInactiveTime         *message);
+size_t rpc__req__wifi_get_inactive_time__get_packed_size
+                     (const RpcReqWifiGetInactiveTime   *message);
+size_t rpc__req__wifi_get_inactive_time__pack
+                     (const RpcReqWifiGetInactiveTime   *message,
+                      uint8_t             *out);
+size_t rpc__req__wifi_get_inactive_time__pack_to_buffer
+                     (const RpcReqWifiGetInactiveTime   *message,
+                      ProtobufCBuffer     *buffer);
+RpcReqWifiGetInactiveTime *
+       rpc__req__wifi_get_inactive_time__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__req__wifi_get_inactive_time__free_unpacked
+                     (RpcReqWifiGetInactiveTime *message,
+                      ProtobufCAllocator *allocator);
+/* RpcRespWifiGetInactiveTime methods */
+void   rpc__resp__wifi_get_inactive_time__init
+                     (RpcRespWifiGetInactiveTime         *message);
+size_t rpc__resp__wifi_get_inactive_time__get_packed_size
+                     (const RpcRespWifiGetInactiveTime   *message);
+size_t rpc__resp__wifi_get_inactive_time__pack
+                     (const RpcRespWifiGetInactiveTime   *message,
+                      uint8_t             *out);
+size_t rpc__resp__wifi_get_inactive_time__pack_to_buffer
+                     (const RpcRespWifiGetInactiveTime   *message,
+                      ProtobufCBuffer     *buffer);
+RpcRespWifiGetInactiveTime *
+       rpc__resp__wifi_get_inactive_time__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__resp__wifi_get_inactive_time__free_unpacked
+                     (RpcRespWifiGetInactiveTime *message,
+                      ProtobufCAllocator *allocator);
+/* RpcReqWifiStaItwtSetup methods */
+void   rpc__req__wifi_sta_itwt_setup__init
+                     (RpcReqWifiStaItwtSetup         *message);
+size_t rpc__req__wifi_sta_itwt_setup__get_packed_size
+                     (const RpcReqWifiStaItwtSetup   *message);
+size_t rpc__req__wifi_sta_itwt_setup__pack
+                     (const RpcReqWifiStaItwtSetup   *message,
+                      uint8_t             *out);
+size_t rpc__req__wifi_sta_itwt_setup__pack_to_buffer
+                     (const RpcReqWifiStaItwtSetup   *message,
+                      ProtobufCBuffer     *buffer);
+RpcReqWifiStaItwtSetup *
+       rpc__req__wifi_sta_itwt_setup__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__req__wifi_sta_itwt_setup__free_unpacked
+                     (RpcReqWifiStaItwtSetup *message,
+                      ProtobufCAllocator *allocator);
+/* RpcRespWifiStaItwtSetup methods */
+void   rpc__resp__wifi_sta_itwt_setup__init
+                     (RpcRespWifiStaItwtSetup         *message);
+size_t rpc__resp__wifi_sta_itwt_setup__get_packed_size
+                     (const RpcRespWifiStaItwtSetup   *message);
+size_t rpc__resp__wifi_sta_itwt_setup__pack
+                     (const RpcRespWifiStaItwtSetup   *message,
+                      uint8_t             *out);
+size_t rpc__resp__wifi_sta_itwt_setup__pack_to_buffer
+                     (const RpcRespWifiStaItwtSetup   *message,
+                      ProtobufCBuffer     *buffer);
+RpcRespWifiStaItwtSetup *
+       rpc__resp__wifi_sta_itwt_setup__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__resp__wifi_sta_itwt_setup__free_unpacked
+                     (RpcRespWifiStaItwtSetup *message,
+                      ProtobufCAllocator *allocator);
+/* RpcReqWifiStaItwtTeardown methods */
+void   rpc__req__wifi_sta_itwt_teardown__init
+                     (RpcReqWifiStaItwtTeardown         *message);
+size_t rpc__req__wifi_sta_itwt_teardown__get_packed_size
+                     (const RpcReqWifiStaItwtTeardown   *message);
+size_t rpc__req__wifi_sta_itwt_teardown__pack
+                     (const RpcReqWifiStaItwtTeardown   *message,
+                      uint8_t             *out);
+size_t rpc__req__wifi_sta_itwt_teardown__pack_to_buffer
+                     (const RpcReqWifiStaItwtTeardown   *message,
+                      ProtobufCBuffer     *buffer);
+RpcReqWifiStaItwtTeardown *
+       rpc__req__wifi_sta_itwt_teardown__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__req__wifi_sta_itwt_teardown__free_unpacked
+                     (RpcReqWifiStaItwtTeardown *message,
+                      ProtobufCAllocator *allocator);
+/* RpcRespWifiStaItwtTeardown methods */
+void   rpc__resp__wifi_sta_itwt_teardown__init
+                     (RpcRespWifiStaItwtTeardown         *message);
+size_t rpc__resp__wifi_sta_itwt_teardown__get_packed_size
+                     (const RpcRespWifiStaItwtTeardown   *message);
+size_t rpc__resp__wifi_sta_itwt_teardown__pack
+                     (const RpcRespWifiStaItwtTeardown   *message,
+                      uint8_t             *out);
+size_t rpc__resp__wifi_sta_itwt_teardown__pack_to_buffer
+                     (const RpcRespWifiStaItwtTeardown   *message,
+                      ProtobufCBuffer     *buffer);
+RpcRespWifiStaItwtTeardown *
+       rpc__resp__wifi_sta_itwt_teardown__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__resp__wifi_sta_itwt_teardown__free_unpacked
+                     (RpcRespWifiStaItwtTeardown *message,
+                      ProtobufCAllocator *allocator);
+/* RpcReqWifiStaItwtSuspend methods */
+void   rpc__req__wifi_sta_itwt_suspend__init
+                     (RpcReqWifiStaItwtSuspend         *message);
+size_t rpc__req__wifi_sta_itwt_suspend__get_packed_size
+                     (const RpcReqWifiStaItwtSuspend   *message);
+size_t rpc__req__wifi_sta_itwt_suspend__pack
+                     (const RpcReqWifiStaItwtSuspend   *message,
+                      uint8_t             *out);
+size_t rpc__req__wifi_sta_itwt_suspend__pack_to_buffer
+                     (const RpcReqWifiStaItwtSuspend   *message,
+                      ProtobufCBuffer     *buffer);
+RpcReqWifiStaItwtSuspend *
+       rpc__req__wifi_sta_itwt_suspend__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__req__wifi_sta_itwt_suspend__free_unpacked
+                     (RpcReqWifiStaItwtSuspend *message,
+                      ProtobufCAllocator *allocator);
+/* RpcRespWifiStaItwtSuspend methods */
+void   rpc__resp__wifi_sta_itwt_suspend__init
+                     (RpcRespWifiStaItwtSuspend         *message);
+size_t rpc__resp__wifi_sta_itwt_suspend__get_packed_size
+                     (const RpcRespWifiStaItwtSuspend   *message);
+size_t rpc__resp__wifi_sta_itwt_suspend__pack
+                     (const RpcRespWifiStaItwtSuspend   *message,
+                      uint8_t             *out);
+size_t rpc__resp__wifi_sta_itwt_suspend__pack_to_buffer
+                     (const RpcRespWifiStaItwtSuspend   *message,
+                      ProtobufCBuffer     *buffer);
+RpcRespWifiStaItwtSuspend *
+       rpc__resp__wifi_sta_itwt_suspend__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__resp__wifi_sta_itwt_suspend__free_unpacked
+                     (RpcRespWifiStaItwtSuspend *message,
+                      ProtobufCAllocator *allocator);
+/* RpcReqWifiStaItwtGetFlowIdStatus methods */
+void   rpc__req__wifi_sta_itwt_get_flow_id_status__init
+                     (RpcReqWifiStaItwtGetFlowIdStatus         *message);
+size_t rpc__req__wifi_sta_itwt_get_flow_id_status__get_packed_size
+                     (const RpcReqWifiStaItwtGetFlowIdStatus   *message);
+size_t rpc__req__wifi_sta_itwt_get_flow_id_status__pack
+                     (const RpcReqWifiStaItwtGetFlowIdStatus   *message,
+                      uint8_t             *out);
+size_t rpc__req__wifi_sta_itwt_get_flow_id_status__pack_to_buffer
+                     (const RpcReqWifiStaItwtGetFlowIdStatus   *message,
+                      ProtobufCBuffer     *buffer);
+RpcReqWifiStaItwtGetFlowIdStatus *
+       rpc__req__wifi_sta_itwt_get_flow_id_status__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__req__wifi_sta_itwt_get_flow_id_status__free_unpacked
+                     (RpcReqWifiStaItwtGetFlowIdStatus *message,
+                      ProtobufCAllocator *allocator);
+/* RpcRespWifiStaItwtGetFlowIdStatus methods */
+void   rpc__resp__wifi_sta_itwt_get_flow_id_status__init
+                     (RpcRespWifiStaItwtGetFlowIdStatus         *message);
+size_t rpc__resp__wifi_sta_itwt_get_flow_id_status__get_packed_size
+                     (const RpcRespWifiStaItwtGetFlowIdStatus   *message);
+size_t rpc__resp__wifi_sta_itwt_get_flow_id_status__pack
+                     (const RpcRespWifiStaItwtGetFlowIdStatus   *message,
+                      uint8_t             *out);
+size_t rpc__resp__wifi_sta_itwt_get_flow_id_status__pack_to_buffer
+                     (const RpcRespWifiStaItwtGetFlowIdStatus   *message,
+                      ProtobufCBuffer     *buffer);
+RpcRespWifiStaItwtGetFlowIdStatus *
+       rpc__resp__wifi_sta_itwt_get_flow_id_status__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__resp__wifi_sta_itwt_get_flow_id_status__free_unpacked
+                     (RpcRespWifiStaItwtGetFlowIdStatus *message,
+                      ProtobufCAllocator *allocator);
+/* RpcReqWifiStaItwtSendProbeReq methods */
+void   rpc__req__wifi_sta_itwt_send_probe_req__init
+                     (RpcReqWifiStaItwtSendProbeReq         *message);
+size_t rpc__req__wifi_sta_itwt_send_probe_req__get_packed_size
+                     (const RpcReqWifiStaItwtSendProbeReq   *message);
+size_t rpc__req__wifi_sta_itwt_send_probe_req__pack
+                     (const RpcReqWifiStaItwtSendProbeReq   *message,
+                      uint8_t             *out);
+size_t rpc__req__wifi_sta_itwt_send_probe_req__pack_to_buffer
+                     (const RpcReqWifiStaItwtSendProbeReq   *message,
+                      ProtobufCBuffer     *buffer);
+RpcReqWifiStaItwtSendProbeReq *
+       rpc__req__wifi_sta_itwt_send_probe_req__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__req__wifi_sta_itwt_send_probe_req__free_unpacked
+                     (RpcReqWifiStaItwtSendProbeReq *message,
+                      ProtobufCAllocator *allocator);
+/* RpcRespWifiStaItwtSendProbeReq methods */
+void   rpc__resp__wifi_sta_itwt_send_probe_req__init
+                     (RpcRespWifiStaItwtSendProbeReq         *message);
+size_t rpc__resp__wifi_sta_itwt_send_probe_req__get_packed_size
+                     (const RpcRespWifiStaItwtSendProbeReq   *message);
+size_t rpc__resp__wifi_sta_itwt_send_probe_req__pack
+                     (const RpcRespWifiStaItwtSendProbeReq   *message,
+                      uint8_t             *out);
+size_t rpc__resp__wifi_sta_itwt_send_probe_req__pack_to_buffer
+                     (const RpcRespWifiStaItwtSendProbeReq   *message,
+                      ProtobufCBuffer     *buffer);
+RpcRespWifiStaItwtSendProbeReq *
+       rpc__resp__wifi_sta_itwt_send_probe_req__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__resp__wifi_sta_itwt_send_probe_req__free_unpacked
+                     (RpcRespWifiStaItwtSendProbeReq *message,
+                      ProtobufCAllocator *allocator);
+/* RpcReqWifiStaItwtSetTargetWakeTimeOffset methods */
+void   rpc__req__wifi_sta_itwt_set_target_wake_time_offset__init
+                     (RpcReqWifiStaItwtSetTargetWakeTimeOffset         *message);
+size_t rpc__req__wifi_sta_itwt_set_target_wake_time_offset__get_packed_size
+                     (const RpcReqWifiStaItwtSetTargetWakeTimeOffset   *message);
+size_t rpc__req__wifi_sta_itwt_set_target_wake_time_offset__pack
+                     (const RpcReqWifiStaItwtSetTargetWakeTimeOffset   *message,
+                      uint8_t             *out);
+size_t rpc__req__wifi_sta_itwt_set_target_wake_time_offset__pack_to_buffer
+                     (const RpcReqWifiStaItwtSetTargetWakeTimeOffset   *message,
+                      ProtobufCBuffer     *buffer);
+RpcReqWifiStaItwtSetTargetWakeTimeOffset *
+       rpc__req__wifi_sta_itwt_set_target_wake_time_offset__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__req__wifi_sta_itwt_set_target_wake_time_offset__free_unpacked
+                     (RpcReqWifiStaItwtSetTargetWakeTimeOffset *message,
+                      ProtobufCAllocator *allocator);
+/* RpcRespWifiStaItwtSetTargetWakeTimeOffset methods */
+void   rpc__resp__wifi_sta_itwt_set_target_wake_time_offset__init
+                     (RpcRespWifiStaItwtSetTargetWakeTimeOffset         *message);
+size_t rpc__resp__wifi_sta_itwt_set_target_wake_time_offset__get_packed_size
+                     (const RpcRespWifiStaItwtSetTargetWakeTimeOffset   *message);
+size_t rpc__resp__wifi_sta_itwt_set_target_wake_time_offset__pack
+                     (const RpcRespWifiStaItwtSetTargetWakeTimeOffset   *message,
+                      uint8_t             *out);
+size_t rpc__resp__wifi_sta_itwt_set_target_wake_time_offset__pack_to_buffer
+                     (const RpcRespWifiStaItwtSetTargetWakeTimeOffset   *message,
+                      ProtobufCBuffer     *buffer);
+RpcRespWifiStaItwtSetTargetWakeTimeOffset *
+       rpc__resp__wifi_sta_itwt_set_target_wake_time_offset__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__resp__wifi_sta_itwt_set_target_wake_time_offset__free_unpacked
+                     (RpcRespWifiStaItwtSetTargetWakeTimeOffset *message,
+                      ProtobufCAllocator *allocator);
+/* RpcReqWifiStaTwtConfig methods */
+void   rpc__req__wifi_sta_twt_config__init
+                     (RpcReqWifiStaTwtConfig         *message);
+size_t rpc__req__wifi_sta_twt_config__get_packed_size
+                     (const RpcReqWifiStaTwtConfig   *message);
+size_t rpc__req__wifi_sta_twt_config__pack
+                     (const RpcReqWifiStaTwtConfig   *message,
+                      uint8_t             *out);
+size_t rpc__req__wifi_sta_twt_config__pack_to_buffer
+                     (const RpcReqWifiStaTwtConfig   *message,
+                      ProtobufCBuffer     *buffer);
+RpcReqWifiStaTwtConfig *
+       rpc__req__wifi_sta_twt_config__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__req__wifi_sta_twt_config__free_unpacked
+                     (RpcReqWifiStaTwtConfig *message,
+                      ProtobufCAllocator *allocator);
+/* RpcRespWifiStaTwtConfig methods */
+void   rpc__resp__wifi_sta_twt_config__init
+                     (RpcRespWifiStaTwtConfig         *message);
+size_t rpc__resp__wifi_sta_twt_config__get_packed_size
+                     (const RpcRespWifiStaTwtConfig   *message);
+size_t rpc__resp__wifi_sta_twt_config__pack
+                     (const RpcRespWifiStaTwtConfig   *message,
+                      uint8_t             *out);
+size_t rpc__resp__wifi_sta_twt_config__pack_to_buffer
+                     (const RpcRespWifiStaTwtConfig   *message,
+                      ProtobufCBuffer     *buffer);
+RpcRespWifiStaTwtConfig *
+       rpc__resp__wifi_sta_twt_config__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__resp__wifi_sta_twt_config__free_unpacked
+                     (RpcRespWifiStaTwtConfig *message,
+                      ProtobufCAllocator *allocator);
 /* RpcReqGetCoprocessorFwVersion methods */
 void   rpc__req__get_coprocessor_fw_version__init
                      (RpcReqGetCoprocessorFwVersion         *message);
@@ -6378,6 +9594,424 @@ RpcRespGetCoprocessorFwVersion *
                       const uint8_t       *data);
 void   rpc__resp__get_coprocessor_fw_version__free_unpacked
                      (RpcRespGetCoprocessorFwVersion *message,
+                      ProtobufCAllocator *allocator);
+/* RpcReqSetDhcpDnsStatus methods */
+void   rpc__req__set_dhcp_dns_status__init
+                     (RpcReqSetDhcpDnsStatus         *message);
+size_t rpc__req__set_dhcp_dns_status__get_packed_size
+                     (const RpcReqSetDhcpDnsStatus   *message);
+size_t rpc__req__set_dhcp_dns_status__pack
+                     (const RpcReqSetDhcpDnsStatus   *message,
+                      uint8_t             *out);
+size_t rpc__req__set_dhcp_dns_status__pack_to_buffer
+                     (const RpcReqSetDhcpDnsStatus   *message,
+                      ProtobufCBuffer     *buffer);
+RpcReqSetDhcpDnsStatus *
+       rpc__req__set_dhcp_dns_status__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__req__set_dhcp_dns_status__free_unpacked
+                     (RpcReqSetDhcpDnsStatus *message,
+                      ProtobufCAllocator *allocator);
+/* RpcRespSetDhcpDnsStatus methods */
+void   rpc__resp__set_dhcp_dns_status__init
+                     (RpcRespSetDhcpDnsStatus         *message);
+size_t rpc__resp__set_dhcp_dns_status__get_packed_size
+                     (const RpcRespSetDhcpDnsStatus   *message);
+size_t rpc__resp__set_dhcp_dns_status__pack
+                     (const RpcRespSetDhcpDnsStatus   *message,
+                      uint8_t             *out);
+size_t rpc__resp__set_dhcp_dns_status__pack_to_buffer
+                     (const RpcRespSetDhcpDnsStatus   *message,
+                      ProtobufCBuffer     *buffer);
+RpcRespSetDhcpDnsStatus *
+       rpc__resp__set_dhcp_dns_status__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__resp__set_dhcp_dns_status__free_unpacked
+                     (RpcRespSetDhcpDnsStatus *message,
+                      ProtobufCAllocator *allocator);
+/* RpcReqGetDhcpDnsStatus methods */
+void   rpc__req__get_dhcp_dns_status__init
+                     (RpcReqGetDhcpDnsStatus         *message);
+size_t rpc__req__get_dhcp_dns_status__get_packed_size
+                     (const RpcReqGetDhcpDnsStatus   *message);
+size_t rpc__req__get_dhcp_dns_status__pack
+                     (const RpcReqGetDhcpDnsStatus   *message,
+                      uint8_t             *out);
+size_t rpc__req__get_dhcp_dns_status__pack_to_buffer
+                     (const RpcReqGetDhcpDnsStatus   *message,
+                      ProtobufCBuffer     *buffer);
+RpcReqGetDhcpDnsStatus *
+       rpc__req__get_dhcp_dns_status__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__req__get_dhcp_dns_status__free_unpacked
+                     (RpcReqGetDhcpDnsStatus *message,
+                      ProtobufCAllocator *allocator);
+/* RpcRespGetDhcpDnsStatus methods */
+void   rpc__resp__get_dhcp_dns_status__init
+                     (RpcRespGetDhcpDnsStatus         *message);
+size_t rpc__resp__get_dhcp_dns_status__get_packed_size
+                     (const RpcRespGetDhcpDnsStatus   *message);
+size_t rpc__resp__get_dhcp_dns_status__pack
+                     (const RpcRespGetDhcpDnsStatus   *message,
+                      uint8_t             *out);
+size_t rpc__resp__get_dhcp_dns_status__pack_to_buffer
+                     (const RpcRespGetDhcpDnsStatus   *message,
+                      ProtobufCBuffer     *buffer);
+RpcRespGetDhcpDnsStatus *
+       rpc__resp__get_dhcp_dns_status__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__resp__get_dhcp_dns_status__free_unpacked
+                     (RpcRespGetDhcpDnsStatus *message,
+                      ProtobufCAllocator *allocator);
+/* RpcReqSuppDppInit methods */
+void   rpc__req__supp_dpp_init__init
+                     (RpcReqSuppDppInit         *message);
+size_t rpc__req__supp_dpp_init__get_packed_size
+                     (const RpcReqSuppDppInit   *message);
+size_t rpc__req__supp_dpp_init__pack
+                     (const RpcReqSuppDppInit   *message,
+                      uint8_t             *out);
+size_t rpc__req__supp_dpp_init__pack_to_buffer
+                     (const RpcReqSuppDppInit   *message,
+                      ProtobufCBuffer     *buffer);
+RpcReqSuppDppInit *
+       rpc__req__supp_dpp_init__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__req__supp_dpp_init__free_unpacked
+                     (RpcReqSuppDppInit *message,
+                      ProtobufCAllocator *allocator);
+/* RpcRespSuppDppInit methods */
+void   rpc__resp__supp_dpp_init__init
+                     (RpcRespSuppDppInit         *message);
+size_t rpc__resp__supp_dpp_init__get_packed_size
+                     (const RpcRespSuppDppInit   *message);
+size_t rpc__resp__supp_dpp_init__pack
+                     (const RpcRespSuppDppInit   *message,
+                      uint8_t             *out);
+size_t rpc__resp__supp_dpp_init__pack_to_buffer
+                     (const RpcRespSuppDppInit   *message,
+                      ProtobufCBuffer     *buffer);
+RpcRespSuppDppInit *
+       rpc__resp__supp_dpp_init__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__resp__supp_dpp_init__free_unpacked
+                     (RpcRespSuppDppInit *message,
+                      ProtobufCAllocator *allocator);
+/* RpcReqSuppDppDeinit methods */
+void   rpc__req__supp_dpp_deinit__init
+                     (RpcReqSuppDppDeinit         *message);
+size_t rpc__req__supp_dpp_deinit__get_packed_size
+                     (const RpcReqSuppDppDeinit   *message);
+size_t rpc__req__supp_dpp_deinit__pack
+                     (const RpcReqSuppDppDeinit   *message,
+                      uint8_t             *out);
+size_t rpc__req__supp_dpp_deinit__pack_to_buffer
+                     (const RpcReqSuppDppDeinit   *message,
+                      ProtobufCBuffer     *buffer);
+RpcReqSuppDppDeinit *
+       rpc__req__supp_dpp_deinit__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__req__supp_dpp_deinit__free_unpacked
+                     (RpcReqSuppDppDeinit *message,
+                      ProtobufCAllocator *allocator);
+/* RpcRespSuppDppDeinit methods */
+void   rpc__resp__supp_dpp_deinit__init
+                     (RpcRespSuppDppDeinit         *message);
+size_t rpc__resp__supp_dpp_deinit__get_packed_size
+                     (const RpcRespSuppDppDeinit   *message);
+size_t rpc__resp__supp_dpp_deinit__pack
+                     (const RpcRespSuppDppDeinit   *message,
+                      uint8_t             *out);
+size_t rpc__resp__supp_dpp_deinit__pack_to_buffer
+                     (const RpcRespSuppDppDeinit   *message,
+                      ProtobufCBuffer     *buffer);
+RpcRespSuppDppDeinit *
+       rpc__resp__supp_dpp_deinit__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__resp__supp_dpp_deinit__free_unpacked
+                     (RpcRespSuppDppDeinit *message,
+                      ProtobufCAllocator *allocator);
+/* RpcReqSuppDppBootstrapGen methods */
+void   rpc__req__supp_dpp_bootstrap_gen__init
+                     (RpcReqSuppDppBootstrapGen         *message);
+size_t rpc__req__supp_dpp_bootstrap_gen__get_packed_size
+                     (const RpcReqSuppDppBootstrapGen   *message);
+size_t rpc__req__supp_dpp_bootstrap_gen__pack
+                     (const RpcReqSuppDppBootstrapGen   *message,
+                      uint8_t             *out);
+size_t rpc__req__supp_dpp_bootstrap_gen__pack_to_buffer
+                     (const RpcReqSuppDppBootstrapGen   *message,
+                      ProtobufCBuffer     *buffer);
+RpcReqSuppDppBootstrapGen *
+       rpc__req__supp_dpp_bootstrap_gen__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__req__supp_dpp_bootstrap_gen__free_unpacked
+                     (RpcReqSuppDppBootstrapGen *message,
+                      ProtobufCAllocator *allocator);
+/* RpcRespSuppDppBootstrapGen methods */
+void   rpc__resp__supp_dpp_bootstrap_gen__init
+                     (RpcRespSuppDppBootstrapGen         *message);
+size_t rpc__resp__supp_dpp_bootstrap_gen__get_packed_size
+                     (const RpcRespSuppDppBootstrapGen   *message);
+size_t rpc__resp__supp_dpp_bootstrap_gen__pack
+                     (const RpcRespSuppDppBootstrapGen   *message,
+                      uint8_t             *out);
+size_t rpc__resp__supp_dpp_bootstrap_gen__pack_to_buffer
+                     (const RpcRespSuppDppBootstrapGen   *message,
+                      ProtobufCBuffer     *buffer);
+RpcRespSuppDppBootstrapGen *
+       rpc__resp__supp_dpp_bootstrap_gen__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__resp__supp_dpp_bootstrap_gen__free_unpacked
+                     (RpcRespSuppDppBootstrapGen *message,
+                      ProtobufCAllocator *allocator);
+/* RpcReqSuppDppStartListen methods */
+void   rpc__req__supp_dpp_start_listen__init
+                     (RpcReqSuppDppStartListen         *message);
+size_t rpc__req__supp_dpp_start_listen__get_packed_size
+                     (const RpcReqSuppDppStartListen   *message);
+size_t rpc__req__supp_dpp_start_listen__pack
+                     (const RpcReqSuppDppStartListen   *message,
+                      uint8_t             *out);
+size_t rpc__req__supp_dpp_start_listen__pack_to_buffer
+                     (const RpcReqSuppDppStartListen   *message,
+                      ProtobufCBuffer     *buffer);
+RpcReqSuppDppStartListen *
+       rpc__req__supp_dpp_start_listen__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__req__supp_dpp_start_listen__free_unpacked
+                     (RpcReqSuppDppStartListen *message,
+                      ProtobufCAllocator *allocator);
+/* RpcRespSuppDppStartListen methods */
+void   rpc__resp__supp_dpp_start_listen__init
+                     (RpcRespSuppDppStartListen         *message);
+size_t rpc__resp__supp_dpp_start_listen__get_packed_size
+                     (const RpcRespSuppDppStartListen   *message);
+size_t rpc__resp__supp_dpp_start_listen__pack
+                     (const RpcRespSuppDppStartListen   *message,
+                      uint8_t             *out);
+size_t rpc__resp__supp_dpp_start_listen__pack_to_buffer
+                     (const RpcRespSuppDppStartListen   *message,
+                      ProtobufCBuffer     *buffer);
+RpcRespSuppDppStartListen *
+       rpc__resp__supp_dpp_start_listen__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__resp__supp_dpp_start_listen__free_unpacked
+                     (RpcRespSuppDppStartListen *message,
+                      ProtobufCAllocator *allocator);
+/* RpcReqSuppDppStopListen methods */
+void   rpc__req__supp_dpp_stop_listen__init
+                     (RpcReqSuppDppStopListen         *message);
+size_t rpc__req__supp_dpp_stop_listen__get_packed_size
+                     (const RpcReqSuppDppStopListen   *message);
+size_t rpc__req__supp_dpp_stop_listen__pack
+                     (const RpcReqSuppDppStopListen   *message,
+                      uint8_t             *out);
+size_t rpc__req__supp_dpp_stop_listen__pack_to_buffer
+                     (const RpcReqSuppDppStopListen   *message,
+                      ProtobufCBuffer     *buffer);
+RpcReqSuppDppStopListen *
+       rpc__req__supp_dpp_stop_listen__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__req__supp_dpp_stop_listen__free_unpacked
+                     (RpcReqSuppDppStopListen *message,
+                      ProtobufCAllocator *allocator);
+/* RpcRespSuppDppStopListen methods */
+void   rpc__resp__supp_dpp_stop_listen__init
+                     (RpcRespSuppDppStopListen         *message);
+size_t rpc__resp__supp_dpp_stop_listen__get_packed_size
+                     (const RpcRespSuppDppStopListen   *message);
+size_t rpc__resp__supp_dpp_stop_listen__pack
+                     (const RpcRespSuppDppStopListen   *message,
+                      uint8_t             *out);
+size_t rpc__resp__supp_dpp_stop_listen__pack_to_buffer
+                     (const RpcRespSuppDppStopListen   *message,
+                      ProtobufCBuffer     *buffer);
+RpcRespSuppDppStopListen *
+       rpc__resp__supp_dpp_stop_listen__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__resp__supp_dpp_stop_listen__free_unpacked
+                     (RpcRespSuppDppStopListen *message,
+                      ProtobufCAllocator *allocator);
+/* RpcReqIfaceMacAddrSetGet methods */
+void   rpc__req__iface_mac_addr_set_get__init
+                     (RpcReqIfaceMacAddrSetGet         *message);
+size_t rpc__req__iface_mac_addr_set_get__get_packed_size
+                     (const RpcReqIfaceMacAddrSetGet   *message);
+size_t rpc__req__iface_mac_addr_set_get__pack
+                     (const RpcReqIfaceMacAddrSetGet   *message,
+                      uint8_t             *out);
+size_t rpc__req__iface_mac_addr_set_get__pack_to_buffer
+                     (const RpcReqIfaceMacAddrSetGet   *message,
+                      ProtobufCBuffer     *buffer);
+RpcReqIfaceMacAddrSetGet *
+       rpc__req__iface_mac_addr_set_get__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__req__iface_mac_addr_set_get__free_unpacked
+                     (RpcReqIfaceMacAddrSetGet *message,
+                      ProtobufCAllocator *allocator);
+/* RpcRespIfaceMacAddrSetGet methods */
+void   rpc__resp__iface_mac_addr_set_get__init
+                     (RpcRespIfaceMacAddrSetGet         *message);
+size_t rpc__resp__iface_mac_addr_set_get__get_packed_size
+                     (const RpcRespIfaceMacAddrSetGet   *message);
+size_t rpc__resp__iface_mac_addr_set_get__pack
+                     (const RpcRespIfaceMacAddrSetGet   *message,
+                      uint8_t             *out);
+size_t rpc__resp__iface_mac_addr_set_get__pack_to_buffer
+                     (const RpcRespIfaceMacAddrSetGet   *message,
+                      ProtobufCBuffer     *buffer);
+RpcRespIfaceMacAddrSetGet *
+       rpc__resp__iface_mac_addr_set_get__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__resp__iface_mac_addr_set_get__free_unpacked
+                     (RpcRespIfaceMacAddrSetGet *message,
+                      ProtobufCAllocator *allocator);
+/* RpcReqIfaceMacAddrLenGet methods */
+void   rpc__req__iface_mac_addr_len_get__init
+                     (RpcReqIfaceMacAddrLenGet         *message);
+size_t rpc__req__iface_mac_addr_len_get__get_packed_size
+                     (const RpcReqIfaceMacAddrLenGet   *message);
+size_t rpc__req__iface_mac_addr_len_get__pack
+                     (const RpcReqIfaceMacAddrLenGet   *message,
+                      uint8_t             *out);
+size_t rpc__req__iface_mac_addr_len_get__pack_to_buffer
+                     (const RpcReqIfaceMacAddrLenGet   *message,
+                      ProtobufCBuffer     *buffer);
+RpcReqIfaceMacAddrLenGet *
+       rpc__req__iface_mac_addr_len_get__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__req__iface_mac_addr_len_get__free_unpacked
+                     (RpcReqIfaceMacAddrLenGet *message,
+                      ProtobufCAllocator *allocator);
+/* RpcRespIfaceMacAddrLenGet methods */
+void   rpc__resp__iface_mac_addr_len_get__init
+                     (RpcRespIfaceMacAddrLenGet         *message);
+size_t rpc__resp__iface_mac_addr_len_get__get_packed_size
+                     (const RpcRespIfaceMacAddrLenGet   *message);
+size_t rpc__resp__iface_mac_addr_len_get__pack
+                     (const RpcRespIfaceMacAddrLenGet   *message,
+                      uint8_t             *out);
+size_t rpc__resp__iface_mac_addr_len_get__pack_to_buffer
+                     (const RpcRespIfaceMacAddrLenGet   *message,
+                      ProtobufCBuffer     *buffer);
+RpcRespIfaceMacAddrLenGet *
+       rpc__resp__iface_mac_addr_len_get__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__resp__iface_mac_addr_len_get__free_unpacked
+                     (RpcRespIfaceMacAddrLenGet *message,
+                      ProtobufCAllocator *allocator);
+/* RpcReqFeatureControl methods */
+void   rpc__req__feature_control__init
+                     (RpcReqFeatureControl         *message);
+size_t rpc__req__feature_control__get_packed_size
+                     (const RpcReqFeatureControl   *message);
+size_t rpc__req__feature_control__pack
+                     (const RpcReqFeatureControl   *message,
+                      uint8_t             *out);
+size_t rpc__req__feature_control__pack_to_buffer
+                     (const RpcReqFeatureControl   *message,
+                      ProtobufCBuffer     *buffer);
+RpcReqFeatureControl *
+       rpc__req__feature_control__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__req__feature_control__free_unpacked
+                     (RpcReqFeatureControl *message,
+                      ProtobufCAllocator *allocator);
+/* RpcRespFeatureControl methods */
+void   rpc__resp__feature_control__init
+                     (RpcRespFeatureControl         *message);
+size_t rpc__resp__feature_control__get_packed_size
+                     (const RpcRespFeatureControl   *message);
+size_t rpc__resp__feature_control__pack
+                     (const RpcRespFeatureControl   *message,
+                      uint8_t             *out);
+size_t rpc__resp__feature_control__pack_to_buffer
+                     (const RpcRespFeatureControl   *message,
+                      ProtobufCBuffer     *buffer);
+RpcRespFeatureControl *
+       rpc__resp__feature_control__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__resp__feature_control__free_unpacked
+                     (RpcRespFeatureControl *message,
+                      ProtobufCAllocator *allocator);
+/* RpcReqMemMonitor methods */
+void   rpc__req__mem_monitor__init
+                     (RpcReqMemMonitor         *message);
+size_t rpc__req__mem_monitor__get_packed_size
+                     (const RpcReqMemMonitor   *message);
+size_t rpc__req__mem_monitor__pack
+                     (const RpcReqMemMonitor   *message,
+                      uint8_t             *out);
+size_t rpc__req__mem_monitor__pack_to_buffer
+                     (const RpcReqMemMonitor   *message,
+                      ProtobufCBuffer     *buffer);
+RpcReqMemMonitor *
+       rpc__req__mem_monitor__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__req__mem_monitor__free_unpacked
+                     (RpcReqMemMonitor *message,
+                      ProtobufCAllocator *allocator);
+/* RpcRespMemMonitor methods */
+void   rpc__resp__mem_monitor__init
+                     (RpcRespMemMonitor         *message);
+size_t rpc__resp__mem_monitor__get_packed_size
+                     (const RpcRespMemMonitor   *message);
+size_t rpc__resp__mem_monitor__pack
+                     (const RpcRespMemMonitor   *message,
+                      uint8_t             *out);
+size_t rpc__resp__mem_monitor__pack_to_buffer
+                     (const RpcRespMemMonitor   *message,
+                      ProtobufCBuffer     *buffer);
+RpcRespMemMonitor *
+       rpc__resp__mem_monitor__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__resp__mem_monitor__free_unpacked
+                     (RpcRespMemMonitor *message,
                       ProtobufCAllocator *allocator);
 /* RpcEventWifiEventNoArgs methods */
 void   rpc__event__wifi_event_no_args__init
@@ -6531,6 +10165,1526 @@ RpcEventStaDisconnected *
 void   rpc__event__sta_disconnected__free_unpacked
                      (RpcEventStaDisconnected *message,
                       ProtobufCAllocator *allocator);
+/* RpcGpioConfig methods */
+void   rpc__gpio_config__init
+                     (RpcGpioConfig         *message);
+size_t rpc__gpio_config__get_packed_size
+                     (const RpcGpioConfig   *message);
+size_t rpc__gpio_config__pack
+                     (const RpcGpioConfig   *message,
+                      uint8_t             *out);
+size_t rpc__gpio_config__pack_to_buffer
+                     (const RpcGpioConfig   *message,
+                      ProtobufCBuffer     *buffer);
+RpcGpioConfig *
+       rpc__gpio_config__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__gpio_config__free_unpacked
+                     (RpcGpioConfig *message,
+                      ProtobufCAllocator *allocator);
+/* RpcReqGpioConfig methods */
+void   rpc__req__gpio_config__init
+                     (RpcReqGpioConfig         *message);
+size_t rpc__req__gpio_config__get_packed_size
+                     (const RpcReqGpioConfig   *message);
+size_t rpc__req__gpio_config__pack
+                     (const RpcReqGpioConfig   *message,
+                      uint8_t             *out);
+size_t rpc__req__gpio_config__pack_to_buffer
+                     (const RpcReqGpioConfig   *message,
+                      ProtobufCBuffer     *buffer);
+RpcReqGpioConfig *
+       rpc__req__gpio_config__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__req__gpio_config__free_unpacked
+                     (RpcReqGpioConfig *message,
+                      ProtobufCAllocator *allocator);
+/* RpcRespGpioConfig methods */
+void   rpc__resp__gpio_config__init
+                     (RpcRespGpioConfig         *message);
+size_t rpc__resp__gpio_config__get_packed_size
+                     (const RpcRespGpioConfig   *message);
+size_t rpc__resp__gpio_config__pack
+                     (const RpcRespGpioConfig   *message,
+                      uint8_t             *out);
+size_t rpc__resp__gpio_config__pack_to_buffer
+                     (const RpcRespGpioConfig   *message,
+                      ProtobufCBuffer     *buffer);
+RpcRespGpioConfig *
+       rpc__resp__gpio_config__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__resp__gpio_config__free_unpacked
+                     (RpcRespGpioConfig *message,
+                      ProtobufCAllocator *allocator);
+/* RpcReqGpioResetPin methods */
+void   rpc__req__gpio_reset_pin__init
+                     (RpcReqGpioResetPin         *message);
+size_t rpc__req__gpio_reset_pin__get_packed_size
+                     (const RpcReqGpioResetPin   *message);
+size_t rpc__req__gpio_reset_pin__pack
+                     (const RpcReqGpioResetPin   *message,
+                      uint8_t             *out);
+size_t rpc__req__gpio_reset_pin__pack_to_buffer
+                     (const RpcReqGpioResetPin   *message,
+                      ProtobufCBuffer     *buffer);
+RpcReqGpioResetPin *
+       rpc__req__gpio_reset_pin__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__req__gpio_reset_pin__free_unpacked
+                     (RpcReqGpioResetPin *message,
+                      ProtobufCAllocator *allocator);
+/* RpcRespGpioResetPin methods */
+void   rpc__resp__gpio_reset_pin__init
+                     (RpcRespGpioResetPin         *message);
+size_t rpc__resp__gpio_reset_pin__get_packed_size
+                     (const RpcRespGpioResetPin   *message);
+size_t rpc__resp__gpio_reset_pin__pack
+                     (const RpcRespGpioResetPin   *message,
+                      uint8_t             *out);
+size_t rpc__resp__gpio_reset_pin__pack_to_buffer
+                     (const RpcRespGpioResetPin   *message,
+                      ProtobufCBuffer     *buffer);
+RpcRespGpioResetPin *
+       rpc__resp__gpio_reset_pin__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__resp__gpio_reset_pin__free_unpacked
+                     (RpcRespGpioResetPin *message,
+                      ProtobufCAllocator *allocator);
+/* RpcReqGpioSetLevel methods */
+void   rpc__req__gpio_set_level__init
+                     (RpcReqGpioSetLevel         *message);
+size_t rpc__req__gpio_set_level__get_packed_size
+                     (const RpcReqGpioSetLevel   *message);
+size_t rpc__req__gpio_set_level__pack
+                     (const RpcReqGpioSetLevel   *message,
+                      uint8_t             *out);
+size_t rpc__req__gpio_set_level__pack_to_buffer
+                     (const RpcReqGpioSetLevel   *message,
+                      ProtobufCBuffer     *buffer);
+RpcReqGpioSetLevel *
+       rpc__req__gpio_set_level__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__req__gpio_set_level__free_unpacked
+                     (RpcReqGpioSetLevel *message,
+                      ProtobufCAllocator *allocator);
+/* RpcRespGpioSetLevel methods */
+void   rpc__resp__gpio_set_level__init
+                     (RpcRespGpioSetLevel         *message);
+size_t rpc__resp__gpio_set_level__get_packed_size
+                     (const RpcRespGpioSetLevel   *message);
+size_t rpc__resp__gpio_set_level__pack
+                     (const RpcRespGpioSetLevel   *message,
+                      uint8_t             *out);
+size_t rpc__resp__gpio_set_level__pack_to_buffer
+                     (const RpcRespGpioSetLevel   *message,
+                      ProtobufCBuffer     *buffer);
+RpcRespGpioSetLevel *
+       rpc__resp__gpio_set_level__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__resp__gpio_set_level__free_unpacked
+                     (RpcRespGpioSetLevel *message,
+                      ProtobufCAllocator *allocator);
+/* RpcReqGpioGetLevel methods */
+void   rpc__req__gpio_get_level__init
+                     (RpcReqGpioGetLevel         *message);
+size_t rpc__req__gpio_get_level__get_packed_size
+                     (const RpcReqGpioGetLevel   *message);
+size_t rpc__req__gpio_get_level__pack
+                     (const RpcReqGpioGetLevel   *message,
+                      uint8_t             *out);
+size_t rpc__req__gpio_get_level__pack_to_buffer
+                     (const RpcReqGpioGetLevel   *message,
+                      ProtobufCBuffer     *buffer);
+RpcReqGpioGetLevel *
+       rpc__req__gpio_get_level__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__req__gpio_get_level__free_unpacked
+                     (RpcReqGpioGetLevel *message,
+                      ProtobufCAllocator *allocator);
+/* RpcRespGpioGetLevel methods */
+void   rpc__resp__gpio_get_level__init
+                     (RpcRespGpioGetLevel         *message);
+size_t rpc__resp__gpio_get_level__get_packed_size
+                     (const RpcRespGpioGetLevel   *message);
+size_t rpc__resp__gpio_get_level__pack
+                     (const RpcRespGpioGetLevel   *message,
+                      uint8_t             *out);
+size_t rpc__resp__gpio_get_level__pack_to_buffer
+                     (const RpcRespGpioGetLevel   *message,
+                      ProtobufCBuffer     *buffer);
+RpcRespGpioGetLevel *
+       rpc__resp__gpio_get_level__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__resp__gpio_get_level__free_unpacked
+                     (RpcRespGpioGetLevel *message,
+                      ProtobufCAllocator *allocator);
+/* RpcReqGpioSetDirection methods */
+void   rpc__req__gpio_set_direction__init
+                     (RpcReqGpioSetDirection         *message);
+size_t rpc__req__gpio_set_direction__get_packed_size
+                     (const RpcReqGpioSetDirection   *message);
+size_t rpc__req__gpio_set_direction__pack
+                     (const RpcReqGpioSetDirection   *message,
+                      uint8_t             *out);
+size_t rpc__req__gpio_set_direction__pack_to_buffer
+                     (const RpcReqGpioSetDirection   *message,
+                      ProtobufCBuffer     *buffer);
+RpcReqGpioSetDirection *
+       rpc__req__gpio_set_direction__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__req__gpio_set_direction__free_unpacked
+                     (RpcReqGpioSetDirection *message,
+                      ProtobufCAllocator *allocator);
+/* RpcRespGpioSetDirection methods */
+void   rpc__resp__gpio_set_direction__init
+                     (RpcRespGpioSetDirection         *message);
+size_t rpc__resp__gpio_set_direction__get_packed_size
+                     (const RpcRespGpioSetDirection   *message);
+size_t rpc__resp__gpio_set_direction__pack
+                     (const RpcRespGpioSetDirection   *message,
+                      uint8_t             *out);
+size_t rpc__resp__gpio_set_direction__pack_to_buffer
+                     (const RpcRespGpioSetDirection   *message,
+                      ProtobufCBuffer     *buffer);
+RpcRespGpioSetDirection *
+       rpc__resp__gpio_set_direction__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__resp__gpio_set_direction__free_unpacked
+                     (RpcRespGpioSetDirection *message,
+                      ProtobufCAllocator *allocator);
+/* RpcReqGpioInputEnable methods */
+void   rpc__req__gpio_input_enable__init
+                     (RpcReqGpioInputEnable         *message);
+size_t rpc__req__gpio_input_enable__get_packed_size
+                     (const RpcReqGpioInputEnable   *message);
+size_t rpc__req__gpio_input_enable__pack
+                     (const RpcReqGpioInputEnable   *message,
+                      uint8_t             *out);
+size_t rpc__req__gpio_input_enable__pack_to_buffer
+                     (const RpcReqGpioInputEnable   *message,
+                      ProtobufCBuffer     *buffer);
+RpcReqGpioInputEnable *
+       rpc__req__gpio_input_enable__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__req__gpio_input_enable__free_unpacked
+                     (RpcReqGpioInputEnable *message,
+                      ProtobufCAllocator *allocator);
+/* RpcRespGpioInputEnable methods */
+void   rpc__resp__gpio_input_enable__init
+                     (RpcRespGpioInputEnable         *message);
+size_t rpc__resp__gpio_input_enable__get_packed_size
+                     (const RpcRespGpioInputEnable   *message);
+size_t rpc__resp__gpio_input_enable__pack
+                     (const RpcRespGpioInputEnable   *message,
+                      uint8_t             *out);
+size_t rpc__resp__gpio_input_enable__pack_to_buffer
+                     (const RpcRespGpioInputEnable   *message,
+                      ProtobufCBuffer     *buffer);
+RpcRespGpioInputEnable *
+       rpc__resp__gpio_input_enable__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__resp__gpio_input_enable__free_unpacked
+                     (RpcRespGpioInputEnable *message,
+                      ProtobufCAllocator *allocator);
+/* RpcReqGpioSetPullMode methods */
+void   rpc__req__gpio_set_pull_mode__init
+                     (RpcReqGpioSetPullMode         *message);
+size_t rpc__req__gpio_set_pull_mode__get_packed_size
+                     (const RpcReqGpioSetPullMode   *message);
+size_t rpc__req__gpio_set_pull_mode__pack
+                     (const RpcReqGpioSetPullMode   *message,
+                      uint8_t             *out);
+size_t rpc__req__gpio_set_pull_mode__pack_to_buffer
+                     (const RpcReqGpioSetPullMode   *message,
+                      ProtobufCBuffer     *buffer);
+RpcReqGpioSetPullMode *
+       rpc__req__gpio_set_pull_mode__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__req__gpio_set_pull_mode__free_unpacked
+                     (RpcReqGpioSetPullMode *message,
+                      ProtobufCAllocator *allocator);
+/* RpcRespGpioSetPullMode methods */
+void   rpc__resp__gpio_set_pull_mode__init
+                     (RpcRespGpioSetPullMode         *message);
+size_t rpc__resp__gpio_set_pull_mode__get_packed_size
+                     (const RpcRespGpioSetPullMode   *message);
+size_t rpc__resp__gpio_set_pull_mode__pack
+                     (const RpcRespGpioSetPullMode   *message,
+                      uint8_t             *out);
+size_t rpc__resp__gpio_set_pull_mode__pack_to_buffer
+                     (const RpcRespGpioSetPullMode   *message,
+                      ProtobufCBuffer     *buffer);
+RpcRespGpioSetPullMode *
+       rpc__resp__gpio_set_pull_mode__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__resp__gpio_set_pull_mode__free_unpacked
+                     (RpcRespGpioSetPullMode *message,
+                      ProtobufCAllocator *allocator);
+/* RpcReqExtCoex methods */
+void   rpc__req__ext_coex__init
+                     (RpcReqExtCoex         *message);
+size_t rpc__req__ext_coex__get_packed_size
+                     (const RpcReqExtCoex   *message);
+size_t rpc__req__ext_coex__pack
+                     (const RpcReqExtCoex   *message,
+                      uint8_t             *out);
+size_t rpc__req__ext_coex__pack_to_buffer
+                     (const RpcReqExtCoex   *message,
+                      ProtobufCBuffer     *buffer);
+RpcReqExtCoex *
+       rpc__req__ext_coex__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__req__ext_coex__free_unpacked
+                     (RpcReqExtCoex *message,
+                      ProtobufCAllocator *allocator);
+/* RpcRespExtCoex methods */
+void   rpc__resp__ext_coex__init
+                     (RpcRespExtCoex         *message);
+size_t rpc__resp__ext_coex__get_packed_size
+                     (const RpcRespExtCoex   *message);
+size_t rpc__resp__ext_coex__pack
+                     (const RpcRespExtCoex   *message,
+                      uint8_t             *out);
+size_t rpc__resp__ext_coex__pack_to_buffer
+                     (const RpcRespExtCoex   *message,
+                      ProtobufCBuffer     *buffer);
+RpcRespExtCoex *
+       rpc__resp__ext_coex__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__resp__ext_coex__free_unpacked
+                     (RpcRespExtCoex *message,
+                      ProtobufCAllocator *allocator);
+/* RpcEventDhcpDnsStatus methods */
+void   rpc__event__dhcp_dns_status__init
+                     (RpcEventDhcpDnsStatus         *message);
+size_t rpc__event__dhcp_dns_status__get_packed_size
+                     (const RpcEventDhcpDnsStatus   *message);
+size_t rpc__event__dhcp_dns_status__pack
+                     (const RpcEventDhcpDnsStatus   *message,
+                      uint8_t             *out);
+size_t rpc__event__dhcp_dns_status__pack_to_buffer
+                     (const RpcEventDhcpDnsStatus   *message,
+                      ProtobufCBuffer     *buffer);
+RpcEventDhcpDnsStatus *
+       rpc__event__dhcp_dns_status__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__event__dhcp_dns_status__free_unpacked
+                     (RpcEventDhcpDnsStatus *message,
+                      ProtobufCAllocator *allocator);
+/* RpcEventStaItwtSetup methods */
+void   rpc__event__sta_itwt_setup__init
+                     (RpcEventStaItwtSetup         *message);
+size_t rpc__event__sta_itwt_setup__get_packed_size
+                     (const RpcEventStaItwtSetup   *message);
+size_t rpc__event__sta_itwt_setup__pack
+                     (const RpcEventStaItwtSetup   *message,
+                      uint8_t             *out);
+size_t rpc__event__sta_itwt_setup__pack_to_buffer
+                     (const RpcEventStaItwtSetup   *message,
+                      ProtobufCBuffer     *buffer);
+RpcEventStaItwtSetup *
+       rpc__event__sta_itwt_setup__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__event__sta_itwt_setup__free_unpacked
+                     (RpcEventStaItwtSetup *message,
+                      ProtobufCAllocator *allocator);
+/* RpcEventStaItwtTeardown methods */
+void   rpc__event__sta_itwt_teardown__init
+                     (RpcEventStaItwtTeardown         *message);
+size_t rpc__event__sta_itwt_teardown__get_packed_size
+                     (const RpcEventStaItwtTeardown   *message);
+size_t rpc__event__sta_itwt_teardown__pack
+                     (const RpcEventStaItwtTeardown   *message,
+                      uint8_t             *out);
+size_t rpc__event__sta_itwt_teardown__pack_to_buffer
+                     (const RpcEventStaItwtTeardown   *message,
+                      ProtobufCBuffer     *buffer);
+RpcEventStaItwtTeardown *
+       rpc__event__sta_itwt_teardown__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__event__sta_itwt_teardown__free_unpacked
+                     (RpcEventStaItwtTeardown *message,
+                      ProtobufCAllocator *allocator);
+/* RpcEventStaItwtSuspend methods */
+void   rpc__event__sta_itwt_suspend__init
+                     (RpcEventStaItwtSuspend         *message);
+size_t rpc__event__sta_itwt_suspend__get_packed_size
+                     (const RpcEventStaItwtSuspend   *message);
+size_t rpc__event__sta_itwt_suspend__pack
+                     (const RpcEventStaItwtSuspend   *message,
+                      uint8_t             *out);
+size_t rpc__event__sta_itwt_suspend__pack_to_buffer
+                     (const RpcEventStaItwtSuspend   *message,
+                      ProtobufCBuffer     *buffer);
+RpcEventStaItwtSuspend *
+       rpc__event__sta_itwt_suspend__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__event__sta_itwt_suspend__free_unpacked
+                     (RpcEventStaItwtSuspend *message,
+                      ProtobufCAllocator *allocator);
+/* RpcEventStaItwtProbe methods */
+void   rpc__event__sta_itwt_probe__init
+                     (RpcEventStaItwtProbe         *message);
+size_t rpc__event__sta_itwt_probe__get_packed_size
+                     (const RpcEventStaItwtProbe   *message);
+size_t rpc__event__sta_itwt_probe__pack
+                     (const RpcEventStaItwtProbe   *message,
+                      uint8_t             *out);
+size_t rpc__event__sta_itwt_probe__pack_to_buffer
+                     (const RpcEventStaItwtProbe   *message,
+                      ProtobufCBuffer     *buffer);
+RpcEventStaItwtProbe *
+       rpc__event__sta_itwt_probe__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__event__sta_itwt_probe__free_unpacked
+                     (RpcEventStaItwtProbe *message,
+                      ProtobufCAllocator *allocator);
+/* RpcReqWifiStaEnterpriseEnable methods */
+void   rpc__req__wifi_sta_enterprise_enable__init
+                     (RpcReqWifiStaEnterpriseEnable         *message);
+size_t rpc__req__wifi_sta_enterprise_enable__get_packed_size
+                     (const RpcReqWifiStaEnterpriseEnable   *message);
+size_t rpc__req__wifi_sta_enterprise_enable__pack
+                     (const RpcReqWifiStaEnterpriseEnable   *message,
+                      uint8_t             *out);
+size_t rpc__req__wifi_sta_enterprise_enable__pack_to_buffer
+                     (const RpcReqWifiStaEnterpriseEnable   *message,
+                      ProtobufCBuffer     *buffer);
+RpcReqWifiStaEnterpriseEnable *
+       rpc__req__wifi_sta_enterprise_enable__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__req__wifi_sta_enterprise_enable__free_unpacked
+                     (RpcReqWifiStaEnterpriseEnable *message,
+                      ProtobufCAllocator *allocator);
+/* RpcRespWifiStaEnterpriseEnable methods */
+void   rpc__resp__wifi_sta_enterprise_enable__init
+                     (RpcRespWifiStaEnterpriseEnable         *message);
+size_t rpc__resp__wifi_sta_enterprise_enable__get_packed_size
+                     (const RpcRespWifiStaEnterpriseEnable   *message);
+size_t rpc__resp__wifi_sta_enterprise_enable__pack
+                     (const RpcRespWifiStaEnterpriseEnable   *message,
+                      uint8_t             *out);
+size_t rpc__resp__wifi_sta_enterprise_enable__pack_to_buffer
+                     (const RpcRespWifiStaEnterpriseEnable   *message,
+                      ProtobufCBuffer     *buffer);
+RpcRespWifiStaEnterpriseEnable *
+       rpc__resp__wifi_sta_enterprise_enable__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__resp__wifi_sta_enterprise_enable__free_unpacked
+                     (RpcRespWifiStaEnterpriseEnable *message,
+                      ProtobufCAllocator *allocator);
+/* RpcReqWifiStaEnterpriseDisable methods */
+void   rpc__req__wifi_sta_enterprise_disable__init
+                     (RpcReqWifiStaEnterpriseDisable         *message);
+size_t rpc__req__wifi_sta_enterprise_disable__get_packed_size
+                     (const RpcReqWifiStaEnterpriseDisable   *message);
+size_t rpc__req__wifi_sta_enterprise_disable__pack
+                     (const RpcReqWifiStaEnterpriseDisable   *message,
+                      uint8_t             *out);
+size_t rpc__req__wifi_sta_enterprise_disable__pack_to_buffer
+                     (const RpcReqWifiStaEnterpriseDisable   *message,
+                      ProtobufCBuffer     *buffer);
+RpcReqWifiStaEnterpriseDisable *
+       rpc__req__wifi_sta_enterprise_disable__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__req__wifi_sta_enterprise_disable__free_unpacked
+                     (RpcReqWifiStaEnterpriseDisable *message,
+                      ProtobufCAllocator *allocator);
+/* RpcRespWifiStaEnterpriseDisable methods */
+void   rpc__resp__wifi_sta_enterprise_disable__init
+                     (RpcRespWifiStaEnterpriseDisable         *message);
+size_t rpc__resp__wifi_sta_enterprise_disable__get_packed_size
+                     (const RpcRespWifiStaEnterpriseDisable   *message);
+size_t rpc__resp__wifi_sta_enterprise_disable__pack
+                     (const RpcRespWifiStaEnterpriseDisable   *message,
+                      uint8_t             *out);
+size_t rpc__resp__wifi_sta_enterprise_disable__pack_to_buffer
+                     (const RpcRespWifiStaEnterpriseDisable   *message,
+                      ProtobufCBuffer     *buffer);
+RpcRespWifiStaEnterpriseDisable *
+       rpc__resp__wifi_sta_enterprise_disable__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__resp__wifi_sta_enterprise_disable__free_unpacked
+                     (RpcRespWifiStaEnterpriseDisable *message,
+                      ProtobufCAllocator *allocator);
+/* RpcReqEapSetIdentity methods */
+void   rpc__req__eap_set_identity__init
+                     (RpcReqEapSetIdentity         *message);
+size_t rpc__req__eap_set_identity__get_packed_size
+                     (const RpcReqEapSetIdentity   *message);
+size_t rpc__req__eap_set_identity__pack
+                     (const RpcReqEapSetIdentity   *message,
+                      uint8_t             *out);
+size_t rpc__req__eap_set_identity__pack_to_buffer
+                     (const RpcReqEapSetIdentity   *message,
+                      ProtobufCBuffer     *buffer);
+RpcReqEapSetIdentity *
+       rpc__req__eap_set_identity__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__req__eap_set_identity__free_unpacked
+                     (RpcReqEapSetIdentity *message,
+                      ProtobufCAllocator *allocator);
+/* RpcRespEapSetIdentity methods */
+void   rpc__resp__eap_set_identity__init
+                     (RpcRespEapSetIdentity         *message);
+size_t rpc__resp__eap_set_identity__get_packed_size
+                     (const RpcRespEapSetIdentity   *message);
+size_t rpc__resp__eap_set_identity__pack
+                     (const RpcRespEapSetIdentity   *message,
+                      uint8_t             *out);
+size_t rpc__resp__eap_set_identity__pack_to_buffer
+                     (const RpcRespEapSetIdentity   *message,
+                      ProtobufCBuffer     *buffer);
+RpcRespEapSetIdentity *
+       rpc__resp__eap_set_identity__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__resp__eap_set_identity__free_unpacked
+                     (RpcRespEapSetIdentity *message,
+                      ProtobufCAllocator *allocator);
+/* RpcReqEapClearIdentity methods */
+void   rpc__req__eap_clear_identity__init
+                     (RpcReqEapClearIdentity         *message);
+size_t rpc__req__eap_clear_identity__get_packed_size
+                     (const RpcReqEapClearIdentity   *message);
+size_t rpc__req__eap_clear_identity__pack
+                     (const RpcReqEapClearIdentity   *message,
+                      uint8_t             *out);
+size_t rpc__req__eap_clear_identity__pack_to_buffer
+                     (const RpcReqEapClearIdentity   *message,
+                      ProtobufCBuffer     *buffer);
+RpcReqEapClearIdentity *
+       rpc__req__eap_clear_identity__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__req__eap_clear_identity__free_unpacked
+                     (RpcReqEapClearIdentity *message,
+                      ProtobufCAllocator *allocator);
+/* RpcRespEapClearIdentity methods */
+void   rpc__resp__eap_clear_identity__init
+                     (RpcRespEapClearIdentity         *message);
+size_t rpc__resp__eap_clear_identity__get_packed_size
+                     (const RpcRespEapClearIdentity   *message);
+size_t rpc__resp__eap_clear_identity__pack
+                     (const RpcRespEapClearIdentity   *message,
+                      uint8_t             *out);
+size_t rpc__resp__eap_clear_identity__pack_to_buffer
+                     (const RpcRespEapClearIdentity   *message,
+                      ProtobufCBuffer     *buffer);
+RpcRespEapClearIdentity *
+       rpc__resp__eap_clear_identity__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__resp__eap_clear_identity__free_unpacked
+                     (RpcRespEapClearIdentity *message,
+                      ProtobufCAllocator *allocator);
+/* RpcReqEapSetUsername methods */
+void   rpc__req__eap_set_username__init
+                     (RpcReqEapSetUsername         *message);
+size_t rpc__req__eap_set_username__get_packed_size
+                     (const RpcReqEapSetUsername   *message);
+size_t rpc__req__eap_set_username__pack
+                     (const RpcReqEapSetUsername   *message,
+                      uint8_t             *out);
+size_t rpc__req__eap_set_username__pack_to_buffer
+                     (const RpcReqEapSetUsername   *message,
+                      ProtobufCBuffer     *buffer);
+RpcReqEapSetUsername *
+       rpc__req__eap_set_username__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__req__eap_set_username__free_unpacked
+                     (RpcReqEapSetUsername *message,
+                      ProtobufCAllocator *allocator);
+/* RpcRespEapSetUsername methods */
+void   rpc__resp__eap_set_username__init
+                     (RpcRespEapSetUsername         *message);
+size_t rpc__resp__eap_set_username__get_packed_size
+                     (const RpcRespEapSetUsername   *message);
+size_t rpc__resp__eap_set_username__pack
+                     (const RpcRespEapSetUsername   *message,
+                      uint8_t             *out);
+size_t rpc__resp__eap_set_username__pack_to_buffer
+                     (const RpcRespEapSetUsername   *message,
+                      ProtobufCBuffer     *buffer);
+RpcRespEapSetUsername *
+       rpc__resp__eap_set_username__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__resp__eap_set_username__free_unpacked
+                     (RpcRespEapSetUsername *message,
+                      ProtobufCAllocator *allocator);
+/* RpcReqEapClearUsername methods */
+void   rpc__req__eap_clear_username__init
+                     (RpcReqEapClearUsername         *message);
+size_t rpc__req__eap_clear_username__get_packed_size
+                     (const RpcReqEapClearUsername   *message);
+size_t rpc__req__eap_clear_username__pack
+                     (const RpcReqEapClearUsername   *message,
+                      uint8_t             *out);
+size_t rpc__req__eap_clear_username__pack_to_buffer
+                     (const RpcReqEapClearUsername   *message,
+                      ProtobufCBuffer     *buffer);
+RpcReqEapClearUsername *
+       rpc__req__eap_clear_username__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__req__eap_clear_username__free_unpacked
+                     (RpcReqEapClearUsername *message,
+                      ProtobufCAllocator *allocator);
+/* RpcRespEapClearUsername methods */
+void   rpc__resp__eap_clear_username__init
+                     (RpcRespEapClearUsername         *message);
+size_t rpc__resp__eap_clear_username__get_packed_size
+                     (const RpcRespEapClearUsername   *message);
+size_t rpc__resp__eap_clear_username__pack
+                     (const RpcRespEapClearUsername   *message,
+                      uint8_t             *out);
+size_t rpc__resp__eap_clear_username__pack_to_buffer
+                     (const RpcRespEapClearUsername   *message,
+                      ProtobufCBuffer     *buffer);
+RpcRespEapClearUsername *
+       rpc__resp__eap_clear_username__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__resp__eap_clear_username__free_unpacked
+                     (RpcRespEapClearUsername *message,
+                      ProtobufCAllocator *allocator);
+/* RpcReqEapSetPassword methods */
+void   rpc__req__eap_set_password__init
+                     (RpcReqEapSetPassword         *message);
+size_t rpc__req__eap_set_password__get_packed_size
+                     (const RpcReqEapSetPassword   *message);
+size_t rpc__req__eap_set_password__pack
+                     (const RpcReqEapSetPassword   *message,
+                      uint8_t             *out);
+size_t rpc__req__eap_set_password__pack_to_buffer
+                     (const RpcReqEapSetPassword   *message,
+                      ProtobufCBuffer     *buffer);
+RpcReqEapSetPassword *
+       rpc__req__eap_set_password__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__req__eap_set_password__free_unpacked
+                     (RpcReqEapSetPassword *message,
+                      ProtobufCAllocator *allocator);
+/* RpcRespEapSetPassword methods */
+void   rpc__resp__eap_set_password__init
+                     (RpcRespEapSetPassword         *message);
+size_t rpc__resp__eap_set_password__get_packed_size
+                     (const RpcRespEapSetPassword   *message);
+size_t rpc__resp__eap_set_password__pack
+                     (const RpcRespEapSetPassword   *message,
+                      uint8_t             *out);
+size_t rpc__resp__eap_set_password__pack_to_buffer
+                     (const RpcRespEapSetPassword   *message,
+                      ProtobufCBuffer     *buffer);
+RpcRespEapSetPassword *
+       rpc__resp__eap_set_password__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__resp__eap_set_password__free_unpacked
+                     (RpcRespEapSetPassword *message,
+                      ProtobufCAllocator *allocator);
+/* RpcReqEapClearPassword methods */
+void   rpc__req__eap_clear_password__init
+                     (RpcReqEapClearPassword         *message);
+size_t rpc__req__eap_clear_password__get_packed_size
+                     (const RpcReqEapClearPassword   *message);
+size_t rpc__req__eap_clear_password__pack
+                     (const RpcReqEapClearPassword   *message,
+                      uint8_t             *out);
+size_t rpc__req__eap_clear_password__pack_to_buffer
+                     (const RpcReqEapClearPassword   *message,
+                      ProtobufCBuffer     *buffer);
+RpcReqEapClearPassword *
+       rpc__req__eap_clear_password__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__req__eap_clear_password__free_unpacked
+                     (RpcReqEapClearPassword *message,
+                      ProtobufCAllocator *allocator);
+/* RpcRespEapClearPassword methods */
+void   rpc__resp__eap_clear_password__init
+                     (RpcRespEapClearPassword         *message);
+size_t rpc__resp__eap_clear_password__get_packed_size
+                     (const RpcRespEapClearPassword   *message);
+size_t rpc__resp__eap_clear_password__pack
+                     (const RpcRespEapClearPassword   *message,
+                      uint8_t             *out);
+size_t rpc__resp__eap_clear_password__pack_to_buffer
+                     (const RpcRespEapClearPassword   *message,
+                      ProtobufCBuffer     *buffer);
+RpcRespEapClearPassword *
+       rpc__resp__eap_clear_password__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__resp__eap_clear_password__free_unpacked
+                     (RpcRespEapClearPassword *message,
+                      ProtobufCAllocator *allocator);
+/* RpcReqEapSetNewPassword methods */
+void   rpc__req__eap_set_new_password__init
+                     (RpcReqEapSetNewPassword         *message);
+size_t rpc__req__eap_set_new_password__get_packed_size
+                     (const RpcReqEapSetNewPassword   *message);
+size_t rpc__req__eap_set_new_password__pack
+                     (const RpcReqEapSetNewPassword   *message,
+                      uint8_t             *out);
+size_t rpc__req__eap_set_new_password__pack_to_buffer
+                     (const RpcReqEapSetNewPassword   *message,
+                      ProtobufCBuffer     *buffer);
+RpcReqEapSetNewPassword *
+       rpc__req__eap_set_new_password__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__req__eap_set_new_password__free_unpacked
+                     (RpcReqEapSetNewPassword *message,
+                      ProtobufCAllocator *allocator);
+/* RpcRespEapSetNewPassword methods */
+void   rpc__resp__eap_set_new_password__init
+                     (RpcRespEapSetNewPassword         *message);
+size_t rpc__resp__eap_set_new_password__get_packed_size
+                     (const RpcRespEapSetNewPassword   *message);
+size_t rpc__resp__eap_set_new_password__pack
+                     (const RpcRespEapSetNewPassword   *message,
+                      uint8_t             *out);
+size_t rpc__resp__eap_set_new_password__pack_to_buffer
+                     (const RpcRespEapSetNewPassword   *message,
+                      ProtobufCBuffer     *buffer);
+RpcRespEapSetNewPassword *
+       rpc__resp__eap_set_new_password__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__resp__eap_set_new_password__free_unpacked
+                     (RpcRespEapSetNewPassword *message,
+                      ProtobufCAllocator *allocator);
+/* RpcReqEapClearNewPassword methods */
+void   rpc__req__eap_clear_new_password__init
+                     (RpcReqEapClearNewPassword         *message);
+size_t rpc__req__eap_clear_new_password__get_packed_size
+                     (const RpcReqEapClearNewPassword   *message);
+size_t rpc__req__eap_clear_new_password__pack
+                     (const RpcReqEapClearNewPassword   *message,
+                      uint8_t             *out);
+size_t rpc__req__eap_clear_new_password__pack_to_buffer
+                     (const RpcReqEapClearNewPassword   *message,
+                      ProtobufCBuffer     *buffer);
+RpcReqEapClearNewPassword *
+       rpc__req__eap_clear_new_password__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__req__eap_clear_new_password__free_unpacked
+                     (RpcReqEapClearNewPassword *message,
+                      ProtobufCAllocator *allocator);
+/* RpcRespEapClearNewPassword methods */
+void   rpc__resp__eap_clear_new_password__init
+                     (RpcRespEapClearNewPassword         *message);
+size_t rpc__resp__eap_clear_new_password__get_packed_size
+                     (const RpcRespEapClearNewPassword   *message);
+size_t rpc__resp__eap_clear_new_password__pack
+                     (const RpcRespEapClearNewPassword   *message,
+                      uint8_t             *out);
+size_t rpc__resp__eap_clear_new_password__pack_to_buffer
+                     (const RpcRespEapClearNewPassword   *message,
+                      ProtobufCBuffer     *buffer);
+RpcRespEapClearNewPassword *
+       rpc__resp__eap_clear_new_password__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__resp__eap_clear_new_password__free_unpacked
+                     (RpcRespEapClearNewPassword *message,
+                      ProtobufCAllocator *allocator);
+/* RpcReqEapSetCaCert methods */
+void   rpc__req__eap_set_ca_cert__init
+                     (RpcReqEapSetCaCert         *message);
+size_t rpc__req__eap_set_ca_cert__get_packed_size
+                     (const RpcReqEapSetCaCert   *message);
+size_t rpc__req__eap_set_ca_cert__pack
+                     (const RpcReqEapSetCaCert   *message,
+                      uint8_t             *out);
+size_t rpc__req__eap_set_ca_cert__pack_to_buffer
+                     (const RpcReqEapSetCaCert   *message,
+                      ProtobufCBuffer     *buffer);
+RpcReqEapSetCaCert *
+       rpc__req__eap_set_ca_cert__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__req__eap_set_ca_cert__free_unpacked
+                     (RpcReqEapSetCaCert *message,
+                      ProtobufCAllocator *allocator);
+/* RpcRespEapSetCaCert methods */
+void   rpc__resp__eap_set_ca_cert__init
+                     (RpcRespEapSetCaCert         *message);
+size_t rpc__resp__eap_set_ca_cert__get_packed_size
+                     (const RpcRespEapSetCaCert   *message);
+size_t rpc__resp__eap_set_ca_cert__pack
+                     (const RpcRespEapSetCaCert   *message,
+                      uint8_t             *out);
+size_t rpc__resp__eap_set_ca_cert__pack_to_buffer
+                     (const RpcRespEapSetCaCert   *message,
+                      ProtobufCBuffer     *buffer);
+RpcRespEapSetCaCert *
+       rpc__resp__eap_set_ca_cert__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__resp__eap_set_ca_cert__free_unpacked
+                     (RpcRespEapSetCaCert *message,
+                      ProtobufCAllocator *allocator);
+/* RpcReqEapClearCaCert methods */
+void   rpc__req__eap_clear_ca_cert__init
+                     (RpcReqEapClearCaCert         *message);
+size_t rpc__req__eap_clear_ca_cert__get_packed_size
+                     (const RpcReqEapClearCaCert   *message);
+size_t rpc__req__eap_clear_ca_cert__pack
+                     (const RpcReqEapClearCaCert   *message,
+                      uint8_t             *out);
+size_t rpc__req__eap_clear_ca_cert__pack_to_buffer
+                     (const RpcReqEapClearCaCert   *message,
+                      ProtobufCBuffer     *buffer);
+RpcReqEapClearCaCert *
+       rpc__req__eap_clear_ca_cert__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__req__eap_clear_ca_cert__free_unpacked
+                     (RpcReqEapClearCaCert *message,
+                      ProtobufCAllocator *allocator);
+/* RpcRespEapClearCaCert methods */
+void   rpc__resp__eap_clear_ca_cert__init
+                     (RpcRespEapClearCaCert         *message);
+size_t rpc__resp__eap_clear_ca_cert__get_packed_size
+                     (const RpcRespEapClearCaCert   *message);
+size_t rpc__resp__eap_clear_ca_cert__pack
+                     (const RpcRespEapClearCaCert   *message,
+                      uint8_t             *out);
+size_t rpc__resp__eap_clear_ca_cert__pack_to_buffer
+                     (const RpcRespEapClearCaCert   *message,
+                      ProtobufCBuffer     *buffer);
+RpcRespEapClearCaCert *
+       rpc__resp__eap_clear_ca_cert__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__resp__eap_clear_ca_cert__free_unpacked
+                     (RpcRespEapClearCaCert *message,
+                      ProtobufCAllocator *allocator);
+/* RpcReqEapSetCertificateAndKey methods */
+void   rpc__req__eap_set_certificate_and_key__init
+                     (RpcReqEapSetCertificateAndKey         *message);
+size_t rpc__req__eap_set_certificate_and_key__get_packed_size
+                     (const RpcReqEapSetCertificateAndKey   *message);
+size_t rpc__req__eap_set_certificate_and_key__pack
+                     (const RpcReqEapSetCertificateAndKey   *message,
+                      uint8_t             *out);
+size_t rpc__req__eap_set_certificate_and_key__pack_to_buffer
+                     (const RpcReqEapSetCertificateAndKey   *message,
+                      ProtobufCBuffer     *buffer);
+RpcReqEapSetCertificateAndKey *
+       rpc__req__eap_set_certificate_and_key__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__req__eap_set_certificate_and_key__free_unpacked
+                     (RpcReqEapSetCertificateAndKey *message,
+                      ProtobufCAllocator *allocator);
+/* RpcRespEapSetCertificateAndKey methods */
+void   rpc__resp__eap_set_certificate_and_key__init
+                     (RpcRespEapSetCertificateAndKey         *message);
+size_t rpc__resp__eap_set_certificate_and_key__get_packed_size
+                     (const RpcRespEapSetCertificateAndKey   *message);
+size_t rpc__resp__eap_set_certificate_and_key__pack
+                     (const RpcRespEapSetCertificateAndKey   *message,
+                      uint8_t             *out);
+size_t rpc__resp__eap_set_certificate_and_key__pack_to_buffer
+                     (const RpcRespEapSetCertificateAndKey   *message,
+                      ProtobufCBuffer     *buffer);
+RpcRespEapSetCertificateAndKey *
+       rpc__resp__eap_set_certificate_and_key__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__resp__eap_set_certificate_and_key__free_unpacked
+                     (RpcRespEapSetCertificateAndKey *message,
+                      ProtobufCAllocator *allocator);
+/* RpcReqEapClearCertificateAndKey methods */
+void   rpc__req__eap_clear_certificate_and_key__init
+                     (RpcReqEapClearCertificateAndKey         *message);
+size_t rpc__req__eap_clear_certificate_and_key__get_packed_size
+                     (const RpcReqEapClearCertificateAndKey   *message);
+size_t rpc__req__eap_clear_certificate_and_key__pack
+                     (const RpcReqEapClearCertificateAndKey   *message,
+                      uint8_t             *out);
+size_t rpc__req__eap_clear_certificate_and_key__pack_to_buffer
+                     (const RpcReqEapClearCertificateAndKey   *message,
+                      ProtobufCBuffer     *buffer);
+RpcReqEapClearCertificateAndKey *
+       rpc__req__eap_clear_certificate_and_key__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__req__eap_clear_certificate_and_key__free_unpacked
+                     (RpcReqEapClearCertificateAndKey *message,
+                      ProtobufCAllocator *allocator);
+/* RpcRespEapClearCertificateAndKey methods */
+void   rpc__resp__eap_clear_certificate_and_key__init
+                     (RpcRespEapClearCertificateAndKey         *message);
+size_t rpc__resp__eap_clear_certificate_and_key__get_packed_size
+                     (const RpcRespEapClearCertificateAndKey   *message);
+size_t rpc__resp__eap_clear_certificate_and_key__pack
+                     (const RpcRespEapClearCertificateAndKey   *message,
+                      uint8_t             *out);
+size_t rpc__resp__eap_clear_certificate_and_key__pack_to_buffer
+                     (const RpcRespEapClearCertificateAndKey   *message,
+                      ProtobufCBuffer     *buffer);
+RpcRespEapClearCertificateAndKey *
+       rpc__resp__eap_clear_certificate_and_key__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__resp__eap_clear_certificate_and_key__free_unpacked
+                     (RpcRespEapClearCertificateAndKey *message,
+                      ProtobufCAllocator *allocator);
+/* RpcReqEapSetDisableTimeCheck methods */
+void   rpc__req__eap_set_disable_time_check__init
+                     (RpcReqEapSetDisableTimeCheck         *message);
+size_t rpc__req__eap_set_disable_time_check__get_packed_size
+                     (const RpcReqEapSetDisableTimeCheck   *message);
+size_t rpc__req__eap_set_disable_time_check__pack
+                     (const RpcReqEapSetDisableTimeCheck   *message,
+                      uint8_t             *out);
+size_t rpc__req__eap_set_disable_time_check__pack_to_buffer
+                     (const RpcReqEapSetDisableTimeCheck   *message,
+                      ProtobufCBuffer     *buffer);
+RpcReqEapSetDisableTimeCheck *
+       rpc__req__eap_set_disable_time_check__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__req__eap_set_disable_time_check__free_unpacked
+                     (RpcReqEapSetDisableTimeCheck *message,
+                      ProtobufCAllocator *allocator);
+/* RpcRespEapSetDisableTimeCheck methods */
+void   rpc__resp__eap_set_disable_time_check__init
+                     (RpcRespEapSetDisableTimeCheck         *message);
+size_t rpc__resp__eap_set_disable_time_check__get_packed_size
+                     (const RpcRespEapSetDisableTimeCheck   *message);
+size_t rpc__resp__eap_set_disable_time_check__pack
+                     (const RpcRespEapSetDisableTimeCheck   *message,
+                      uint8_t             *out);
+size_t rpc__resp__eap_set_disable_time_check__pack_to_buffer
+                     (const RpcRespEapSetDisableTimeCheck   *message,
+                      ProtobufCBuffer     *buffer);
+RpcRespEapSetDisableTimeCheck *
+       rpc__resp__eap_set_disable_time_check__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__resp__eap_set_disable_time_check__free_unpacked
+                     (RpcRespEapSetDisableTimeCheck *message,
+                      ProtobufCAllocator *allocator);
+/* RpcReqEapGetDisableTimeCheck methods */
+void   rpc__req__eap_get_disable_time_check__init
+                     (RpcReqEapGetDisableTimeCheck         *message);
+size_t rpc__req__eap_get_disable_time_check__get_packed_size
+                     (const RpcReqEapGetDisableTimeCheck   *message);
+size_t rpc__req__eap_get_disable_time_check__pack
+                     (const RpcReqEapGetDisableTimeCheck   *message,
+                      uint8_t             *out);
+size_t rpc__req__eap_get_disable_time_check__pack_to_buffer
+                     (const RpcReqEapGetDisableTimeCheck   *message,
+                      ProtobufCBuffer     *buffer);
+RpcReqEapGetDisableTimeCheck *
+       rpc__req__eap_get_disable_time_check__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__req__eap_get_disable_time_check__free_unpacked
+                     (RpcReqEapGetDisableTimeCheck *message,
+                      ProtobufCAllocator *allocator);
+/* RpcRespEapGetDisableTimeCheck methods */
+void   rpc__resp__eap_get_disable_time_check__init
+                     (RpcRespEapGetDisableTimeCheck         *message);
+size_t rpc__resp__eap_get_disable_time_check__get_packed_size
+                     (const RpcRespEapGetDisableTimeCheck   *message);
+size_t rpc__resp__eap_get_disable_time_check__pack
+                     (const RpcRespEapGetDisableTimeCheck   *message,
+                      uint8_t             *out);
+size_t rpc__resp__eap_get_disable_time_check__pack_to_buffer
+                     (const RpcRespEapGetDisableTimeCheck   *message,
+                      ProtobufCBuffer     *buffer);
+RpcRespEapGetDisableTimeCheck *
+       rpc__resp__eap_get_disable_time_check__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__resp__eap_get_disable_time_check__free_unpacked
+                     (RpcRespEapGetDisableTimeCheck *message,
+                      ProtobufCAllocator *allocator);
+/* RpcReqEapSetTtlsPhase2Method methods */
+void   rpc__req__eap_set_ttls_phase2_method__init
+                     (RpcReqEapSetTtlsPhase2Method         *message);
+size_t rpc__req__eap_set_ttls_phase2_method__get_packed_size
+                     (const RpcReqEapSetTtlsPhase2Method   *message);
+size_t rpc__req__eap_set_ttls_phase2_method__pack
+                     (const RpcReqEapSetTtlsPhase2Method   *message,
+                      uint8_t             *out);
+size_t rpc__req__eap_set_ttls_phase2_method__pack_to_buffer
+                     (const RpcReqEapSetTtlsPhase2Method   *message,
+                      ProtobufCBuffer     *buffer);
+RpcReqEapSetTtlsPhase2Method *
+       rpc__req__eap_set_ttls_phase2_method__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__req__eap_set_ttls_phase2_method__free_unpacked
+                     (RpcReqEapSetTtlsPhase2Method *message,
+                      ProtobufCAllocator *allocator);
+/* RpcRespEapSetTtlsPhase2Method methods */
+void   rpc__resp__eap_set_ttls_phase2_method__init
+                     (RpcRespEapSetTtlsPhase2Method         *message);
+size_t rpc__resp__eap_set_ttls_phase2_method__get_packed_size
+                     (const RpcRespEapSetTtlsPhase2Method   *message);
+size_t rpc__resp__eap_set_ttls_phase2_method__pack
+                     (const RpcRespEapSetTtlsPhase2Method   *message,
+                      uint8_t             *out);
+size_t rpc__resp__eap_set_ttls_phase2_method__pack_to_buffer
+                     (const RpcRespEapSetTtlsPhase2Method   *message,
+                      ProtobufCBuffer     *buffer);
+RpcRespEapSetTtlsPhase2Method *
+       rpc__resp__eap_set_ttls_phase2_method__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__resp__eap_set_ttls_phase2_method__free_unpacked
+                     (RpcRespEapSetTtlsPhase2Method *message,
+                      ProtobufCAllocator *allocator);
+/* RpcReqEapSetSuiteb192bitCertification methods */
+void   rpc__req__eap_set_suiteb192bit_certification__init
+                     (RpcReqEapSetSuiteb192bitCertification         *message);
+size_t rpc__req__eap_set_suiteb192bit_certification__get_packed_size
+                     (const RpcReqEapSetSuiteb192bitCertification   *message);
+size_t rpc__req__eap_set_suiteb192bit_certification__pack
+                     (const RpcReqEapSetSuiteb192bitCertification   *message,
+                      uint8_t             *out);
+size_t rpc__req__eap_set_suiteb192bit_certification__pack_to_buffer
+                     (const RpcReqEapSetSuiteb192bitCertification   *message,
+                      ProtobufCBuffer     *buffer);
+RpcReqEapSetSuiteb192bitCertification *
+       rpc__req__eap_set_suiteb192bit_certification__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__req__eap_set_suiteb192bit_certification__free_unpacked
+                     (RpcReqEapSetSuiteb192bitCertification *message,
+                      ProtobufCAllocator *allocator);
+/* RpcRespEapSetSuiteb192bitCertification methods */
+void   rpc__resp__eap_set_suiteb192bit_certification__init
+                     (RpcRespEapSetSuiteb192bitCertification         *message);
+size_t rpc__resp__eap_set_suiteb192bit_certification__get_packed_size
+                     (const RpcRespEapSetSuiteb192bitCertification   *message);
+size_t rpc__resp__eap_set_suiteb192bit_certification__pack
+                     (const RpcRespEapSetSuiteb192bitCertification   *message,
+                      uint8_t             *out);
+size_t rpc__resp__eap_set_suiteb192bit_certification__pack_to_buffer
+                     (const RpcRespEapSetSuiteb192bitCertification   *message,
+                      ProtobufCBuffer     *buffer);
+RpcRespEapSetSuiteb192bitCertification *
+       rpc__resp__eap_set_suiteb192bit_certification__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__resp__eap_set_suiteb192bit_certification__free_unpacked
+                     (RpcRespEapSetSuiteb192bitCertification *message,
+                      ProtobufCAllocator *allocator);
+/* RpcReqEapSetPacFile methods */
+void   rpc__req__eap_set_pac_file__init
+                     (RpcReqEapSetPacFile         *message);
+size_t rpc__req__eap_set_pac_file__get_packed_size
+                     (const RpcReqEapSetPacFile   *message);
+size_t rpc__req__eap_set_pac_file__pack
+                     (const RpcReqEapSetPacFile   *message,
+                      uint8_t             *out);
+size_t rpc__req__eap_set_pac_file__pack_to_buffer
+                     (const RpcReqEapSetPacFile   *message,
+                      ProtobufCBuffer     *buffer);
+RpcReqEapSetPacFile *
+       rpc__req__eap_set_pac_file__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__req__eap_set_pac_file__free_unpacked
+                     (RpcReqEapSetPacFile *message,
+                      ProtobufCAllocator *allocator);
+/* RpcRespEapSetPacFile methods */
+void   rpc__resp__eap_set_pac_file__init
+                     (RpcRespEapSetPacFile         *message);
+size_t rpc__resp__eap_set_pac_file__get_packed_size
+                     (const RpcRespEapSetPacFile   *message);
+size_t rpc__resp__eap_set_pac_file__pack
+                     (const RpcRespEapSetPacFile   *message,
+                      uint8_t             *out);
+size_t rpc__resp__eap_set_pac_file__pack_to_buffer
+                     (const RpcRespEapSetPacFile   *message,
+                      ProtobufCBuffer     *buffer);
+RpcRespEapSetPacFile *
+       rpc__resp__eap_set_pac_file__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__resp__eap_set_pac_file__free_unpacked
+                     (RpcRespEapSetPacFile *message,
+                      ProtobufCAllocator *allocator);
+/* RpcReqEapSetFastParams methods */
+void   rpc__req__eap_set_fast_params__init
+                     (RpcReqEapSetFastParams         *message);
+size_t rpc__req__eap_set_fast_params__get_packed_size
+                     (const RpcReqEapSetFastParams   *message);
+size_t rpc__req__eap_set_fast_params__pack
+                     (const RpcReqEapSetFastParams   *message,
+                      uint8_t             *out);
+size_t rpc__req__eap_set_fast_params__pack_to_buffer
+                     (const RpcReqEapSetFastParams   *message,
+                      ProtobufCBuffer     *buffer);
+RpcReqEapSetFastParams *
+       rpc__req__eap_set_fast_params__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__req__eap_set_fast_params__free_unpacked
+                     (RpcReqEapSetFastParams *message,
+                      ProtobufCAllocator *allocator);
+/* RpcRespEapSetFastParams methods */
+void   rpc__resp__eap_set_fast_params__init
+                     (RpcRespEapSetFastParams         *message);
+size_t rpc__resp__eap_set_fast_params__get_packed_size
+                     (const RpcRespEapSetFastParams   *message);
+size_t rpc__resp__eap_set_fast_params__pack
+                     (const RpcRespEapSetFastParams   *message,
+                      uint8_t             *out);
+size_t rpc__resp__eap_set_fast_params__pack_to_buffer
+                     (const RpcRespEapSetFastParams   *message,
+                      ProtobufCBuffer     *buffer);
+RpcRespEapSetFastParams *
+       rpc__resp__eap_set_fast_params__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__resp__eap_set_fast_params__free_unpacked
+                     (RpcRespEapSetFastParams *message,
+                      ProtobufCAllocator *allocator);
+/* RpcReqEapUseDefaultCertBundle methods */
+void   rpc__req__eap_use_default_cert_bundle__init
+                     (RpcReqEapUseDefaultCertBundle         *message);
+size_t rpc__req__eap_use_default_cert_bundle__get_packed_size
+                     (const RpcReqEapUseDefaultCertBundle   *message);
+size_t rpc__req__eap_use_default_cert_bundle__pack
+                     (const RpcReqEapUseDefaultCertBundle   *message,
+                      uint8_t             *out);
+size_t rpc__req__eap_use_default_cert_bundle__pack_to_buffer
+                     (const RpcReqEapUseDefaultCertBundle   *message,
+                      ProtobufCBuffer     *buffer);
+RpcReqEapUseDefaultCertBundle *
+       rpc__req__eap_use_default_cert_bundle__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__req__eap_use_default_cert_bundle__free_unpacked
+                     (RpcReqEapUseDefaultCertBundle *message,
+                      ProtobufCAllocator *allocator);
+/* RpcRespEapUseDefaultCertBundle methods */
+void   rpc__resp__eap_use_default_cert_bundle__init
+                     (RpcRespEapUseDefaultCertBundle         *message);
+size_t rpc__resp__eap_use_default_cert_bundle__get_packed_size
+                     (const RpcRespEapUseDefaultCertBundle   *message);
+size_t rpc__resp__eap_use_default_cert_bundle__pack
+                     (const RpcRespEapUseDefaultCertBundle   *message,
+                      uint8_t             *out);
+size_t rpc__resp__eap_use_default_cert_bundle__pack_to_buffer
+                     (const RpcRespEapUseDefaultCertBundle   *message,
+                      ProtobufCBuffer     *buffer);
+RpcRespEapUseDefaultCertBundle *
+       rpc__resp__eap_use_default_cert_bundle__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__resp__eap_use_default_cert_bundle__free_unpacked
+                     (RpcRespEapUseDefaultCertBundle *message,
+                      ProtobufCAllocator *allocator);
+/* RpcReqWifiSetOkcSupport methods */
+void   rpc__req__wifi_set_okc_support__init
+                     (RpcReqWifiSetOkcSupport         *message);
+size_t rpc__req__wifi_set_okc_support__get_packed_size
+                     (const RpcReqWifiSetOkcSupport   *message);
+size_t rpc__req__wifi_set_okc_support__pack
+                     (const RpcReqWifiSetOkcSupport   *message,
+                      uint8_t             *out);
+size_t rpc__req__wifi_set_okc_support__pack_to_buffer
+                     (const RpcReqWifiSetOkcSupport   *message,
+                      ProtobufCBuffer     *buffer);
+RpcReqWifiSetOkcSupport *
+       rpc__req__wifi_set_okc_support__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__req__wifi_set_okc_support__free_unpacked
+                     (RpcReqWifiSetOkcSupport *message,
+                      ProtobufCAllocator *allocator);
+/* RpcRespWifiSetOkcSupport methods */
+void   rpc__resp__wifi_set_okc_support__init
+                     (RpcRespWifiSetOkcSupport         *message);
+size_t rpc__resp__wifi_set_okc_support__get_packed_size
+                     (const RpcRespWifiSetOkcSupport   *message);
+size_t rpc__resp__wifi_set_okc_support__pack
+                     (const RpcRespWifiSetOkcSupport   *message,
+                      uint8_t             *out);
+size_t rpc__resp__wifi_set_okc_support__pack_to_buffer
+                     (const RpcRespWifiSetOkcSupport   *message,
+                      ProtobufCBuffer     *buffer);
+RpcRespWifiSetOkcSupport *
+       rpc__resp__wifi_set_okc_support__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__resp__wifi_set_okc_support__free_unpacked
+                     (RpcRespWifiSetOkcSupport *message,
+                      ProtobufCAllocator *allocator);
+/* RpcReqEapSetDomainName methods */
+void   rpc__req__eap_set_domain_name__init
+                     (RpcReqEapSetDomainName         *message);
+size_t rpc__req__eap_set_domain_name__get_packed_size
+                     (const RpcReqEapSetDomainName   *message);
+size_t rpc__req__eap_set_domain_name__pack
+                     (const RpcReqEapSetDomainName   *message,
+                      uint8_t             *out);
+size_t rpc__req__eap_set_domain_name__pack_to_buffer
+                     (const RpcReqEapSetDomainName   *message,
+                      ProtobufCBuffer     *buffer);
+RpcReqEapSetDomainName *
+       rpc__req__eap_set_domain_name__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__req__eap_set_domain_name__free_unpacked
+                     (RpcReqEapSetDomainName *message,
+                      ProtobufCAllocator *allocator);
+/* RpcRespEapSetDomainName methods */
+void   rpc__resp__eap_set_domain_name__init
+                     (RpcRespEapSetDomainName         *message);
+size_t rpc__resp__eap_set_domain_name__get_packed_size
+                     (const RpcRespEapSetDomainName   *message);
+size_t rpc__resp__eap_set_domain_name__pack
+                     (const RpcRespEapSetDomainName   *message,
+                      uint8_t             *out);
+size_t rpc__resp__eap_set_domain_name__pack_to_buffer
+                     (const RpcRespEapSetDomainName   *message,
+                      ProtobufCBuffer     *buffer);
+RpcRespEapSetDomainName *
+       rpc__resp__eap_set_domain_name__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__resp__eap_set_domain_name__free_unpacked
+                     (RpcRespEapSetDomainName *message,
+                      ProtobufCAllocator *allocator);
+/* RpcReqEapSetEapMethods methods */
+void   rpc__req__eap_set_eap_methods__init
+                     (RpcReqEapSetEapMethods         *message);
+size_t rpc__req__eap_set_eap_methods__get_packed_size
+                     (const RpcReqEapSetEapMethods   *message);
+size_t rpc__req__eap_set_eap_methods__pack
+                     (const RpcReqEapSetEapMethods   *message,
+                      uint8_t             *out);
+size_t rpc__req__eap_set_eap_methods__pack_to_buffer
+                     (const RpcReqEapSetEapMethods   *message,
+                      ProtobufCBuffer     *buffer);
+RpcReqEapSetEapMethods *
+       rpc__req__eap_set_eap_methods__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__req__eap_set_eap_methods__free_unpacked
+                     (RpcReqEapSetEapMethods *message,
+                      ProtobufCAllocator *allocator);
+/* RpcRespEapSetEapMethods methods */
+void   rpc__resp__eap_set_eap_methods__init
+                     (RpcRespEapSetEapMethods         *message);
+size_t rpc__resp__eap_set_eap_methods__get_packed_size
+                     (const RpcRespEapSetEapMethods   *message);
+size_t rpc__resp__eap_set_eap_methods__pack
+                     (const RpcRespEapSetEapMethods   *message,
+                      uint8_t             *out);
+size_t rpc__resp__eap_set_eap_methods__pack_to_buffer
+                     (const RpcRespEapSetEapMethods   *message,
+                      ProtobufCBuffer     *buffer);
+RpcRespEapSetEapMethods *
+       rpc__resp__eap_set_eap_methods__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__resp__eap_set_eap_methods__free_unpacked
+                     (RpcRespEapSetEapMethods *message,
+                      ProtobufCAllocator *allocator);
+/* RpcEventSuppDppUriReady methods */
+void   rpc__event__supp_dpp_uri_ready__init
+                     (RpcEventSuppDppUriReady         *message);
+size_t rpc__event__supp_dpp_uri_ready__get_packed_size
+                     (const RpcEventSuppDppUriReady   *message);
+size_t rpc__event__supp_dpp_uri_ready__pack
+                     (const RpcEventSuppDppUriReady   *message,
+                      uint8_t             *out);
+size_t rpc__event__supp_dpp_uri_ready__pack_to_buffer
+                     (const RpcEventSuppDppUriReady   *message,
+                      ProtobufCBuffer     *buffer);
+RpcEventSuppDppUriReady *
+       rpc__event__supp_dpp_uri_ready__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__event__supp_dpp_uri_ready__free_unpacked
+                     (RpcEventSuppDppUriReady *message,
+                      ProtobufCAllocator *allocator);
+/* RpcEventSuppDppCfgRecvd methods */
+void   rpc__event__supp_dpp_cfg_recvd__init
+                     (RpcEventSuppDppCfgRecvd         *message);
+size_t rpc__event__supp_dpp_cfg_recvd__get_packed_size
+                     (const RpcEventSuppDppCfgRecvd   *message);
+size_t rpc__event__supp_dpp_cfg_recvd__pack
+                     (const RpcEventSuppDppCfgRecvd   *message,
+                      uint8_t             *out);
+size_t rpc__event__supp_dpp_cfg_recvd__pack_to_buffer
+                     (const RpcEventSuppDppCfgRecvd   *message,
+                      ProtobufCBuffer     *buffer);
+RpcEventSuppDppCfgRecvd *
+       rpc__event__supp_dpp_cfg_recvd__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__event__supp_dpp_cfg_recvd__free_unpacked
+                     (RpcEventSuppDppCfgRecvd *message,
+                      ProtobufCAllocator *allocator);
+/* RpcEventSuppDppFail methods */
+void   rpc__event__supp_dpp_fail__init
+                     (RpcEventSuppDppFail         *message);
+size_t rpc__event__supp_dpp_fail__get_packed_size
+                     (const RpcEventSuppDppFail   *message);
+size_t rpc__event__supp_dpp_fail__pack
+                     (const RpcEventSuppDppFail   *message,
+                      uint8_t             *out);
+size_t rpc__event__supp_dpp_fail__pack_to_buffer
+                     (const RpcEventSuppDppFail   *message,
+                      ProtobufCBuffer     *buffer);
+RpcEventSuppDppFail *
+       rpc__event__supp_dpp_fail__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__event__supp_dpp_fail__free_unpacked
+                     (RpcEventSuppDppFail *message,
+                      ProtobufCAllocator *allocator);
+/* RpcEventWifiDppUriReady methods */
+void   rpc__event__wifi_dpp_uri_ready__init
+                     (RpcEventWifiDppUriReady         *message);
+size_t rpc__event__wifi_dpp_uri_ready__get_packed_size
+                     (const RpcEventWifiDppUriReady   *message);
+size_t rpc__event__wifi_dpp_uri_ready__pack
+                     (const RpcEventWifiDppUriReady   *message,
+                      uint8_t             *out);
+size_t rpc__event__wifi_dpp_uri_ready__pack_to_buffer
+                     (const RpcEventWifiDppUriReady   *message,
+                      ProtobufCBuffer     *buffer);
+RpcEventWifiDppUriReady *
+       rpc__event__wifi_dpp_uri_ready__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__event__wifi_dpp_uri_ready__free_unpacked
+                     (RpcEventWifiDppUriReady *message,
+                      ProtobufCAllocator *allocator);
+/* RpcEventWifiDppCfgRecvd methods */
+void   rpc__event__wifi_dpp_cfg_recvd__init
+                     (RpcEventWifiDppCfgRecvd         *message);
+size_t rpc__event__wifi_dpp_cfg_recvd__get_packed_size
+                     (const RpcEventWifiDppCfgRecvd   *message);
+size_t rpc__event__wifi_dpp_cfg_recvd__pack
+                     (const RpcEventWifiDppCfgRecvd   *message,
+                      uint8_t             *out);
+size_t rpc__event__wifi_dpp_cfg_recvd__pack_to_buffer
+                     (const RpcEventWifiDppCfgRecvd   *message,
+                      ProtobufCBuffer     *buffer);
+RpcEventWifiDppCfgRecvd *
+       rpc__event__wifi_dpp_cfg_recvd__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__event__wifi_dpp_cfg_recvd__free_unpacked
+                     (RpcEventWifiDppCfgRecvd *message,
+                      ProtobufCAllocator *allocator);
+/* RpcEventWifiDppFail methods */
+void   rpc__event__wifi_dpp_fail__init
+                     (RpcEventWifiDppFail         *message);
+size_t rpc__event__wifi_dpp_fail__get_packed_size
+                     (const RpcEventWifiDppFail   *message);
+size_t rpc__event__wifi_dpp_fail__pack
+                     (const RpcEventWifiDppFail   *message,
+                      uint8_t             *out);
+size_t rpc__event__wifi_dpp_fail__pack_to_buffer
+                     (const RpcEventWifiDppFail   *message,
+                      ProtobufCBuffer     *buffer);
+RpcEventWifiDppFail *
+       rpc__event__wifi_dpp_fail__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__event__wifi_dpp_fail__free_unpacked
+                     (RpcEventWifiDppFail *message,
+                      ProtobufCAllocator *allocator);
+/* RpcReqCustomRpc methods */
+void   rpc__req__custom_rpc__init
+                     (RpcReqCustomRpc         *message);
+size_t rpc__req__custom_rpc__get_packed_size
+                     (const RpcReqCustomRpc   *message);
+size_t rpc__req__custom_rpc__pack
+                     (const RpcReqCustomRpc   *message,
+                      uint8_t             *out);
+size_t rpc__req__custom_rpc__pack_to_buffer
+                     (const RpcReqCustomRpc   *message,
+                      ProtobufCBuffer     *buffer);
+RpcReqCustomRpc *
+       rpc__req__custom_rpc__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__req__custom_rpc__free_unpacked
+                     (RpcReqCustomRpc *message,
+                      ProtobufCAllocator *allocator);
+/* RpcRespCustomRpc methods */
+void   rpc__resp__custom_rpc__init
+                     (RpcRespCustomRpc         *message);
+size_t rpc__resp__custom_rpc__get_packed_size
+                     (const RpcRespCustomRpc   *message);
+size_t rpc__resp__custom_rpc__pack
+                     (const RpcRespCustomRpc   *message,
+                      uint8_t             *out);
+size_t rpc__resp__custom_rpc__pack_to_buffer
+                     (const RpcRespCustomRpc   *message,
+                      ProtobufCBuffer     *buffer);
+RpcRespCustomRpc *
+       rpc__resp__custom_rpc__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__resp__custom_rpc__free_unpacked
+                     (RpcRespCustomRpc *message,
+                      ProtobufCAllocator *allocator);
+/* RpcEventCustomRpc methods */
+void   rpc__event__custom_rpc__init
+                     (RpcEventCustomRpc         *message);
+size_t rpc__event__custom_rpc__get_packed_size
+                     (const RpcEventCustomRpc   *message);
+size_t rpc__event__custom_rpc__pack
+                     (const RpcEventCustomRpc   *message,
+                      uint8_t             *out);
+size_t rpc__event__custom_rpc__pack_to_buffer
+                     (const RpcEventCustomRpc   *message,
+                      ProtobufCBuffer     *buffer);
+RpcEventCustomRpc *
+       rpc__event__custom_rpc__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__event__custom_rpc__free_unpacked
+                     (RpcEventCustomRpc *message,
+                      ProtobufCAllocator *allocator);
+/* RpcEventMemMonitor methods */
+void   rpc__event__mem_monitor__init
+                     (RpcEventMemMonitor         *message);
+size_t rpc__event__mem_monitor__get_packed_size
+                     (const RpcEventMemMonitor   *message);
+size_t rpc__event__mem_monitor__pack
+                     (const RpcEventMemMonitor   *message,
+                      uint8_t             *out);
+size_t rpc__event__mem_monitor__pack_to_buffer
+                     (const RpcEventMemMonitor   *message,
+                      ProtobufCBuffer     *buffer);
+RpcEventMemMonitor *
+       rpc__event__mem_monitor__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   rpc__event__mem_monitor__free_unpacked
+                     (RpcEventMemMonitor *message,
+                      ProtobufCAllocator *allocator);
 /* Rpc methods */
 void   rpc__init
                      (Rpc         *message);
@@ -6564,8 +11718,14 @@ typedef void (*WifiActiveScanTime_Closure)
 typedef void (*WifiScanTime_Closure)
                  (const WifiScanTime *message,
                   void *closure_data);
+typedef void (*WifiScanChannelBitmap_Closure)
+                 (const WifiScanChannelBitmap *message,
+                  void *closure_data);
 typedef void (*WifiScanConfig_Closure)
                  (const WifiScanConfig *message,
+                  void *closure_data);
+typedef void (*WifiScanDefaultParams_Closure)
+                 (const WifiScanDefaultParams *message,
                   void *closure_data);
 typedef void (*WifiHeApInfo_Closure)
                  (const WifiHeApInfo *message,
@@ -6578,6 +11738,9 @@ typedef void (*WifiScanThreshold_Closure)
                   void *closure_data);
 typedef void (*WifiPmfConfig_Closure)
                  (const WifiPmfConfig *message,
+                  void *closure_data);
+typedef void (*WifiBssMaxIdleConfig_Closure)
+                 (const WifiBssMaxIdleConfig *message,
                   void *closure_data);
 typedef void (*WifiApConfig_Closure)
                  (const WifiApConfig *message,
@@ -6678,8 +11841,29 @@ typedef void (*WifiProtocols_Closure)
 typedef void (*WifiBandwidths_Closure)
                  (const WifiBandwidths *message,
                   void *closure_data);
+typedef void (*WifiItwtSetupConfig_Closure)
+                 (const WifiItwtSetupConfig *message,
+                  void *closure_data);
+typedef void (*WifiTwtConfig_Closure)
+                 (const WifiTwtConfig *message,
+                  void *closure_data);
+typedef void (*EspAppDesc_Closure)
+                 (const EspAppDesc *message,
+                  void *closure_data);
+typedef void (*HeapSizeThreshold_Closure)
+                 (const HeapSizeThreshold *message,
+                  void *closure_data);
+typedef void (*MemInfo_Closure)
+                 (const MemInfo *message,
+                  void *closure_data);
+typedef void (*HeapInfo_Closure)
+                 (const HeapInfo *message,
+                  void *closure_data);
 typedef void (*ConnectedSTAList_Closure)
                  (const ConnectedSTAList *message,
+                  void *closure_data);
+typedef void (*EapFastConfig_Closure)
+                 (const EapFastConfig *message,
                   void *closure_data);
 typedef void (*RpcReqGetMacAddress_Closure)
                  (const RpcReqGetMacAddress *message,
@@ -6734,6 +11918,18 @@ typedef void (*RpcReqOTAEnd_Closure)
                   void *closure_data);
 typedef void (*RpcRespOTAEnd_Closure)
                  (const RpcRespOTAEnd *message,
+                  void *closure_data);
+typedef void (*RpcReqOTAActivate_Closure)
+                 (const RpcReqOTAActivate *message,
+                  void *closure_data);
+typedef void (*RpcRespOTAActivate_Closure)
+                 (const RpcRespOTAActivate *message,
+                  void *closure_data);
+typedef void (*RpcReqAppGetDesc_Closure)
+                 (const RpcReqAppGetDesc *message,
+                  void *closure_data);
+typedef void (*RpcRespAppGetDesc_Closure)
+                 (const RpcRespAppGetDesc *message,
                   void *closure_data);
 typedef void (*RpcReqWifiSetMaxTxPower_Closure)
                  (const RpcReqWifiSetMaxTxPower *message,
@@ -6951,6 +12147,12 @@ typedef void (*RpcReqWifiStaGetRssi_Closure)
 typedef void (*RpcRespWifiStaGetRssi_Closure)
                  (const RpcRespWifiStaGetRssi *message,
                   void *closure_data);
+typedef void (*RpcReqWifiScanParams_Closure)
+                 (const RpcReqWifiScanParams *message,
+                  void *closure_data);
+typedef void (*RpcRespWifiScanParams_Closure)
+                 (const RpcRespWifiScanParams *message,
+                  void *closure_data);
 typedef void (*RpcReqWifiStaGetAid_Closure)
                  (const RpcReqWifiStaGetAid *message,
                   void *closure_data);
@@ -7005,11 +12207,131 @@ typedef void (*RpcReqWifiGetBandMode_Closure)
 typedef void (*RpcRespWifiGetBandMode_Closure)
                  (const RpcRespWifiGetBandMode *message,
                   void *closure_data);
+typedef void (*RpcReqWifiSetInactiveTime_Closure)
+                 (const RpcReqWifiSetInactiveTime *message,
+                  void *closure_data);
+typedef void (*RpcRespWifiSetInactiveTime_Closure)
+                 (const RpcRespWifiSetInactiveTime *message,
+                  void *closure_data);
+typedef void (*RpcReqWifiGetInactiveTime_Closure)
+                 (const RpcReqWifiGetInactiveTime *message,
+                  void *closure_data);
+typedef void (*RpcRespWifiGetInactiveTime_Closure)
+                 (const RpcRespWifiGetInactiveTime *message,
+                  void *closure_data);
+typedef void (*RpcReqWifiStaItwtSetup_Closure)
+                 (const RpcReqWifiStaItwtSetup *message,
+                  void *closure_data);
+typedef void (*RpcRespWifiStaItwtSetup_Closure)
+                 (const RpcRespWifiStaItwtSetup *message,
+                  void *closure_data);
+typedef void (*RpcReqWifiStaItwtTeardown_Closure)
+                 (const RpcReqWifiStaItwtTeardown *message,
+                  void *closure_data);
+typedef void (*RpcRespWifiStaItwtTeardown_Closure)
+                 (const RpcRespWifiStaItwtTeardown *message,
+                  void *closure_data);
+typedef void (*RpcReqWifiStaItwtSuspend_Closure)
+                 (const RpcReqWifiStaItwtSuspend *message,
+                  void *closure_data);
+typedef void (*RpcRespWifiStaItwtSuspend_Closure)
+                 (const RpcRespWifiStaItwtSuspend *message,
+                  void *closure_data);
+typedef void (*RpcReqWifiStaItwtGetFlowIdStatus_Closure)
+                 (const RpcReqWifiStaItwtGetFlowIdStatus *message,
+                  void *closure_data);
+typedef void (*RpcRespWifiStaItwtGetFlowIdStatus_Closure)
+                 (const RpcRespWifiStaItwtGetFlowIdStatus *message,
+                  void *closure_data);
+typedef void (*RpcReqWifiStaItwtSendProbeReq_Closure)
+                 (const RpcReqWifiStaItwtSendProbeReq *message,
+                  void *closure_data);
+typedef void (*RpcRespWifiStaItwtSendProbeReq_Closure)
+                 (const RpcRespWifiStaItwtSendProbeReq *message,
+                  void *closure_data);
+typedef void (*RpcReqWifiStaItwtSetTargetWakeTimeOffset_Closure)
+                 (const RpcReqWifiStaItwtSetTargetWakeTimeOffset *message,
+                  void *closure_data);
+typedef void (*RpcRespWifiStaItwtSetTargetWakeTimeOffset_Closure)
+                 (const RpcRespWifiStaItwtSetTargetWakeTimeOffset *message,
+                  void *closure_data);
+typedef void (*RpcReqWifiStaTwtConfig_Closure)
+                 (const RpcReqWifiStaTwtConfig *message,
+                  void *closure_data);
+typedef void (*RpcRespWifiStaTwtConfig_Closure)
+                 (const RpcRespWifiStaTwtConfig *message,
+                  void *closure_data);
 typedef void (*RpcReqGetCoprocessorFwVersion_Closure)
                  (const RpcReqGetCoprocessorFwVersion *message,
                   void *closure_data);
 typedef void (*RpcRespGetCoprocessorFwVersion_Closure)
                  (const RpcRespGetCoprocessorFwVersion *message,
+                  void *closure_data);
+typedef void (*RpcReqSetDhcpDnsStatus_Closure)
+                 (const RpcReqSetDhcpDnsStatus *message,
+                  void *closure_data);
+typedef void (*RpcRespSetDhcpDnsStatus_Closure)
+                 (const RpcRespSetDhcpDnsStatus *message,
+                  void *closure_data);
+typedef void (*RpcReqGetDhcpDnsStatus_Closure)
+                 (const RpcReqGetDhcpDnsStatus *message,
+                  void *closure_data);
+typedef void (*RpcRespGetDhcpDnsStatus_Closure)
+                 (const RpcRespGetDhcpDnsStatus *message,
+                  void *closure_data);
+typedef void (*RpcReqSuppDppInit_Closure)
+                 (const RpcReqSuppDppInit *message,
+                  void *closure_data);
+typedef void (*RpcRespSuppDppInit_Closure)
+                 (const RpcRespSuppDppInit *message,
+                  void *closure_data);
+typedef void (*RpcReqSuppDppDeinit_Closure)
+                 (const RpcReqSuppDppDeinit *message,
+                  void *closure_data);
+typedef void (*RpcRespSuppDppDeinit_Closure)
+                 (const RpcRespSuppDppDeinit *message,
+                  void *closure_data);
+typedef void (*RpcReqSuppDppBootstrapGen_Closure)
+                 (const RpcReqSuppDppBootstrapGen *message,
+                  void *closure_data);
+typedef void (*RpcRespSuppDppBootstrapGen_Closure)
+                 (const RpcRespSuppDppBootstrapGen *message,
+                  void *closure_data);
+typedef void (*RpcReqSuppDppStartListen_Closure)
+                 (const RpcReqSuppDppStartListen *message,
+                  void *closure_data);
+typedef void (*RpcRespSuppDppStartListen_Closure)
+                 (const RpcRespSuppDppStartListen *message,
+                  void *closure_data);
+typedef void (*RpcReqSuppDppStopListen_Closure)
+                 (const RpcReqSuppDppStopListen *message,
+                  void *closure_data);
+typedef void (*RpcRespSuppDppStopListen_Closure)
+                 (const RpcRespSuppDppStopListen *message,
+                  void *closure_data);
+typedef void (*RpcReqIfaceMacAddrSetGet_Closure)
+                 (const RpcReqIfaceMacAddrSetGet *message,
+                  void *closure_data);
+typedef void (*RpcRespIfaceMacAddrSetGet_Closure)
+                 (const RpcRespIfaceMacAddrSetGet *message,
+                  void *closure_data);
+typedef void (*RpcReqIfaceMacAddrLenGet_Closure)
+                 (const RpcReqIfaceMacAddrLenGet *message,
+                  void *closure_data);
+typedef void (*RpcRespIfaceMacAddrLenGet_Closure)
+                 (const RpcRespIfaceMacAddrLenGet *message,
+                  void *closure_data);
+typedef void (*RpcReqFeatureControl_Closure)
+                 (const RpcReqFeatureControl *message,
+                  void *closure_data);
+typedef void (*RpcRespFeatureControl_Closure)
+                 (const RpcRespFeatureControl *message,
+                  void *closure_data);
+typedef void (*RpcReqMemMonitor_Closure)
+                 (const RpcReqMemMonitor *message,
+                  void *closure_data);
+typedef void (*RpcRespMemMonitor_Closure)
+                 (const RpcRespMemMonitor *message,
                   void *closure_data);
 typedef void (*RpcEventWifiEventNoArgs_Closure)
                  (const RpcEventWifiEventNoArgs *message,
@@ -7035,6 +12357,246 @@ typedef void (*RpcEventStaConnected_Closure)
 typedef void (*RpcEventStaDisconnected_Closure)
                  (const RpcEventStaDisconnected *message,
                   void *closure_data);
+typedef void (*RpcGpioConfig_Closure)
+                 (const RpcGpioConfig *message,
+                  void *closure_data);
+typedef void (*RpcReqGpioConfig_Closure)
+                 (const RpcReqGpioConfig *message,
+                  void *closure_data);
+typedef void (*RpcRespGpioConfig_Closure)
+                 (const RpcRespGpioConfig *message,
+                  void *closure_data);
+typedef void (*RpcReqGpioResetPin_Closure)
+                 (const RpcReqGpioResetPin *message,
+                  void *closure_data);
+typedef void (*RpcRespGpioResetPin_Closure)
+                 (const RpcRespGpioResetPin *message,
+                  void *closure_data);
+typedef void (*RpcReqGpioSetLevel_Closure)
+                 (const RpcReqGpioSetLevel *message,
+                  void *closure_data);
+typedef void (*RpcRespGpioSetLevel_Closure)
+                 (const RpcRespGpioSetLevel *message,
+                  void *closure_data);
+typedef void (*RpcReqGpioGetLevel_Closure)
+                 (const RpcReqGpioGetLevel *message,
+                  void *closure_data);
+typedef void (*RpcRespGpioGetLevel_Closure)
+                 (const RpcRespGpioGetLevel *message,
+                  void *closure_data);
+typedef void (*RpcReqGpioSetDirection_Closure)
+                 (const RpcReqGpioSetDirection *message,
+                  void *closure_data);
+typedef void (*RpcRespGpioSetDirection_Closure)
+                 (const RpcRespGpioSetDirection *message,
+                  void *closure_data);
+typedef void (*RpcReqGpioInputEnable_Closure)
+                 (const RpcReqGpioInputEnable *message,
+                  void *closure_data);
+typedef void (*RpcRespGpioInputEnable_Closure)
+                 (const RpcRespGpioInputEnable *message,
+                  void *closure_data);
+typedef void (*RpcReqGpioSetPullMode_Closure)
+                 (const RpcReqGpioSetPullMode *message,
+                  void *closure_data);
+typedef void (*RpcRespGpioSetPullMode_Closure)
+                 (const RpcRespGpioSetPullMode *message,
+                  void *closure_data);
+typedef void (*RpcReqExtCoex_Closure)
+                 (const RpcReqExtCoex *message,
+                  void *closure_data);
+typedef void (*RpcRespExtCoex_Closure)
+                 (const RpcRespExtCoex *message,
+                  void *closure_data);
+typedef void (*RpcEventDhcpDnsStatus_Closure)
+                 (const RpcEventDhcpDnsStatus *message,
+                  void *closure_data);
+typedef void (*RpcEventStaItwtSetup_Closure)
+                 (const RpcEventStaItwtSetup *message,
+                  void *closure_data);
+typedef void (*RpcEventStaItwtTeardown_Closure)
+                 (const RpcEventStaItwtTeardown *message,
+                  void *closure_data);
+typedef void (*RpcEventStaItwtSuspend_Closure)
+                 (const RpcEventStaItwtSuspend *message,
+                  void *closure_data);
+typedef void (*RpcEventStaItwtProbe_Closure)
+                 (const RpcEventStaItwtProbe *message,
+                  void *closure_data);
+typedef void (*RpcReqWifiStaEnterpriseEnable_Closure)
+                 (const RpcReqWifiStaEnterpriseEnable *message,
+                  void *closure_data);
+typedef void (*RpcRespWifiStaEnterpriseEnable_Closure)
+                 (const RpcRespWifiStaEnterpriseEnable *message,
+                  void *closure_data);
+typedef void (*RpcReqWifiStaEnterpriseDisable_Closure)
+                 (const RpcReqWifiStaEnterpriseDisable *message,
+                  void *closure_data);
+typedef void (*RpcRespWifiStaEnterpriseDisable_Closure)
+                 (const RpcRespWifiStaEnterpriseDisable *message,
+                  void *closure_data);
+typedef void (*RpcReqEapSetIdentity_Closure)
+                 (const RpcReqEapSetIdentity *message,
+                  void *closure_data);
+typedef void (*RpcRespEapSetIdentity_Closure)
+                 (const RpcRespEapSetIdentity *message,
+                  void *closure_data);
+typedef void (*RpcReqEapClearIdentity_Closure)
+                 (const RpcReqEapClearIdentity *message,
+                  void *closure_data);
+typedef void (*RpcRespEapClearIdentity_Closure)
+                 (const RpcRespEapClearIdentity *message,
+                  void *closure_data);
+typedef void (*RpcReqEapSetUsername_Closure)
+                 (const RpcReqEapSetUsername *message,
+                  void *closure_data);
+typedef void (*RpcRespEapSetUsername_Closure)
+                 (const RpcRespEapSetUsername *message,
+                  void *closure_data);
+typedef void (*RpcReqEapClearUsername_Closure)
+                 (const RpcReqEapClearUsername *message,
+                  void *closure_data);
+typedef void (*RpcRespEapClearUsername_Closure)
+                 (const RpcRespEapClearUsername *message,
+                  void *closure_data);
+typedef void (*RpcReqEapSetPassword_Closure)
+                 (const RpcReqEapSetPassword *message,
+                  void *closure_data);
+typedef void (*RpcRespEapSetPassword_Closure)
+                 (const RpcRespEapSetPassword *message,
+                  void *closure_data);
+typedef void (*RpcReqEapClearPassword_Closure)
+                 (const RpcReqEapClearPassword *message,
+                  void *closure_data);
+typedef void (*RpcRespEapClearPassword_Closure)
+                 (const RpcRespEapClearPassword *message,
+                  void *closure_data);
+typedef void (*RpcReqEapSetNewPassword_Closure)
+                 (const RpcReqEapSetNewPassword *message,
+                  void *closure_data);
+typedef void (*RpcRespEapSetNewPassword_Closure)
+                 (const RpcRespEapSetNewPassword *message,
+                  void *closure_data);
+typedef void (*RpcReqEapClearNewPassword_Closure)
+                 (const RpcReqEapClearNewPassword *message,
+                  void *closure_data);
+typedef void (*RpcRespEapClearNewPassword_Closure)
+                 (const RpcRespEapClearNewPassword *message,
+                  void *closure_data);
+typedef void (*RpcReqEapSetCaCert_Closure)
+                 (const RpcReqEapSetCaCert *message,
+                  void *closure_data);
+typedef void (*RpcRespEapSetCaCert_Closure)
+                 (const RpcRespEapSetCaCert *message,
+                  void *closure_data);
+typedef void (*RpcReqEapClearCaCert_Closure)
+                 (const RpcReqEapClearCaCert *message,
+                  void *closure_data);
+typedef void (*RpcRespEapClearCaCert_Closure)
+                 (const RpcRespEapClearCaCert *message,
+                  void *closure_data);
+typedef void (*RpcReqEapSetCertificateAndKey_Closure)
+                 (const RpcReqEapSetCertificateAndKey *message,
+                  void *closure_data);
+typedef void (*RpcRespEapSetCertificateAndKey_Closure)
+                 (const RpcRespEapSetCertificateAndKey *message,
+                  void *closure_data);
+typedef void (*RpcReqEapClearCertificateAndKey_Closure)
+                 (const RpcReqEapClearCertificateAndKey *message,
+                  void *closure_data);
+typedef void (*RpcRespEapClearCertificateAndKey_Closure)
+                 (const RpcRespEapClearCertificateAndKey *message,
+                  void *closure_data);
+typedef void (*RpcReqEapSetDisableTimeCheck_Closure)
+                 (const RpcReqEapSetDisableTimeCheck *message,
+                  void *closure_data);
+typedef void (*RpcRespEapSetDisableTimeCheck_Closure)
+                 (const RpcRespEapSetDisableTimeCheck *message,
+                  void *closure_data);
+typedef void (*RpcReqEapGetDisableTimeCheck_Closure)
+                 (const RpcReqEapGetDisableTimeCheck *message,
+                  void *closure_data);
+typedef void (*RpcRespEapGetDisableTimeCheck_Closure)
+                 (const RpcRespEapGetDisableTimeCheck *message,
+                  void *closure_data);
+typedef void (*RpcReqEapSetTtlsPhase2Method_Closure)
+                 (const RpcReqEapSetTtlsPhase2Method *message,
+                  void *closure_data);
+typedef void (*RpcRespEapSetTtlsPhase2Method_Closure)
+                 (const RpcRespEapSetTtlsPhase2Method *message,
+                  void *closure_data);
+typedef void (*RpcReqEapSetSuiteb192bitCertification_Closure)
+                 (const RpcReqEapSetSuiteb192bitCertification *message,
+                  void *closure_data);
+typedef void (*RpcRespEapSetSuiteb192bitCertification_Closure)
+                 (const RpcRespEapSetSuiteb192bitCertification *message,
+                  void *closure_data);
+typedef void (*RpcReqEapSetPacFile_Closure)
+                 (const RpcReqEapSetPacFile *message,
+                  void *closure_data);
+typedef void (*RpcRespEapSetPacFile_Closure)
+                 (const RpcRespEapSetPacFile *message,
+                  void *closure_data);
+typedef void (*RpcReqEapSetFastParams_Closure)
+                 (const RpcReqEapSetFastParams *message,
+                  void *closure_data);
+typedef void (*RpcRespEapSetFastParams_Closure)
+                 (const RpcRespEapSetFastParams *message,
+                  void *closure_data);
+typedef void (*RpcReqEapUseDefaultCertBundle_Closure)
+                 (const RpcReqEapUseDefaultCertBundle *message,
+                  void *closure_data);
+typedef void (*RpcRespEapUseDefaultCertBundle_Closure)
+                 (const RpcRespEapUseDefaultCertBundle *message,
+                  void *closure_data);
+typedef void (*RpcReqWifiSetOkcSupport_Closure)
+                 (const RpcReqWifiSetOkcSupport *message,
+                  void *closure_data);
+typedef void (*RpcRespWifiSetOkcSupport_Closure)
+                 (const RpcRespWifiSetOkcSupport *message,
+                  void *closure_data);
+typedef void (*RpcReqEapSetDomainName_Closure)
+                 (const RpcReqEapSetDomainName *message,
+                  void *closure_data);
+typedef void (*RpcRespEapSetDomainName_Closure)
+                 (const RpcRespEapSetDomainName *message,
+                  void *closure_data);
+typedef void (*RpcReqEapSetEapMethods_Closure)
+                 (const RpcReqEapSetEapMethods *message,
+                  void *closure_data);
+typedef void (*RpcRespEapSetEapMethods_Closure)
+                 (const RpcRespEapSetEapMethods *message,
+                  void *closure_data);
+typedef void (*RpcEventSuppDppUriReady_Closure)
+                 (const RpcEventSuppDppUriReady *message,
+                  void *closure_data);
+typedef void (*RpcEventSuppDppCfgRecvd_Closure)
+                 (const RpcEventSuppDppCfgRecvd *message,
+                  void *closure_data);
+typedef void (*RpcEventSuppDppFail_Closure)
+                 (const RpcEventSuppDppFail *message,
+                  void *closure_data);
+typedef void (*RpcEventWifiDppUriReady_Closure)
+                 (const RpcEventWifiDppUriReady *message,
+                  void *closure_data);
+typedef void (*RpcEventWifiDppCfgRecvd_Closure)
+                 (const RpcEventWifiDppCfgRecvd *message,
+                  void *closure_data);
+typedef void (*RpcEventWifiDppFail_Closure)
+                 (const RpcEventWifiDppFail *message,
+                  void *closure_data);
+typedef void (*RpcReqCustomRpc_Closure)
+                 (const RpcReqCustomRpc *message,
+                  void *closure_data);
+typedef void (*RpcRespCustomRpc_Closure)
+                 (const RpcRespCustomRpc *message,
+                  void *closure_data);
+typedef void (*RpcEventCustomRpc_Closure)
+                 (const RpcEventCustomRpc *message,
+                  void *closure_data);
+typedef void (*RpcEventMemMonitor_Closure)
+                 (const RpcEventMemMonitor *message,
+                  void *closure_data);
 typedef void (*Rpc_Closure)
                  (const Rpc *message,
                   void *closure_data);
@@ -7048,17 +12610,28 @@ extern const ProtobufCEnumDescriptor    rpc__wifi_bw__descriptor;
 extern const ProtobufCEnumDescriptor    rpc__wifi_power_save__descriptor;
 extern const ProtobufCEnumDescriptor    rpc__wifi_sec_prot__descriptor;
 extern const ProtobufCEnumDescriptor    rpc__status__descriptor;
+extern const ProtobufCEnumDescriptor    rpc_cmd__descriptor;
 extern const ProtobufCEnumDescriptor    rpc_type__descriptor;
+extern const ProtobufCEnumDescriptor    rpc_feature__descriptor;
+extern const ProtobufCEnumDescriptor    rpc_feature_command__descriptor;
+extern const ProtobufCEnumDescriptor    rpc_feature_option__descriptor;
 extern const ProtobufCEnumDescriptor    rpc_id__descriptor;
+extern const ProtobufCEnumDescriptor    rpc__gpio_mode__descriptor;
+extern const ProtobufCEnumDescriptor    rpc__gpio_pull_mode__descriptor;
+extern const ProtobufCEnumDescriptor    rpc__mem_monitor_config__descriptor;
+extern const ProtobufCEnumDescriptor    rpc__ext_coex_cmd__descriptor;
 extern const ProtobufCMessageDescriptor wifi_init_config__descriptor;
 extern const ProtobufCMessageDescriptor wifi_country__descriptor;
 extern const ProtobufCMessageDescriptor wifi_active_scan_time__descriptor;
 extern const ProtobufCMessageDescriptor wifi_scan_time__descriptor;
+extern const ProtobufCMessageDescriptor wifi_scan_channel_bitmap__descriptor;
 extern const ProtobufCMessageDescriptor wifi_scan_config__descriptor;
+extern const ProtobufCMessageDescriptor wifi_scan_default_params__descriptor;
 extern const ProtobufCMessageDescriptor wifi_he_ap_info__descriptor;
 extern const ProtobufCMessageDescriptor wifi_ap_record__descriptor;
 extern const ProtobufCMessageDescriptor wifi_scan_threshold__descriptor;
 extern const ProtobufCMessageDescriptor wifi_pmf_config__descriptor;
+extern const ProtobufCMessageDescriptor wifi_bss_max_idle_config__descriptor;
 extern const ProtobufCMessageDescriptor wifi_ap_config__descriptor;
 extern const ProtobufCMessageDescriptor wifi_sta_config__descriptor;
 extern const ProtobufCMessageDescriptor wifi_config__descriptor;
@@ -7092,7 +12665,14 @@ extern const ProtobufCMessageDescriptor wifi_event_ap_wps_rg_fail_reason__descri
 extern const ProtobufCMessageDescriptor wifi_event_ap_wps_rg_success__descriptor;
 extern const ProtobufCMessageDescriptor wifi_protocols__descriptor;
 extern const ProtobufCMessageDescriptor wifi_bandwidths__descriptor;
+extern const ProtobufCMessageDescriptor wifi_itwt_setup_config__descriptor;
+extern const ProtobufCMessageDescriptor wifi_twt_config__descriptor;
+extern const ProtobufCMessageDescriptor esp_app_desc__descriptor;
+extern const ProtobufCMessageDescriptor heap_size_threshold__descriptor;
+extern const ProtobufCMessageDescriptor mem_info__descriptor;
+extern const ProtobufCMessageDescriptor heap_info__descriptor;
 extern const ProtobufCMessageDescriptor connected_stalist__descriptor;
+extern const ProtobufCMessageDescriptor eap_fast_config__descriptor;
 extern const ProtobufCMessageDescriptor rpc__req__get_mac_address__descriptor;
 extern const ProtobufCMessageDescriptor rpc__resp__get_mac_address__descriptor;
 extern const ProtobufCMessageDescriptor rpc__req__get_mode__descriptor;
@@ -7111,6 +12691,10 @@ extern const ProtobufCMessageDescriptor rpc__req__otawrite__descriptor;
 extern const ProtobufCMessageDescriptor rpc__resp__otawrite__descriptor;
 extern const ProtobufCMessageDescriptor rpc__req__otaend__descriptor;
 extern const ProtobufCMessageDescriptor rpc__resp__otaend__descriptor;
+extern const ProtobufCMessageDescriptor rpc__req__otaactivate__descriptor;
+extern const ProtobufCMessageDescriptor rpc__resp__otaactivate__descriptor;
+extern const ProtobufCMessageDescriptor rpc__req__app_get_desc__descriptor;
+extern const ProtobufCMessageDescriptor rpc__resp__app_get_desc__descriptor;
 extern const ProtobufCMessageDescriptor rpc__req__wifi_set_max_tx_power__descriptor;
 extern const ProtobufCMessageDescriptor rpc__resp__wifi_set_max_tx_power__descriptor;
 extern const ProtobufCMessageDescriptor rpc__req__wifi_get_max_tx_power__descriptor;
@@ -7183,6 +12767,8 @@ extern const ProtobufCMessageDescriptor rpc__resp__wifi_sta_get_negotiated_phymo
 extern const ProtobufCMessageDescriptor rpc__resp__wifi_ap_get_sta_aid__descriptor;
 extern const ProtobufCMessageDescriptor rpc__req__wifi_sta_get_rssi__descriptor;
 extern const ProtobufCMessageDescriptor rpc__resp__wifi_sta_get_rssi__descriptor;
+extern const ProtobufCMessageDescriptor rpc__req__wifi_scan_params__descriptor;
+extern const ProtobufCMessageDescriptor rpc__resp__wifi_scan_params__descriptor;
 extern const ProtobufCMessageDescriptor rpc__req__wifi_sta_get_aid__descriptor;
 extern const ProtobufCMessageDescriptor rpc__resp__wifi_sta_get_aid__descriptor;
 extern const ProtobufCMessageDescriptor rpc__req__wifi_set_protocols__descriptor;
@@ -7201,8 +12787,48 @@ extern const ProtobufCMessageDescriptor rpc__req__wifi_set_band_mode__descriptor
 extern const ProtobufCMessageDescriptor rpc__resp__wifi_set_band_mode__descriptor;
 extern const ProtobufCMessageDescriptor rpc__req__wifi_get_band_mode__descriptor;
 extern const ProtobufCMessageDescriptor rpc__resp__wifi_get_band_mode__descriptor;
+extern const ProtobufCMessageDescriptor rpc__req__wifi_set_inactive_time__descriptor;
+extern const ProtobufCMessageDescriptor rpc__resp__wifi_set_inactive_time__descriptor;
+extern const ProtobufCMessageDescriptor rpc__req__wifi_get_inactive_time__descriptor;
+extern const ProtobufCMessageDescriptor rpc__resp__wifi_get_inactive_time__descriptor;
+extern const ProtobufCMessageDescriptor rpc__req__wifi_sta_itwt_setup__descriptor;
+extern const ProtobufCMessageDescriptor rpc__resp__wifi_sta_itwt_setup__descriptor;
+extern const ProtobufCMessageDescriptor rpc__req__wifi_sta_itwt_teardown__descriptor;
+extern const ProtobufCMessageDescriptor rpc__resp__wifi_sta_itwt_teardown__descriptor;
+extern const ProtobufCMessageDescriptor rpc__req__wifi_sta_itwt_suspend__descriptor;
+extern const ProtobufCMessageDescriptor rpc__resp__wifi_sta_itwt_suspend__descriptor;
+extern const ProtobufCMessageDescriptor rpc__req__wifi_sta_itwt_get_flow_id_status__descriptor;
+extern const ProtobufCMessageDescriptor rpc__resp__wifi_sta_itwt_get_flow_id_status__descriptor;
+extern const ProtobufCMessageDescriptor rpc__req__wifi_sta_itwt_send_probe_req__descriptor;
+extern const ProtobufCMessageDescriptor rpc__resp__wifi_sta_itwt_send_probe_req__descriptor;
+extern const ProtobufCMessageDescriptor rpc__req__wifi_sta_itwt_set_target_wake_time_offset__descriptor;
+extern const ProtobufCMessageDescriptor rpc__resp__wifi_sta_itwt_set_target_wake_time_offset__descriptor;
+extern const ProtobufCMessageDescriptor rpc__req__wifi_sta_twt_config__descriptor;
+extern const ProtobufCMessageDescriptor rpc__resp__wifi_sta_twt_config__descriptor;
 extern const ProtobufCMessageDescriptor rpc__req__get_coprocessor_fw_version__descriptor;
 extern const ProtobufCMessageDescriptor rpc__resp__get_coprocessor_fw_version__descriptor;
+extern const ProtobufCMessageDescriptor rpc__req__set_dhcp_dns_status__descriptor;
+extern const ProtobufCMessageDescriptor rpc__resp__set_dhcp_dns_status__descriptor;
+extern const ProtobufCMessageDescriptor rpc__req__get_dhcp_dns_status__descriptor;
+extern const ProtobufCMessageDescriptor rpc__resp__get_dhcp_dns_status__descriptor;
+extern const ProtobufCMessageDescriptor rpc__req__supp_dpp_init__descriptor;
+extern const ProtobufCMessageDescriptor rpc__resp__supp_dpp_init__descriptor;
+extern const ProtobufCMessageDescriptor rpc__req__supp_dpp_deinit__descriptor;
+extern const ProtobufCMessageDescriptor rpc__resp__supp_dpp_deinit__descriptor;
+extern const ProtobufCMessageDescriptor rpc__req__supp_dpp_bootstrap_gen__descriptor;
+extern const ProtobufCMessageDescriptor rpc__resp__supp_dpp_bootstrap_gen__descriptor;
+extern const ProtobufCMessageDescriptor rpc__req__supp_dpp_start_listen__descriptor;
+extern const ProtobufCMessageDescriptor rpc__resp__supp_dpp_start_listen__descriptor;
+extern const ProtobufCMessageDescriptor rpc__req__supp_dpp_stop_listen__descriptor;
+extern const ProtobufCMessageDescriptor rpc__resp__supp_dpp_stop_listen__descriptor;
+extern const ProtobufCMessageDescriptor rpc__req__iface_mac_addr_set_get__descriptor;
+extern const ProtobufCMessageDescriptor rpc__resp__iface_mac_addr_set_get__descriptor;
+extern const ProtobufCMessageDescriptor rpc__req__iface_mac_addr_len_get__descriptor;
+extern const ProtobufCMessageDescriptor rpc__resp__iface_mac_addr_len_get__descriptor;
+extern const ProtobufCMessageDescriptor rpc__req__feature_control__descriptor;
+extern const ProtobufCMessageDescriptor rpc__resp__feature_control__descriptor;
+extern const ProtobufCMessageDescriptor rpc__req__mem_monitor__descriptor;
+extern const ProtobufCMessageDescriptor rpc__resp__mem_monitor__descriptor;
 extern const ProtobufCMessageDescriptor rpc__event__wifi_event_no_args__descriptor;
 extern const ProtobufCMessageDescriptor rpc__event__espinit__descriptor;
 extern const ProtobufCMessageDescriptor rpc__event__heartbeat__descriptor;
@@ -7211,6 +12837,86 @@ extern const ProtobufCMessageDescriptor rpc__event__ap__sta_connected__descripto
 extern const ProtobufCMessageDescriptor rpc__event__sta_scan_done__descriptor;
 extern const ProtobufCMessageDescriptor rpc__event__sta_connected__descriptor;
 extern const ProtobufCMessageDescriptor rpc__event__sta_disconnected__descriptor;
+extern const ProtobufCMessageDescriptor rpc__gpio_config__descriptor;
+extern const ProtobufCMessageDescriptor rpc__req__gpio_config__descriptor;
+extern const ProtobufCMessageDescriptor rpc__resp__gpio_config__descriptor;
+extern const ProtobufCMessageDescriptor rpc__req__gpio_reset_pin__descriptor;
+extern const ProtobufCMessageDescriptor rpc__resp__gpio_reset_pin__descriptor;
+extern const ProtobufCMessageDescriptor rpc__req__gpio_set_level__descriptor;
+extern const ProtobufCMessageDescriptor rpc__resp__gpio_set_level__descriptor;
+extern const ProtobufCMessageDescriptor rpc__req__gpio_get_level__descriptor;
+extern const ProtobufCMessageDescriptor rpc__resp__gpio_get_level__descriptor;
+extern const ProtobufCMessageDescriptor rpc__req__gpio_set_direction__descriptor;
+extern const ProtobufCMessageDescriptor rpc__resp__gpio_set_direction__descriptor;
+extern const ProtobufCMessageDescriptor rpc__req__gpio_input_enable__descriptor;
+extern const ProtobufCMessageDescriptor rpc__resp__gpio_input_enable__descriptor;
+extern const ProtobufCMessageDescriptor rpc__req__gpio_set_pull_mode__descriptor;
+extern const ProtobufCMessageDescriptor rpc__resp__gpio_set_pull_mode__descriptor;
+extern const ProtobufCMessageDescriptor rpc__req__ext_coex__descriptor;
+extern const ProtobufCMessageDescriptor rpc__resp__ext_coex__descriptor;
+extern const ProtobufCMessageDescriptor rpc__event__dhcp_dns_status__descriptor;
+extern const ProtobufCMessageDescriptor rpc__event__sta_itwt_setup__descriptor;
+extern const ProtobufCMessageDescriptor rpc__event__sta_itwt_teardown__descriptor;
+extern const ProtobufCMessageDescriptor rpc__event__sta_itwt_suspend__descriptor;
+extern const ProtobufCMessageDescriptor rpc__event__sta_itwt_probe__descriptor;
+extern const ProtobufCMessageDescriptor rpc__req__wifi_sta_enterprise_enable__descriptor;
+extern const ProtobufCMessageDescriptor rpc__resp__wifi_sta_enterprise_enable__descriptor;
+extern const ProtobufCMessageDescriptor rpc__req__wifi_sta_enterprise_disable__descriptor;
+extern const ProtobufCMessageDescriptor rpc__resp__wifi_sta_enterprise_disable__descriptor;
+extern const ProtobufCMessageDescriptor rpc__req__eap_set_identity__descriptor;
+extern const ProtobufCMessageDescriptor rpc__resp__eap_set_identity__descriptor;
+extern const ProtobufCMessageDescriptor rpc__req__eap_clear_identity__descriptor;
+extern const ProtobufCMessageDescriptor rpc__resp__eap_clear_identity__descriptor;
+extern const ProtobufCMessageDescriptor rpc__req__eap_set_username__descriptor;
+extern const ProtobufCMessageDescriptor rpc__resp__eap_set_username__descriptor;
+extern const ProtobufCMessageDescriptor rpc__req__eap_clear_username__descriptor;
+extern const ProtobufCMessageDescriptor rpc__resp__eap_clear_username__descriptor;
+extern const ProtobufCMessageDescriptor rpc__req__eap_set_password__descriptor;
+extern const ProtobufCMessageDescriptor rpc__resp__eap_set_password__descriptor;
+extern const ProtobufCMessageDescriptor rpc__req__eap_clear_password__descriptor;
+extern const ProtobufCMessageDescriptor rpc__resp__eap_clear_password__descriptor;
+extern const ProtobufCMessageDescriptor rpc__req__eap_set_new_password__descriptor;
+extern const ProtobufCMessageDescriptor rpc__resp__eap_set_new_password__descriptor;
+extern const ProtobufCMessageDescriptor rpc__req__eap_clear_new_password__descriptor;
+extern const ProtobufCMessageDescriptor rpc__resp__eap_clear_new_password__descriptor;
+extern const ProtobufCMessageDescriptor rpc__req__eap_set_ca_cert__descriptor;
+extern const ProtobufCMessageDescriptor rpc__resp__eap_set_ca_cert__descriptor;
+extern const ProtobufCMessageDescriptor rpc__req__eap_clear_ca_cert__descriptor;
+extern const ProtobufCMessageDescriptor rpc__resp__eap_clear_ca_cert__descriptor;
+extern const ProtobufCMessageDescriptor rpc__req__eap_set_certificate_and_key__descriptor;
+extern const ProtobufCMessageDescriptor rpc__resp__eap_set_certificate_and_key__descriptor;
+extern const ProtobufCMessageDescriptor rpc__req__eap_clear_certificate_and_key__descriptor;
+extern const ProtobufCMessageDescriptor rpc__resp__eap_clear_certificate_and_key__descriptor;
+extern const ProtobufCMessageDescriptor rpc__req__eap_set_disable_time_check__descriptor;
+extern const ProtobufCMessageDescriptor rpc__resp__eap_set_disable_time_check__descriptor;
+extern const ProtobufCMessageDescriptor rpc__req__eap_get_disable_time_check__descriptor;
+extern const ProtobufCMessageDescriptor rpc__resp__eap_get_disable_time_check__descriptor;
+extern const ProtobufCMessageDescriptor rpc__req__eap_set_ttls_phase2_method__descriptor;
+extern const ProtobufCMessageDescriptor rpc__resp__eap_set_ttls_phase2_method__descriptor;
+extern const ProtobufCMessageDescriptor rpc__req__eap_set_suiteb192bit_certification__descriptor;
+extern const ProtobufCMessageDescriptor rpc__resp__eap_set_suiteb192bit_certification__descriptor;
+extern const ProtobufCMessageDescriptor rpc__req__eap_set_pac_file__descriptor;
+extern const ProtobufCMessageDescriptor rpc__resp__eap_set_pac_file__descriptor;
+extern const ProtobufCMessageDescriptor rpc__req__eap_set_fast_params__descriptor;
+extern const ProtobufCMessageDescriptor rpc__resp__eap_set_fast_params__descriptor;
+extern const ProtobufCMessageDescriptor rpc__req__eap_use_default_cert_bundle__descriptor;
+extern const ProtobufCMessageDescriptor rpc__resp__eap_use_default_cert_bundle__descriptor;
+extern const ProtobufCMessageDescriptor rpc__req__wifi_set_okc_support__descriptor;
+extern const ProtobufCMessageDescriptor rpc__resp__wifi_set_okc_support__descriptor;
+extern const ProtobufCMessageDescriptor rpc__req__eap_set_domain_name__descriptor;
+extern const ProtobufCMessageDescriptor rpc__resp__eap_set_domain_name__descriptor;
+extern const ProtobufCMessageDescriptor rpc__req__eap_set_eap_methods__descriptor;
+extern const ProtobufCMessageDescriptor rpc__resp__eap_set_eap_methods__descriptor;
+extern const ProtobufCMessageDescriptor rpc__event__supp_dpp_uri_ready__descriptor;
+extern const ProtobufCMessageDescriptor rpc__event__supp_dpp_cfg_recvd__descriptor;
+extern const ProtobufCMessageDescriptor rpc__event__supp_dpp_fail__descriptor;
+extern const ProtobufCMessageDescriptor rpc__event__wifi_dpp_uri_ready__descriptor;
+extern const ProtobufCMessageDescriptor rpc__event__wifi_dpp_cfg_recvd__descriptor;
+extern const ProtobufCMessageDescriptor rpc__event__wifi_dpp_fail__descriptor;
+extern const ProtobufCMessageDescriptor rpc__req__custom_rpc__descriptor;
+extern const ProtobufCMessageDescriptor rpc__resp__custom_rpc__descriptor;
+extern const ProtobufCMessageDescriptor rpc__event__custom_rpc__descriptor;
+extern const ProtobufCMessageDescriptor rpc__event__mem_monitor__descriptor;
 extern const ProtobufCMessageDescriptor rpc__descriptor;
 
 PROTOBUF_C__END_DECLS

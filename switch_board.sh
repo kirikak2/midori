@@ -1,6 +1,6 @@
 #!/bin/bash
 # Board / USB mode switching script for the Midori project
-# Usage: ./switch_board.sh [freenove|m5stack|m5stack_tab5|m5stack_corep4x|crowpanel] [host|serial|midi_device]
+# Usage: ./switch_board.sh [freenove|m5stack|m5stack_tab5|m5stack_corep4x|m5stack_corep4x_c6|crowpanel] [host|serial|midi_device]
 
 set -e
 
@@ -16,6 +16,8 @@ Boards:
   m5stack       - M5Stack CoreS3 SE (Quad PSRAM)
   m5stack_tab5  - M5Stack Tab5 (ESP32-P4, 1280x720, USB-A host)
   m5stack_corep4x - M5Stack CoreP4X (ESP32-P4 v3, 480x480, USB-A host)
+  m5stack_corep4x_c6 - CoreP4X with the Stamp-AddOn C6 (ESP32-C6) fitted:
+                  adds BLE-MIDI through the C6 (ESP-Hosted over SDIO)
   crowpanel     - Elecrow CrowPanel Advanced 7" (ESP32-P4, 1024x600)
 
 USB modes (what the USB device-capable port is used for):
@@ -29,6 +31,8 @@ Notes:
   * Tab5's USB-A port is always a USB-MIDI host; the mode only selects what
     the USB-C port does. The same goes for the CoreP4X, where the mode is
     about its "Debug" USB-C.
+  * m5stack_corep4x_c6 needs the Stamp-AddOn C6: ESP-Hosted aborts at boot
+    when the C6 does not answer, so use plain m5stack_corep4x without it.
   * In 'midi_device' mode USB-Serial/JTAG is disconnected: flashing needs
     download mode (hold BOOT, tap RESET) and JTAG debugging is unavailable.
   * CrowPanel flashes and logs over its CH343 UART bridge ("UART" USB-C) in
@@ -42,6 +46,7 @@ Examples:
   ./switch_board.sh freenove midi_device    # Freenove as a USB-MIDI instrument
   ./switch_board.sh m5stack_tab5 serial     # Tab5 with USB-C serial console
   ./switch_board.sh m5stack_corep4x         # CoreP4X: USB-A host, console on Debug USB-C
+  ./switch_board.sh m5stack_corep4x_c6      # CoreP4X + Stamp-AddOn C6 (BLE-MIDI)
   ./switch_board.sh crowpanel               # CrowPanel as USB-MIDI host
   ./switch_board.sh crowpanel midi_device   # CrowPanel as a USB-MIDI instrument
 EOF
@@ -55,6 +60,8 @@ fi
 BOARD="$1"
 MODE="$2"
 TARGET="esp32s3"  # Default target
+# Optional module fitted to the board (same board defaults, plus its own)
+ADDON=""
 
 # Backwards-compatible alias for the old board name
 if [ "$BOARD" = "m5stack_with_usbserial" ]; then
@@ -79,6 +86,14 @@ case "$BOARD" in
         ;;
     m5stack_corep4x)
         BOARD_LABEL="M5Stack CoreP4X (ESP32-P4 v3)"
+        DEFAULT_MODE="serial"
+        TARGET="esp32p4"
+        ;;
+    m5stack_corep4x_c6)
+        # The CoreP4X's board defaults, plus BLE through the Stamp-AddOn C6
+        BOARD="m5stack_corep4x"
+        ADDON="stamp_c6"
+        BOARD_LABEL="M5Stack CoreP4X (ESP32-P4 v3) + Stamp-AddOn C6"
         DEFAULT_MODE="serial"
         TARGET="esp32p4"
         ;;
@@ -154,9 +169,10 @@ if [ -f sdkconfig.defaults ]; then
 fi
 
 # Bluetooth LE (BLE-MIDI): the NimBLE host settings, then where the
-# controller is -- the ESP32-S3's own radio, or the Tab5's ESP32-C6 over
-# ESP-Hosted. CrowPanel's C6 is not supported yet (docs/BLE_MIDI.md §10), and
-# the CoreP4X has no radio unless the optional Stamp-AddOn C6 is fitted.
+# controller is -- the ESP32-S3's own radio, or an ESP32-C6 over ESP-Hosted
+# (the Tab5's, or the CoreP4X's optional Stamp-AddOn C6). CrowPanel's C6 is
+# not supported yet (docs/BLE_MIDI.md §10), and the CoreP4X has no radio
+# unless the Stamp-AddOn C6 is fitted (m5stack_corep4x_c6).
 BLE_FILE=""
 BLE_CTRL_FILE=""
 if [ "$TARGET" = "esp32s3" ]; then
@@ -165,7 +181,16 @@ if [ "$TARGET" = "esp32s3" ]; then
 elif [ "$BOARD" = "m5stack_tab5" ]; then
     BLE_FILE="sdkconfig.defaults.ble"
     BLE_CTRL_FILE="sdkconfig.defaults.ble.m5stack_tab5"
+elif [ "$BOARD" = "m5stack_corep4x" ] && [ "$ADDON" = "stamp_c6" ]; then
+    BLE_FILE="sdkconfig.defaults.ble"
+    BLE_CTRL_FILE="sdkconfig.defaults.ble.m5stack_corep4x"
 fi
+for f in $BLE_FILE $BLE_CTRL_FILE; do
+    if [ ! -f "$f" ]; then
+        echo "Error: $f not found"
+        exit 1
+    fi
+done
 
 # Compose board defaults + USB mode defaults (+ BLE)
 {

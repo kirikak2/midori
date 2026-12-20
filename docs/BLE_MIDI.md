@@ -541,17 +541,23 @@ P4 では NimBLE のホストを P4 で動かし、コントローラは C6 に�
 実機: 出荷時の C6 は **ESP-Hosted 1.4.1 で BT コントローラ入り**（起動ログ `BOARD_BLE: BLE through ESP32-C6, ESP-Hosted
 firmware 1.4.1`）。C6 の書き換えは要らない。BLE-MIDI Device の広告・Host の準備完了を確認。
 
-- **4 bit バスの D1 は `CONFIG_ESP_HOSTED_SDIO_PRIV_PIN_D1_4BIT_BUS`**（`CONFIG_ESP_HOSTED_SDIO_PIN_D1` はそこから導出される
-  表に出ない値で、sdkconfig.defaults に書いても効かない）。P4 の既定の 15 は C6 のリセットピンで、そのままだと
+- **ピンは `CONFIG_ESP_HOSTED_PRIV_SDIO_PIN_*_SLOT_1`**（esp_hosted 2.x。1.4.0 のころは D1 だけ
+  `CONFIG_ESP_HOSTED_SDIO_PRIV_PIN_D1_4BIT_BUS`、ほかは `CONFIG_ESP_HOSTED_SDIO_PIN_*`。どちらの版でも
+  `CONFIG_ESP_HOSTED_SDIO_PIN_*` は 2.x では導出値で、sdkconfig.defaults に書いても効かない）。P4 の既定の 15 は C6 のリセットピンで、そのままだと
   カードの初期化までは通り、直後の `sdmmc_io_read_byte(CCCR_FN_ENABLE)` が失敗して esp_hosted が `abort()` し、
   起動のたびに落ちた（2026-11-07）。起動ログの `sdio_wrapper: GPIOs: CLK[12] CMD[13] D0[11] D1[10] ...` で確かめる
 
-- **esp_hosted 1.4.0 + esp_wifi_remote 0.8.5**（`main/idf_component.yml`）。M5Stack の Tab5 のファームウェア
-  （m5stack/M5Tab5-UserDemo）が C6 の出荷時ファームと組み合わせている版。ホストとスレーブ（C6）の版は合わせるのが
-  ESP-Hosted の前提なので、新しい 2.x / 3.x には上げていない（上げるなら C6 の書き換えも要る。ESP-Hosted の
-  co-processor OTA でホストから書ける）。esp_hosted 1.4.0 の C6 用スレーブの既定は `CONFIG_BT_CONTROLLER_ONLY=y`
-  （BT コントローラ入り）。**出荷時の C6 ファームに BT が入っているかは実機で確かめる**（起動ログ、下記）
-- **Tab5 だけ**に入れる: `rules: if: "$CONFIG{USB_MIDI_BOARD_M5STACK_TAB5} == True"`（Component Manager は
+- **esp_hosted 2.12.9 + esp_wifi_remote 1.4.0**（`main/idf_component.yml`、2026-12-20 から）。M5Stack の CoreP4X の
+  ファームウェア（m5stack/M5CoreP4X-UserDemo）が Stamp-AddOn C6 と組み合わせている版。それまでは Tab5 のファーム
+  （M5Tab5-UserDemo）と同じ **1.4.0 + 0.8.5** だった。2.x のホストは古いスレーブ（Tab5 の出荷時の C6 = 1.4.1）とも
+  つながる（版の不一致を警告するだけ）。Tab5 も 2.12.9 で実機で確認（2026-12-20）
+- **2.5.2 以降のスレーブは BT コントローラが既定で止まっている**。ホストが `esp_hosted_bt_controller_init()` /
+  `_enable()`（RPC）で入れる。`main/platform/board_ble.c` が `ble_transport_ll_init()` をリンカの `--wrap`
+  （`main/CMakeLists.txt`）で包み、esp_hosted のリンクが上がった直後（NimBLE が HCI Reset を送る前）に C6 の版を読んで、
+  2.5.2 以上なら入れる（Tab5 の 1.4.1 はこの RPC を知らず、最初から入っている）。入れないと NimBLE の HCI Reset に
+  応答がなく `NimBLE: HCI wait for ack returned 19` → `prb_ble_evq: NimBLE host did not sync` になる
+  （2026-12-20、CoreP4X の Stamp-AddOn C6。§10.2）。picoruby-ble は無改造
+- **Tab5 と CoreP4X（Stamp-AddOn C6）だけ**に入れる: `rules: if: "$CONFIG{USB_MIDI_BOARD_M5STACK_TAB5} == True || $CONFIG{USB_MIDI_COREP4X_STAMP_C6} == True"`（Component Manager は
   Kconfig を見て 2 回解く）。esp_wifi_remote を入れると P4 では ESP-Hosted が**既定で有効**になり、P4 EV ボードの
   ピン（リセット GPIO 54 = Tab5 の Port A など）で C6 を探しに行くので、他の P4 ボード（CrowPanel）には入れない
 - **マニフェストを変えると Component Manager が解き直し、固定していないものを最新にする**（tinyusb 0.19 → 0.21、
@@ -559,14 +565,20 @@ firmware 1.4.1`）。C6 の書き換えは要らない。BLE-MIDI Device の広�
 - 設定: `sdkconfig.defaults.ble`（NimBLE ホスト、共通）+ `sdkconfig.defaults.ble.m5stack_tab5`
   （`CONFIG_BT_CONTROLLER_DISABLED`、`CONFIG_ESP_HOSTED_ENABLE_BT_NIMBLE` / `_NIMBLE_HCI_VHCI`、
   `CONFIG_ESP_WIFI_REMOTE_LIBRARY_HOSTED`、`CONFIG_SLAVE_IDF_TARGET_ESP32C6`、SDIO の設定は M5Tab5-UserDemo の sdkconfig
-  から: 4 bit・40 MHz、CLK 12 / CMD 13 / D0 11 / D1 10 / D2 9 / D3 8、リセット 15（Low アクティブ）、SDMMC スロット 1）。
+  から: 4 bit・40 MHz、CLK 12 / CMD 13 / D0 11 / D1 10 / D2 9 / D3 8、リセット 15（esp_hosted の `ACTIVE_HIGH` = Low でリセット。下記）、SDMMC スロット 1）。
   ESP32-S3 は `sdkconfig.defaults.ble.esp32s3`（コントローラ有効・coexist なし）。`switch_board.sh` がつなぐ
-- 起動の流れ: esp_hosted 1.4.0 はコンストラクタ（app_main の前）で SDIO のタスクを作るだけ。C6 の電源は
+- **リセットの極性は `ACTIVE_HIGH`**（線は普段 High、Low のパルスで C6 をリセット）。2026-12-20 までは M5Tab5-UserDemo に
+  倣って `ACTIVE_LOW` と書いていたが、esp_hosted 1.4.0 は極性を `#ifdef H_RESET_ACTIVE_HIGH`（0 / 1 のどちらでも定義される）で
+  見ていたので、設定に関係なく Active High で動いていた。2.x は `#if` で見るので、`ACTIVE_LOW` のままだと C6 がリセットされたまま
+  SDIO のカードの初期化が失敗し、`ble_transport_ll_init()` の `ESP_ERROR_CHECK` で毎回落ちた（2.12.9 に上げた直後の Tab5）
+- **C6 とつながらなくても落ちない**: `board_ble.c` の `--wrap` が先に `transport_drv_reconfigure()` を呼び、失敗なら
+  ログ（`no SDIO link to the ESP32-C6`）を出して esp_hosted の `ble_transport_ll_init()` を呼ばない（BLE-MIDI だけ動かない）。
+  `esp_hosted_connect_to_slave()` は失敗しても `ESP_OK` を返すので使えない
+- 起動の流れ: esp_hosted はコンストラクタ（app_main の前）で SDIO のタスクを作るだけ。C6 の電源は
   IO エキスパンダ 0x44 の P0（WLAN_PWR_EN）で、M5GFX が `platform_init()` で入れる。最初の `nimble_port_init()`
   （共有オーナー、BLE-MIDI の gem のタスク上）が `ble_transport_ll_init()` → C6 をリセットしてリンクが上がるまで待つ。
-  なので picoruby-ble・BLE-MIDI のコードは S3 と同じ（コントローラの初期化を呼ばない）
-- `ble_transport_ll_deinit()` は esp_hosted 1.4.0 に無い（`nimble_port_deinit()` がリンクで要求する）ので
-  `main/platform/board_ble.c` に空で置いた。共有オーナーはサービスが変わるたびにホストを止めて起こし直すが、
+  picoruby-ble・BLE-MIDI のコードは S3 と同じで、2.5.2 以降の C6 のコントローラを入れるのは上の `--wrap`
+- `ble_transport_ll_deinit()` は esp_hosted 2.x が空で持っている（1.4.0 には無かったので `board_ble.c` に空で置いていた）。共有オーナーはサービスが変わるたびにホストを止めて起こし直すが、
   SDIO のリンクは上げたまま（次の init は「Transport is already up」、ホストの HCI Reset で C6 のコントローラを戻す）
 - 起動ログ: `board_ble_report()`（`board_ble.c`）が BLE が上がったら `BOARD_BLE: BLE through ESP32-C6, ESP-Hosted
   firmware x.y.z`、20 秒上がらなければ「C6 のファームに BT コントローラが無いのでは」と警告する
@@ -574,13 +586,23 @@ firmware 1.4.1`）。C6 の書き換えは要らない。BLE-MIDI Device の広�
   `sdmmc_host_init()` は初期化済みなら何もせず OK を返し、`sdmmc_host_deinit_slot()` は使っているスロットを数える。
   picoruby-filesystem-fat が失敗時に `sdmmc_host_deinit()`（ホストごと）を呼んでいたので、C6 のリンクごと落とさないよう
   スロットだけ外すようにした（IDF 5.4 未満は従来どおり）
-- 注意: C6 がまったく応答しないと、esp_hosted 1.4.0 は 1 秒ごとに約 1000 回待ってから `ESP_ERROR_CHECK` で止まる
+- 注意（1.4.0 のころの観察）: C6 がまったく応答しないと、esp_hosted 1.4.0 は 1 秒ごとに約 1000 回待ってから `ESP_ERROR_CHECK` で止まる
   （BLE-MIDI の gem のタスクの中なので UI は動くが、十数分後に再起動する）。BT の無い C6 ファームなら、SDIO の
   リンクは上がって HCI に応答がなく、ホストの同期待ち（2 秒）で失敗して BLE-MIDI が `:error` になると見ている（未確認）
 - Tab5（midi_device、BLE あり）の大きさ: イメージ 3.32 MB（アプリ領域 3.94 MB）、DIRAM 229 KB / 576 KB（40%）
 - Tab5 の USB パッドの事情（docs/AMY_SYNTH.md）とは無関係（SDIO なので）
 - CrowPanel は未対応のまま（C6 の SDIO のピンが基板リビジョン依存、docs/CROWPANEL.md）。足すなら
   `sdkconfig.defaults.ble.crowpanel` と `main/idf_component.yml` の rule
+
+### 10.2 CoreP4X + Stamp-AddOn C6（2026-12-20）
+
+`./switch_board.sh m5stack_corep4x_c6`（`CONFIG_USB_MIDI_COREP4X_STAMP_C6`、`sdkconfig.defaults.ble.m5stack_corep4x`）。
+SDIO は CLK 43 / CMD 44 / D0〜D3 45〜48、リセット 42、スロット 1（SD カードは SPI）。詳細は docs/COREP4X.md §3 の 8。
+
+- リセットは `ACTIVE_HIGH`（esp_hosted の言い方で「Low でリセット」。Tab5 も同じ。下記）
+- モジュールの C6 は ESP-Hosted 2.x で、BT コントローラが既定で止まっている（§10.1 の `--wrap` で入れる）。
+  リセットを直した段階で `transport: Received INIT event` までは出て、HCI で止まっていた
+- 実機で BLE-MIDI の動作を確認（2026-12-20）
 
 ESP32-S3 は USB コネクタの役割（host / serial / midi_device）にかかわらず BLE を使える。
 `host` モードの CoreS3 なら「USB で機器、BLE で iPad」が同時にできる。

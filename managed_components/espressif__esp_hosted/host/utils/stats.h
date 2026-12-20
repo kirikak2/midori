@@ -1,28 +1,17 @@
-// SPDX-License-Identifier: Apache-2.0
-// Copyright 2015-2021 Espressif Systems (Shanghai) PTE LTD
-//
-// Licensed under the Apache License, Version 2.0 (the "License");
-// you may not use this file except in compliance with the License.
-// You may obtain a copy of the License at
-
-//     http://www.apache.org/licenses/LICENSE-2.0
-//
-// Unless required by applicable law or agreed to in writing, software
-// distributed under the License is distributed on an "AS IS" BASIS,
-// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-// See the License for the specific language governing permissions and
-// limitations under the License.
-//
+/*
+ * SPDX-FileCopyrightText: 2015-2025 Espressif Systems (Shanghai) CO LTD
+ *
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
 #ifndef __STATS__H
 #define __STATS__H
 
+#include "port_esp_hosted_host_config.h"
+
 #ifdef __cplusplus
 extern "C" {
 #endif
-
-#include "common.h"
-#include "esp_hosted_config.h"
 
 /* Stats CONFIG:
  *
@@ -47,17 +36,7 @@ extern "C" {
  */
 
 #if TEST_RAW_TP
-#include "os_wrapper.h"
 
-/* Raw throughput is supported only one direction
- * at a time
- * i.e. ESP to Host OR
- * Host to ESP
- */
-#if 0
-#define TEST_RAW_TP__ESP_TO_HOST     1
-#define TEST_RAW_TP__HOST_TO_ESP     !TEST_RAW_TP__ESP_TO_HOST
-#endif
 #define TEST_RAW_TP__TIMEOUT         H_RAW_TP_REPORT_INTERVAL
 
 void update_test_raw_tp_rx_len(uint16_t len);
@@ -75,10 +54,6 @@ void process_test_capabilities(uint8_t cap);
 #define TEST_RAW_TP__BUF_SIZE    H_RAW_TP_PKT_LEN
 
 
-#endif
-
-#if H_PKT_STATS
-#define ESP_PKT_STATS 1
 #endif
 
 #if H_MEM_STATS
@@ -116,20 +91,50 @@ struct mem_stats {
 };
 
 extern struct mem_stats h_stats_g;
-#endif
+#endif /*H_MEM_STATS*/
+
+#ifdef ESP_PKT_NUM_DEBUG
+struct dbg_stats_t {
+	uint16_t tx_pkt_num;
+	uint16_t exp_rx_pkt_num;
+};
+
+extern struct dbg_stats_t dbg_stats;
+#define UPDATE_HEADER_TX_PKT_NO(h) h->pkt_num = htole16(dbg_stats.tx_pkt_num++)
+#define UPDATE_HEADER_RX_PKT_NO(h)                              \
+	do {                                                        \
+		uint16_t rcvd_pkt_num = le16toh(h->pkt_num);            \
+		if (dbg_stats.exp_rx_pkt_num != rcvd_pkt_num) {         \
+			ESP_LOGI(TAG, "exp_pkt_num[%u], rx_pkt_num[%u]",    \
+					dbg_stats.exp_rx_pkt_num, rcvd_pkt_num);    \
+			dbg_stats.exp_rx_pkt_num = rcvd_pkt_num;            \
+		}                                                       \
+		dbg_stats.exp_rx_pkt_num++;                             \
+	} while(0);
+
+#else /*ESP_PKT_NUM_DEBUG*/
+
+  #define UPDATE_HEADER_TX_PKT_NO(h)
+  #define UPDATE_HEADER_RX_PKT_NO(h)
+
+#endif /*ESP_PKT_NUM_DEBUG*/
 
 #if ESP_PKT_STATS
-#define ESP_PKT_STATS_REPORT_INTERVAL  10
 struct pkt_stats_t {
 	uint32_t sta_rx_in;
 	uint32_t sta_rx_out;
 	uint32_t sta_tx_in_pass;
-	uint32_t sta_tx_in_drop;
+	uint32_t sta_tx_trans_in;
+	uint32_t sta_tx_flowctrl_drop;
 	uint32_t sta_tx_out;
+	uint32_t sta_tx_out_drop;
+	uint32_t sta_flow_ctrl_on;
+	uint32_t sta_flow_ctrl_off;
 };
 
 extern struct pkt_stats_t pkt_stats;
-#endif
+#endif /*ESP_PKT_STATS*/
+
 #ifdef __cplusplus
 }
 #endif

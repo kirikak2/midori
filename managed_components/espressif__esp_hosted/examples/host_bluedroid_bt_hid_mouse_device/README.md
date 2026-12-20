@@ -1,5 +1,8 @@
-| Supported Targets | ESP32 | ESP32-C2 | ESP32-C3 | ESP32-C5 | ESP32-C6 | ESP32-C61 | ESP32-H2 | ESP32-S3 | ESP32-P4 | ESP32-H2 |
-| ----------------- | ----- | -------- | -------- | -------- | -------- | --------- | -------- | -------- | -------- | -------- |
+| Supported Hosts | ESP32 | ESP32-P Series | ESP32-H Series | ESP32-C Series | ESP32-S Series | Any other MCU hosts |
+| --------------- | ----- | -------------- | -------------- | -------------- | -------------- | ------------------- |
+
+| Supported Co-Processors | ESP32 |
+| ----------------------- | ----- |
 
 # Bluetooth HID Device example
 
@@ -212,7 +215,7 @@ void app_main(void) {
 }
 ```
 
-Report Mode can be choosen by remote HID Host through the SET_PROTOCOL request:
+Report Mode can be chosen by remote HID Host through the SET_PROTOCOL request:
 
 ```
 void esp_bt_hidd_cb(esp_hidd_cb_event_t event, esp_hidd_cb_param_t *param)

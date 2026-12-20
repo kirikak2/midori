@@ -1,5 +1,368 @@
 # Changelog
 
+## [1.4.0](https://github.com/espressif/esp-wifi-remote/commits/wifi_remote-v1.4.0)
+
+### Features
+
+- Use IDF-internal wifi-remote if available ([383ae39](https://github.com/espressif/esp-wifi-remote/commit/383ae39))
+
+### Bug Fixes
+
+- Update per v5.4 changes ([99f5904](https://github.com/espressif/esp-wifi-remote/commit/99f5904))
+- Update per v6.0 changes ([3c8c185](https://github.com/espressif/esp-wifi-remote/commit/3c8c185))
+- Update per v6.1 Kconfig changes ([6a3cac3](https://github.com/espressif/esp-wifi-remote/commit/6a3cac3))
+- Minor updates5.3 changes ([127d15f](https://github.com/espressif/esp-wifi-remote/commit/127d15f))
+- Fix remote Station vs AP in host-network mode ([83e8a71](https://github.com/espressif/esp-wifi-remote/commit/83e8a71))
+
+## [1.3.2](https://github.com/espressif/esp-wifi-remote/commits/wifi_remote-v1.3.2)
+
+### Bug Fixes
+
+- Minor updates per v6.1, v5.5 changes ([03f4e65](https://github.com/espressif/esp-wifi-remote/commit/03f4e65))
+
+## [1.3.1](https://github.com/espressif/esp-wifi-remote/commits/wifi_remote-v1.3.1)
+
+### Bug Fixes
+
+- Restrict esp-hosted to manage ext Rx buffer ([8a37c6b](https://github.com/espressif/esp-wifi-remote/commit/8a37c6b))
+
+## [1.3.0](https://github.com/espressif/esp-wifi-remote/commits/wifi_remote-v1.3.0)
+
+### Bug Fixes
+
+- Free external buffer if Rx path not configured ([1b55e5f](https://github.com/espressif/esp-wifi-remote/commit/1b55e5f))
+
+## [1.2.5](https://github.com/espressif/esp-wifi-remote/commits/wifi_remote-v1.2.5)
+
+### Features
+
+- Support for wifi-remote version in headers ([444562c](https://github.com/espressif/esp-wifi-remote/commit/444562c))
+
+### Bug Fixes
+
+- Update per v6.0 and v5.5 changes ([dd6412f](https://github.com/espressif/esp-wifi-remote/commit/dd6412f))
+
+## [1.2.4](https://github.com/espressif/esp-wifi-remote/commits/wifi_remote-v1.2.4)
+
+### Bug Fixes
+
+- Update per v6.1 changes ([a4bc098](https://github.com/espressif/esp-wifi-remote/commit/a4bc098))
+
+## [1.2.3](https://github.com/espressif/esp-wifi-remote/commits/wifi_remote-v1.2.3)
+
+### Features
+
+- Add support for easier SDIO setup ([6835259](https://github.com/espressif/esp-wifi-remote/commit/6835259))
+- Support for unsecure connection ([bbff8bd](https://github.com/espressif/esp-wifi-remote/commit/bbff8bd))
+- Add target test for wrmt-over-at ([44b9830](https://github.com/espressif/esp-wifi-remote/commit/44b9830))
+
+### Bug Fixes
+
+- Update per v6.1 changes ([981fcf0](https://github.com/espressif/esp-wifi-remote/commit/981fcf0))
+- Update per recent v6.1 changes ([56bca24](https://github.com/espressif/esp-wifi-remote/commit/56bca24))
+- Ignore __FILE with newer IDFv6.1 ([206bb53](https://github.com/espressif/esp-wifi-remote/commit/206bb53))
+
+## [1.2.2](https://github.com/espressif/esp-wifi-remote/commits/wifi_remote-v1.2.2)
+
+### Bug Fixes
+
+- Remove legacy compat esp_interface.h ([e67f024](https://github.com/espressif/esp-wifi-remote/commit/e67f024), [#80](https://github.com/espressif/esp-wifi-remote/issues/80))
+- Use P4 chip-rev 1 in CI ([cbd9d1b](https://github.com/espressif/esp-wifi-remote/commit/cbd9d1b))
+- Add optional mqtt dependency ([548b002](https://github.com/espressif/esp-wifi-remote/commit/548b002))
+- Mark IDF v6.1 as master ([8a18cf7](https://github.com/espressif/esp-wifi-remote/commit/8a18cf7))
+- Update per v6.0 changes ([0b57724](https://github.com/espressif/esp-wifi-remote/commit/0b57724))
+- Update per recent v6.1 changes ([e3bf8fd](https://github.com/espressif/esp-wifi-remote/commit/e3bf8fd))
+
+## [1.2.1](https://github.com/espressif/esp-wifi-remote/commits/wifi_remote-v1.2.1)
+
+### Bug Fixes
+
+- Update per recent v6.0 changes ([092fdba](https://github.com/espressif/esp-wifi-remote/commit/092fdba))
+- Update per recent v6.1 changes ([f042ac5](https://github.com/espressif/esp-wifi-remote/commit/f042ac5))
+- Update per recent v5.5 changes ([7550857](https://github.com/espressif/esp-wifi-remote/commit/7550857))
+- Update per recent v5.4 changes ([e1b25af](https://github.com/espressif/esp-wifi-remote/commit/e1b25af))
+
+## [1.2.0](https://github.com/espressif/esp-wifi-remote/commits/wifi_remote-v1.2.0)
+
+### Features
+
+- Add support for v6.1 release branch ([13df7d5](https://github.com/espressif/esp-wifi-remote/commit/13df7d5))
+- Add support for IDF v5.5.1 release tag ([361d3a9](https://github.com/espressif/esp-wifi-remote/commit/361d3a9))
+
+### Bug Fixes
+
+- Move eppp slave to the wrmt-over-eppp component ([36a35a7](https://github.com/espressif/esp-wifi-remote/commit/36a35a7))
+
+## [1.1.6](https://github.com/espressif/esp-wifi-remote/commits/wifi_remote-v1.1.6)
+
+### Bug Fixes
+
+- Fix Kconfig source indirecting per IDF version ([01e106c](https://github.com/espressif/esp-wifi-remote/commit/01e106c))
+- Update per v5.3 changes ([93cc864](https://github.com/espressif/esp-wifi-remote/commit/93cc864))
+
+## [1.1.5](https://github.com/espressif/esp-wifi-remote/commits/wifi_remote-v1.1.5)
+
+### Bug Fixes
+
+- Fix issues when building the same file twice ([f195b64](https://github.com/espressif/esp-wifi-remote/commit/f195b64), [#84](https://github.com/espressif/esp-wifi-remote/issues/84))
+- Fix two-station example init issues ([2e7ae1b](https://github.com/espressif/esp-wifi-remote/commit/2e7ae1b))
+- Update per v6.0 changes ([12bff90](https://github.com/espressif/esp-wifi-remote/commit/12bff90))
+- Update per v5.4 changes ([88e1116](https://github.com/espressif/esp-wifi-remote/commit/88e1116))
+
+## [1.1.4](https://github.com/espressif/esp-wifi-remote/commits/wifi_remote-v1.1.4)
+
+### Bug Fixes
+
+- Temporarily add esp_interface.h ([c02879b](https://github.com/espressif/esp-wifi-remote/commit/c02879b))
+
+## [1.1.3](https://github.com/espressif/esp-wifi-remote/commits/wifi_remote-v1.1.3)
+
+### Bug Fixes
+
+- Update per v6.0 changes ([cd6d4ab](https://github.com/espressif/esp-wifi-remote/commit/cd6d4ab))
+
+## [1.1.2](https://github.com/espressif/esp-wifi-remote/commits/wifi_remote-v1.1.2)
+
+### Bug Fixes
+
+- Update per breaking changes on v6.0 ([1065605](https://github.com/espressif/esp-wifi-remote/commit/1065605))
+
+## [1.1.1](https://github.com/espressif/esp-wifi-remote/commits/wifi_remote-v1.1.1)
+
+### Bug Fixes
+
+- Minor update per v5.3 ([46ca900](https://github.com/espressif/esp-wifi-remote/commit/46ca900))
+
+## [1.1.0](https://github.com/espressif/esp-wifi-remote/commits/wifi_remote-v1.1.0)
+
+### Features
+
+- Support for IDF v5.3-tag ([6d16d44](https://github.com/espressif/esp-wifi-remote/commit/6d16d44))
+
+### Bug Fixes
+
+- Update per Kconfig changes on v6.0 ([74a6aa8](https://github.com/espressif/esp-wifi-remote/commit/74a6aa8))
+
+## [1.0.1](https://github.com/espressif/esp-wifi-remote/commits/wifi_remote-v1.0.1)
+
+### Features
+
+- Add target test with esp_hosted ([6c67584](https://github.com/espressif/esp-wifi-remote/commit/6c67584))
+
+### Bug Fixes
+
+- Update types/comments on v5.4 ([502e937](https://github.com/espressif/esp-wifi-remote/commit/502e937))
+- Split two station example into local/remote sources ([79ef9d6](https://github.com/espressif/esp-wifi-remote/commit/79ef9d6))
+
+## [1.0.0](https://github.com/espressif/esp-wifi-remote/commits/wifi_remote-v1.0.0)
+
+### Features
+
+- Support two wifi interfaces for esp-hosted backend ([07b51b0](https://github.com/espressif/esp-wifi-remote/commit/07b51b0))
+
+### Bug Fixes
+
+- Update two-station example to set local/remote wifi on/off ([b4985aa](https://github.com/espressif/esp-wifi-remote/commit/b4985aa))
+- Make server CN configurable ([e5d3fb2](https://github.com/espressif/esp-wifi-remote/commit/e5d3fb2))
+- Update gitignore for external-components ([e8b5270](https://github.com/espressif/esp-wifi-remote/commit/e8b5270))
+
+## [0.16.3](https://github.com/espressif/esp-wifi-remote/commits/wifi_remote-v0.16.3)
+
+### Bug Fixes
+
+- Add C++ guards to all generated headers ([13f3d09](https://github.com/espressif/esp-wifi-remote/commit/13f3d09))
+- Generate headers with C++ guards ([0677e0c](https://github.com/espressif/esp-wifi-remote/commit/0677e0c))
+
+## [0.16.2](https://github.com/espressif/esp-wifi-remote/commits/wifi_remote-v0.16.2)
+
+### Bug Fixes
+
+- Update READMEs with latest description ([798e6f0](https://github.com/espressif/esp-wifi-remote/commit/798e6f0))
+- Minor update per v5.4 changes ([7df45ba](https://github.com/espressif/esp-wifi-remote/commit/7df45ba))
+
+## [0.16.1](https://github.com/espressif/esp-wifi-remote/commits/wifi_remote-v0.16.1)
+
+### Bug Fixes
+
+- Add v5.5 tagged version ([c7038df](https://github.com/espressif/esp-wifi-remote/commit/c7038df), [#66](https://github.com/espressif/esp-wifi-remote/issues/66))
+
+## [0.16.0](https://github.com/espressif/esp-wifi-remote/commits/wifi_remote-v0.16.0)
+
+### Features
+
+- Decouple EPPP RPC into a sub-component ([96cba4a](https://github.com/espressif/esp-wifi-remote/commit/96cba4a))
+
+## [0.15.3](https://github.com/espressif/esp-wifi-remote/commits/wifi_remote-v0.15.3)
+
+### Bug Fixes
+
+- Update per v6.0 changes ([2d4e5d2](https://github.com/espressif/esp-wifi-remote/commit/2d4e5d2))
+
+## [0.15.2](https://github.com/espressif/esp-wifi-remote/commits/wifi_remote-v0.15.2)
+
+### Bug Fixes
+
+- Update per v5.5 changes ([a6ceb27](https://github.com/espressif/esp-wifi-remote/commit/a6ceb27))
+
+## [0.15.1](https://github.com/espressif/esp-wifi-remote/commits/wifi_remote-v0.15.1)
+
+### Bug Fixes
+
+- Update per v5.4 changes ([ca2ed62](https://github.com/espressif/esp-wifi-remote/commit/ca2ed62))
+
+## [0.15.0](https://github.com/espressif/esp-wifi-remote/commits/wifi_remote-v0.15.0)
+
+### Bug Fixes
+
+- Add support for v5.4.2 IDF release tag ([4809209](https://github.com/espressif/esp-wifi-remote/commit/4809209))
+
+## [0.14.5](https://github.com/espressif/esp-wifi-remote/commits/wifi_remote-v0.14.5)
+
+### Bug Fixes
+
+- Update per recent changes in v6.0, v5.4, v5.3 ([e21dc28](https://github.com/espressif/esp-wifi-remote/commit/e21dc28))
+
+## [0.14.4](https://github.com/espressif/esp-wifi-remote/commits/wifi_remote-v0.14.4)
+
+### Bug Fixes
+
+- Update per IDFv6.0 - support C61 ([7bc0bea](https://github.com/espressif/esp-wifi-remote/commit/7bc0bea))
+
+## [0.14.3](https://github.com/espressif/esp-wifi-remote/commits/wifi_remote-v0.14.3)
+
+### Bug Fixes
+
+- Update per v5.3 and v5.5 changes ([b0add1d](https://github.com/espressif/esp-wifi-remote/commit/b0add1d))
+
+## [0.14.2](https://github.com/espressif/esp-wifi-remote/commits/wifi_remote-v0.14.2)
+
+### Bug Fixes
+
+- Update per v6.0 changes ([e623a28](https://github.com/espressif/esp-wifi-remote/commit/e623a28))
+- Fixed generation scripts to handle xtensa-esp-elf-15.1 ([8d8c01a](https://github.com/espressif/esp-wifi-remote/commit/8d8c01a))
+
+## [0.14.1](https://github.com/espressif/esp-wifi-remote/commits/wifi_remote-v0.14.1)
+
+### Bug Fixes
+
+- Update per v5.5 changes ([6264860](https://github.com/espressif/esp-wifi-remote/commit/6264860))
+
+## [0.14.0](https://github.com/espressif/esp-wifi-remote/commits/wifi_remote-v0.14.0)
+
+### Features
+
+- Add support for custom wifi-remote impl ([9bf662f](https://github.com/espressif/esp-wifi-remote/commit/9bf662f))
+
+## [0.13.0](https://github.com/espressif/esp-wifi-remote/commits/wifi_remote-v0.13.0)
+
+### Features
+
+- Add support for EAP client API ([ffe2af7](https://github.com/espressif/esp-wifi-remote/commit/ffe2af7))
+
+### Bug Fixes
+
+- Regenerate all files with EAP client support ([1d39117](https://github.com/espressif/esp-wifi-remote/commit/1d39117))
+
+## [0.12.2](https://github.com/espressif/esp-wifi-remote/commits/wifi_remote-v0.12.2)
+
+### Bug Fixes
+
+- Update per v6.0 espressif/esp-idf@7191595d2a59 ([c450ffe](https://github.com/espressif/esp-wifi-remote/commit/c450ffe))
+
+## [0.12.1](https://github.com/espressif/esp-wifi-remote/commits/wifi_remote-v0.12.1)
+
+### Bug Fixes
+
+- Update per v6.0 espressif/esp-idf@15c336bf493f ([9cf4623](https://github.com/espressif/esp-wifi-remote/commit/9cf4623))
+
+## [0.12.0](https://github.com/espressif/esp-wifi-remote/commits/wifi_remote-v0.12.0)
+
+### Features
+
+- Add initial support for native + remote coexistence ([049c832](https://github.com/espressif/esp-wifi-remote/commit/049c832))
+
+## [0.11.3](https://github.com/espressif/esp-wifi-remote/commits/wifi_remote-v0.11.3)
+
+### Bug Fixes
+
+- Update per v6.0 removal of C61 ([4478fdf](https://github.com/espressif/esp-wifi-remote/commit/4478fdf))
+
+## [0.11.2](https://github.com/espressif/esp-wifi-remote/commits/wifi_remote-v0.11.2)
+
+### Bug Fixes
+
+- Update per v5.4 espressif/esp-idf@5fb9c3a84950 ([cdb9a94](https://github.com/espressif/esp-wifi-remote/commit/cdb9a94))
+- Add generate-all script + ignore temp files ([d6a0bec](https://github.com/espressif/esp-wifi-remote/commit/d6a0bec))
+- Update per v6.0 espressif/esp-idf@6d7593c1be11 ([ab8364d](https://github.com/espressif/esp-wifi-remote/commit/ab8364d))
+
+## [0.11.1](https://github.com/espressif/esp-wifi-remote/commits/wifi_remote-v0.11.1)
+
+### Bug Fixes
+
+- Prefix slave deps with WIFI_RMT_ ([e92e946](https://github.com/espressif/esp-wifi-remote/commit/e92e946))
+
+## [0.11.0](https://github.com/espressif/esp-wifi-remote/commits/wifi_remote-v0.11.0)
+
+### Features
+
+- Make C6 slave default for P4 targets ([d3eefe0](https://github.com/espressif/esp-wifi-remote/commit/d3eefe0))
+
+### Bug Fixes
+
+- Update per v5.0 espressif/esp-idf@269f1d110d3e ([53721af](https://github.com/espressif/esp-wifi-remote/commit/53721af))
+- Update per v6.0 espressif/esp-idf@4fae51e3c16d ([71aeaee](https://github.com/espressif/esp-wifi-remote/commit/71aeaee))
+
+## [0.10.2](https://github.com/espressif/esp-wifi-remote/commits/wifi_remote-v0.10.2)
+
+### Bug Fixes
+
+- Update per v5.5 branch off ([d75aeea](https://github.com/espressif/esp-wifi-remote/commit/d75aeea))
+
+## [0.10.1](https://github.com/espressif/esp-wifi-remote/commits/wifi_remote-v0.10.1)
+
+### Bug Fixes
+
+- Inject wifi headers only if no wifi/wifi-host ([f13a99a](https://github.com/espressif/esp-wifi-remote/commit/f13a99a))
+
+## [0.10.0](https://github.com/espressif/esp-wifi-remote/commits/wifi_remote-v0.10.0)
+
+### Features
+
+- Support for IDF v6.0 ([4ac5dba](https://github.com/espressif/esp-wifi-remote/commit/4ac5dba))
+
+### Bug Fixes
+
+- Update per v5.3 espressif/esp-idf@3f27399ef46 ([0cf6a98](https://github.com/espressif/esp-wifi-remote/commit/0cf6a98))
+- Update per v5.5 espressif/esp-idf@3035667e69f3 ([5de79b7](https://github.com/espressif/esp-wifi-remote/commit/5de79b7))
+
+## [0.9.2](https://github.com/espressif/esp-wifi-remote/commits/wifi_remote-v0.9.2)
+
+### Bug Fixes
+
+- Update per v5.5 espressif/esp-idf@dd9f8bfcbcc1 ([49fdd4a](https://github.com/espressif/esp-wifi-remote/commit/49fdd4a))
+
+## [0.9.1](https://github.com/espressif/esp-wifi-remote/commits/wifi_remote-v0.9.1)
+
+### Bug Fixes
+
+- Update per v5.4 espressif/esp-idf@c9cc85b68c15 ([4040eac](https://github.com/espressif/esp-wifi-remote/commit/4040eac))
+- Update per v5.3 espressif/esp-idf@1c63e3e70c18 ([188d87b](https://github.com/espressif/esp-wifi-remote/commit/188d87b))
+
+## [0.9.0](https://github.com/espressif/esp-wifi-remote/commits/wifi_remote-v0.9.0)
+
+### Features
+
+- Add release v5.4.1 ([b3ca515](https://github.com/espressif/esp-wifi-remote/commit/b3ca515))
+- Add release v5.3.3 ([06367d2](https://github.com/espressif/esp-wifi-remote/commit/06367d2))
+
+### Bug Fixes
+
+- Update per v5.3 espressif/esp-idf@04a0e6304b2f ([d1f85ce](https://github.com/espressif/esp-wifi-remote/commit/d1f85ce))
+- Update per v5.5 espressif/esp-idf@c00d092bdb4e ([8598951](https://github.com/espressif/esp-wifi-remote/commit/8598951))
+- Update per v5.4 espressif/esp-idf@90c008fe8c4a ([d8f4109](https://github.com/espressif/esp-wifi-remote/commit/d8f4109))
+- Update per v5.5 espressif/esp-idf@07540f3253d ([245379e](https://github.com/espressif/esp-wifi-remote/commit/245379e))
+- Update per v5.4 espressif/esp-idf@f8b1c0976aeb ([c17cb8f](https://github.com/espressif/esp-wifi-remote/commit/c17cb8f))
+
 ## [0.8.5](https://github.com/espressif/esp-wifi-remote/commits/wifi_remote-v0.8.5)
 
 ### Bug Fixes

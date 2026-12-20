@@ -95,3 +95,10 @@ idf_component_register(
 # not inline either -- while it also implies -ffinite-math-only and, at link
 # time, can switch the FPU to flush-to-zero for the whole program.
 target_compile_options(${COMPONENT_LIB} PRIVATE -fno-math-errno)
+
+# BLE through an ESP32-C6 over ESP-Hosted: switch the C6's BT controller on
+# right after esp_hosted's ble_transport_ll_init() brings the link up, before
+# NimBLE sends its first HCI command (main/platform/board_ble.c).
+if(CONFIG_ESP_HOSTED_ENABLE_BT_NIMBLE AND CONFIG_USB_MIDI_BLE_MIDI)
+    target_link_libraries(${COMPONENT_LIB} INTERFACE "-Wl,--wrap=ble_transport_ll_init")
+endif()
