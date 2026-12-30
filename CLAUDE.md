@@ -936,6 +936,18 @@ Tab5 の実機で画面表示と Play / Stop による再生を確認（2026-10-
 - 画面はエンジンを直接読まない。`ui_seq::snapshot()`（[main/ui/ui_sequencer.h](main/ui/ui_sequencer.h)）で見えている範囲を
   ヒープの View に写してから描く（描画中にロックを持つとシーケンサータスクが止まり、拍が遅れる）
 
+## Jam（パターンを生成して進める / examples/jam.rb / 2026-12-30）
+
+詳細は [docs/PROGRESSION.md](docs/PROGRESSION.md)。SD カードのスクリプト（`/sd/jam.rb` + `/sd/jam/`）で、**ファームウェアも Sequencer の C も変えない**。
+Tab5 の実機でパターンの生成・切り替え・指示の反映を確認（2026-12-30）。
+
+- Sequencer のスロット 0 / 1 を交互に鳴らし、スロット 2（下書き）に生成してから `Pattern#copy_to` で次のスロットへ 1 回で写す。
+  鳴っているパターンと、終わりまで 48 tick を切ったときは写さない（指示は次の次へ）
+- コード進行は五度圏（`Progression::Fifths`）、リズムは楽器の名前で作り `DrumMap` が (チャンネル, 音程) とラインに直す（ch10 にまとめても、楽器ごとに分けても）
+- ホストテスト: `ruby examples/jam/test/{fifths,generators,engine}_test.rb`（`FakeSeq` が Sequencer の代わり）
+- コンソールの `eval` を使った VM は、終わるときにタスクが時間内に抜けず強制削除される（UI モード → スクリプトの切り替えが 1 回失敗する、スクリプトの Stop 後に `Task stop timeout`）。
+  eval を使わなければ起きない（2026-12-30 に Tab5 で確認。原因は未調査）
+
 ## Tempo（UI::Tempo / 2026-10-22）
 
 詳細は [docs/TEMPO.md](docs/TEMPO.md)。実機で確認済み（2026-12）。
