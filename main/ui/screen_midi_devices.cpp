@@ -811,6 +811,8 @@ void ScreenMidiDevices::drawDetail()
             snprintf(lines[n++], sizeof(lines[0]), "IN xfer %lu  st %d  %lu bytes  read %lu",
                      (unsigned long)st.in_done, st.last_status,
                      (unsigned long)st.in_bytes, (unsigned long)st.read_bytes);
+            snprintf(lines[n++], sizeof(lines[0]), "OUT dropped %lu (queue full)",
+                     (unsigned long)st.tx_dropped);
         }
         snprintf(lines[n++], sizeof(lines[0]), "input task %s  routed from %s",
                  MIDI_Input_is_running() ? "running" : "stopped",
