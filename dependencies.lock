@@ -1,6 +1,6 @@
 dependencies:
   espressif/eppp_link:
-    component_hash: c1369b37f2b0b427b198ae14e07e7547d3da92b95fe4dc7f949e5de560b35f21
+    component_hash: 37eec7e7e8316f530a9e5a5531339bf2c297540f57b1c1135158579434db45e1
     dependencies:
     - name: espressif/esp_serial_slave_link
       registry_url: https://components.espressif.com
@@ -12,7 +12,7 @@ dependencies:
     source:
       registry_url: https://components.espressif.com
       type: service
-    version: 1.1.6
+    version: 1.1.7
   espressif/esp_hosted:
     component_hash: 59c68fc3a8f25388b9a239ddec5f7bc81e6310d51108db1688e129e791450c31
     dependencies:
@@ -132,6 +132,6 @@ direct_dependencies:
 - espressif/tinyusb
 - m5stack/m5gfx
 - m5stack/m5unified
-manifest_hash: 0148ff5262986e9c62aac01e9f0ffd9e195f631cae9bb81a566bd4fe3ba74ae5
+manifest_hash: 036f5010b3d49327e181f496b6389489ac85b411aafceba441cc5eb0f6a868db
 target: esp32p4
 version: 2.0.0
