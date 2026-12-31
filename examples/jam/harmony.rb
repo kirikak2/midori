@@ -60,7 +60,7 @@ module Progression
 
   module Harmony
     INSTRUCTIONS = [:start, :keep, :continue, :resolve, :sharp, :flat, :parallel,
-                    :tension_up, :tension_down, :reroll]
+                    :brighter, :darker, :tension_up, :tension_down, :reroll]
     BASS_STYLES  = [:whole, :quarter, :eighth, :root_fifth, :octave, :rhythm]
     CHORD_STYLES = [:sustain, :quarter, :eighth, :offbeat, :arp_up, :arp_updown]
 
@@ -97,6 +97,7 @@ module Progression
       when :tension_down then s.tension = (s.tension - 2) < 0 ? 0 : s.tension - 2
       when :parallel     then s.key = s.key.parallel
       when :sharp, :flat then plan_modulation(s, instr == :sharp ? 1 : -1)
+      when :brighter, :darker then plan_brightness(s, instr == :brighter ? 1 : -1)
       end
 
       len = s.slot_len > total ? total : s.slot_len
@@ -165,6 +166,35 @@ module Progression
       s.plan << five
       s.plan << to.tonic_chord
       s.key = to
+    end
+
+    # The same tonic, a mode one step brighter (+1) or darker (-1): the new
+    # mode's colour chord, then its tonic, so that the note that changed is
+    # heard (a chord holding it goes in between when neither does). Nothing
+    # past lydian or locrian. Returns whether the key changed.
+    def plan_brightness(s, dir)
+      b = s.key.brightness + dir
+      return false if b < 0 || b >= Fifths::MODES.size
+      to = s.key.with_brightness(b)
+      changed = nil
+      to.scale.each { |pc| changed = pc unless s.key.in_scale?(pc) }
+      tonic = to.tonic_chord
+      s.plan = []
+      d = COLOUR[b]
+      colour = d ? to.diatonic(d) : nil
+      s.plan << colour if colour
+      unless (colour && colour.include_pc?(changed)) || tonic.include_pc?(changed)
+        holder = nil
+        [4, 3, 1, 5, 2, 6].each do |i|
+          c = to.diatonic(i)
+          next if holder || !c.include_pc?(changed) || c.suffix == "dim"
+          holder = c
+        end
+        s.plan << holder if holder
+      end
+      s.plan << tonic
+      s.key = to
+      true
     end
 
     def dominant_of(key, sevenths)

@@ -12,7 +12,8 @@ module Progression
     ROWS = [
       [:lead,    "Lead",   [[:rest, "Rest"], [:keep, "Keep"], [:variation, "Vary"], [:new, "New"], [:answer, "Answer"]]],
       [:harmony, "Chords", [[:keep, "Keep"], [:continue, "Cont"], [:resolve, "Resolve"], [:flat, "Key b"], [:sharp, "Key #"]]],
-      [:harmony, nil,      [[:parallel, "Paral"], [:tension_down, "Tens -"], [:tension_up, "Tens +"], [:reroll, "Reroll"]]],
+      [:harmony, nil,      [[:darker, "Bright -"], [:brighter, "Bright +"], [:parallel, "Paral"],
+                            [:tension_down, "Tens -"], [:tension_up, "Tens +"]]],
       [:rhythm,  "Rhythm", [[:keep, "Keep"], [:variation, "Vary"], [:fill, "Fill"], [:build, "Build"], [:break, "Break"]]],
     ]
     MUTE_LINES = { lead: [Jam::LEAD_LINE], harmony: [Jam::BASS_LINE, Jam::CHORD_LINE] }
@@ -50,6 +51,8 @@ module Progression
         ui.pad(col: 6, row: 1, id: :upnext, label: "...", color: info)
         ui.pad(col: 6, row: 2, id: :key, label: "", color: info)
         ui.pad(col: 6, row: 3, id: :rhythm_new, label: "New", color: idle) { j.instruct(:rhythm, :new) }
+        # (Under the Chords heading, where the second row has none)
+        ui.pad(col: 0, row: 2, id: :harmony_reroll, label: "Reroll", color: idle) { j.instruct(:harmony, :reroll) }
         ui.pad(col: 0..1, row: 4, id: :go, label: "GO", color: :green) { j.go }
         ui.pad(col: 2, row: 4, id: :auto, label: "Auto", color: :yellow) { j.auto = !j.auto }
         ui.pad(col: 3, row: 4, id: :bars, label: "", color: :blue) do
@@ -60,6 +63,7 @@ module Progression
         ui.pad(col: 6, row: 4, id: :quit, label: "Quit", color: :red) { j.quit }
       end
       ids[[:rhythm, :new]] = :rhythm_new
+      ids[[:harmony, :reroll]] = :harmony_reroll
       refresh
     end
 
