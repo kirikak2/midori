@@ -126,6 +126,7 @@ jam.run          # UI.process + MIDI.sleep_ms(10) のループ。stop_requested?
 | **Resolve** | 次のパターンの終わりで主和音に着くように組む（ii → V → I など） |
 | **♯ / ♭** | 五度圏で ±1 の調へ転調する（ピボット → 新しい調の V7 → I） |
 | **Parallel** | 同主調へ（長調 ⇔ 短調） |
+| **Bright + / −** | 主音はそのまま、旋法を明るさで 1 段ずらす（ionian → lydian、ionian → mixolydian など。§2）。その旋法の色の和音（lydian の II、mixolydian の ♭VII など）を鳴らしてから主和音へ。変わった音が色の和音にも主和音にも無ければ、それを含む和音を間に挟む。lydian より明るく・locrian より暗くはならない（何もしない） |
 | **Tension + / −** | 緊張度を上げ下げしてから Continue |
 | **Reroll** | 今の下書きと同じ条件で引き直す |
 
@@ -335,13 +336,13 @@ Keep のパートは作らず、元のパターンの内容を使う（ベース
 7 列 × 5 行のパッド（[examples/jam/panel.rb](../examples/jam/panel.rb)）:
 
 ```
-+--------+-------+--------+---------+--------+--------+-------------+
-| Lead   | Rest  | Keep   | Vary    | New    | Answer | Dm7 G7      |  ← 今の和音
-| Chords | Keep  | Cont   | Resolve | Key b  | Key #  | > Cmaj7 Am  |  ← 次の和音（書き込み済みなら）
-|        | Paral | Tens - | Tens +  | Reroll |        | D Dorian    |  ← 次の調
-| Rhythm | Keep  | Vary   | Fill    | Build  | Break  | New         |
-|      GO        | Auto   | 2 bar   |Keep pat| Save   | Quit        |
-+----------------+--------+---------+--------+--------+-------------+
++--------+----------+----------+---------+--------+--------+-------------+
+| Lead   | Rest     | Keep     | Vary    | New    | Answer | Dm7 G7      |  ← 今の和音
+| Chords | Keep     | Cont     | Resolve | Key b  | Key #  | > Cmaj7 Am  |  ← 次の和音（書き込み済みなら）
+| Reroll | Bright - | Bright + | Paral   | Tens - | Tens + | D Dorian    |  ← 次の調
+| Rhythm | Keep     | Vary     | Fill    | Build  | Break  | New         |
+|      GO           | Auto     | 2 bar   |Keep pat| Save   | Quit        |
++-------------------+----------+---------+--------+--------+-------------+
 ```
 
 - 各パートの行で選んでいる指示（押していなければ既定の指示）に水色。押したがまだ次のパターンに入っていない指示はオレンジ

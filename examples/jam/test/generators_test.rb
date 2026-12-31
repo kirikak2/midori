@@ -48,6 +48,25 @@ names = m.slots.map { |c, _, _| c.name }
 check "sharp: pivot, V7, I of G", %w[Am D7 G], names[0, 3]
 check "flat: key F", 5, P::Harmony.generate(s1, :flat, 2, rng(2)).key.tonic
 check "parallel: minor", 2, P::Harmony.generate(s1, :parallel, 2, rng(2)).key.brightness
+# Brightness: the same tonic, one mode over; the colour chord, then the tonic
+br = P::Harmony.generate(s1, :brighter, 2, rng(2))
+check "brighter: C lydian", [0, 6], [br.key.tonic, br.key.brightness]
+check "brighter: II (with F#), I", %w[D C], br.slots.map { |c, _, _| c.name }
+dk = P::Harmony.generate(s1, :darker, 2, rng(2))
+check "darker: C mixolydian", [0, 4], [dk.key.tonic, dk.key.brightness]
+check "darker: bVII, I", %w[Bb C], dk.slots.map { |c, _, _| c.name(dk.key.flats?) }
+dd = P::Harmony.generate(P::Harmony.generate(P::HarmonyState.new(key: F::Key.new(:D, :dorian)), :start, 2, rng(1)),
+                         :darker, 2, rng(2))
+check "dorian darker: D aeolian, bVI, i", [2, %w[Bb Dm]], [dd.key.brightness, dd.slots.map { |c, _, _| c.name(true) }]
+up = P::Harmony.generate(dk, :brighter, 2, rng(3))
+check "mixolydian brighter: ionian, V (the leading tone), I", [5, %w[G C]],
+      [up.key.brightness, up.slots.map { |c, _, _| c.name }]
+top = P::Harmony.generate(br, :brighter, 2, rng(4))
+check "nothing past lydian", 6, top.key.brightness
+low = P::Harmony.generate(P::HarmonyState.new(key: F::Key.new(:B, :locrian)), :darker, 2, rng(4))
+check "nothing past locrian", 0, low.key.brightness
+check_true "brighter / darker are instructions",
+           P::Harmony::INSTRUCTIONS.include?(:brighter) && P::Harmony::INSTRUCTIONS.include?(:darker)
 check "tension up", 5, P::Harmony.generate(s1, :tension_up, 2, rng(2)).tension
 check "tension clamps", 0, P::Harmony.generate(hstate(tension: 1), :tension_down, 1, rng(2)).tension
 
